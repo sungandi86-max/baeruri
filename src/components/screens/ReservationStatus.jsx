@@ -12,7 +12,8 @@ export function ReservationStatus({ onCreateEvent }) {
     { id: 1, date: "5/13(수)", weekday: "수", direct: "쇽쇽", c1: "FUN&COCK", c2: "-", c3: "-", lesson: false, created: true },
     { id: 2, date: "5/15(금)", weekday: "금", direct: "FUN&COCK", c1: "스매싱", c2: "-", c3: "-", lesson: false, created: false },
   ]);
-  const [form, setForm] = useState({ date: "", direct: "", c1: "", c2: "", c3: "" });
+  const COURT_OPTIONS = ["-", "직코", "1코트", "2코트", "3코트", "4코트"];
+  const [form, setForm] = useState({ date: "", direct: "-", c1: "-", c2: "-", c3: "-" });
   const [dateRaw, setDateRaw] = useState("");
 
   const handleDateChange = (e) => {
@@ -36,7 +37,7 @@ export function ReservationStatus({ onCreateEvent }) {
       return;
     }
     setRows((prev) => [{ id: Date.now(), ...form, weekday: "", lesson: false, created: false }, ...prev]);
-    setForm({ date: "", direct: "", c1: "", c2: "", c3: "" });
+    setForm({ date: "", direct: "-", c1: "-", c2: "-", c3: "-" });
     setDateRaw("");
     showToast("예약현황이 추가되었습니다", "green");
   };
@@ -61,10 +62,10 @@ export function ReservationStatus({ onCreateEvent }) {
           <h3 className="mb-4 text-xl font-black">예약 추가</h3>
           <div className="grid gap-3 md:grid-cols-6">
             <input type="date" value={dateRaw} onChange={handleDateChange} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" />
-            <input value={form.direct} onChange={(e) => setForm((p) => ({ ...p, direct: e.target.value }))} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="직코" />
-            <input value={form.c1} onChange={(e) => setForm((p) => ({ ...p, c1: e.target.value }))} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="1코트" />
-            <input value={form.c2} onChange={(e) => setForm((p) => ({ ...p, c2: e.target.value }))} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="2코트" />
-            <input value={form.c3} onChange={(e) => setForm((p) => ({ ...p, c3: e.target.value }))} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="3코트" />
+            <select value={form.direct} onChange={(e) => setForm((p) => ({ ...p, direct: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">{COURT_OPTIONS.map((o) => <option key={o} value={o}>{o === "-" ? "직코 없음" : o}</option>)}</select>
+            <select value={form.c1} onChange={(e) => setForm((p) => ({ ...p, c1: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">{COURT_OPTIONS.map((o) => <option key={o} value={o}>{o === "-" ? "1코트 없음" : o}</option>)}</select>
+            <select value={form.c2} onChange={(e) => setForm((p) => ({ ...p, c2: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">{COURT_OPTIONS.map((o) => <option key={o} value={o}>{o === "-" ? "2코트 없음" : o}</option>)}</select>
+            <select value={form.c3} onChange={(e) => setForm((p) => ({ ...p, c3: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">{COURT_OPTIONS.map((o) => <option key={o} value={o}>{o === "-" ? "3코트 없음" : o}</option>)}</select>
             <Button onClick={addRow} className="rounded-2xl bg-slate-950 text-white">추가</Button>
           </div>
         </CardContent>
