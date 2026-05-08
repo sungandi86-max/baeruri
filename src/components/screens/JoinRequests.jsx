@@ -58,17 +58,28 @@ export function JoinRequests({ members, setMembers }) {
 
       <Card className="rounded-3xl border-slate-100 shadow-sm">
         <CardContent className="p-6">
-          <div className="mb-4 flex flex-wrap gap-2">
-            {["전체", "대기", "승인", "거절"].map((item) => (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-2">
+              {["전체", "대기", "승인", "거절"].map((item) => (
+                <Button
+                  key={item}
+                  onClick={() => setFilter(item)}
+                  variant="outline"
+                  className={`rounded-full ${filter === item ? "bg-slate-950 text-white" : ""}`}
+                >
+                  {item}
+                </Button>
+              ))}
+            </div>
+            {requests.length > 0 && (
               <Button
-                key={item}
-                onClick={() => setFilter(item)}
                 variant="outline"
-                className={`rounded-full ${filter === item ? "bg-slate-950 text-white" : ""}`}
+                className="rounded-full border-red-200 text-red-500 hover:bg-red-50"
+                onClick={() => { if (window.confirm("가입신청 목록을 전체 삭제할까요?")) { setRequests([]); showToast("목록이 초기화되었습니다", "amber"); } }}
               >
-                {item}
+                목록 초기화
               </Button>
-            ))}
+            )}
           </div>
 
           <p className="text-sm font-bold text-sky-700">가입신청</p>
