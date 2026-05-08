@@ -6,7 +6,7 @@ import { CopyButton } from "../ui/CopyButton";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useToast } from "../../hooks/useToast";
 
-export function InviteLink({ onSubmitRequest }) {
+export function InviteLink({ onSubmitRequest, isPublicInvite = false }) {
   const showToast = useToast();
   const [requests, setRequests] = useLocalStorageState("funcock-join-requests", []);
   const [form, setForm] = useState({ nick: "", name: "", gender: "", birth: "", level: "D", memo: "" });
@@ -32,6 +32,47 @@ export function InviteLink({ onSubmitRequest }) {
     showToast("가입 신청이 접수되었습니다", "green");
     onSubmitRequest(item);
   };
+
+  const joinForm = (
+    <div className="space-y-2">
+      <input value={form.nick} onChange={(e) => setForm((p) => ({ ...p, nick: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="닉네임" />
+      <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="실명" />
+      <div className="grid grid-cols-2 gap-2">
+        <select value={form.gender} onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">
+          <option value="">성별</option>
+          <option>남</option>
+          <option>여</option>
+        </select>
+        <input value={form.birth} onChange={(e) => setForm((p) => ({ ...p, birth: e.target.value }))} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="출생연도" />
+      </div>
+      <select value={form.level} onChange={(e) => setForm((p) => ({ ...p, level: e.target.value }))} className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">
+        <option>A</option><option>B</option><option>C</option><option>D</option><option>입문</option>
+      </select>
+      <input value={form.memo} onChange={(e) => setForm((p) => ({ ...p, memo: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="가입 경로 / 한마디" />
+      <Button onClick={submit} className="w-full rounded-2xl bg-slate-950 py-6 text-white">가입 신청하기</Button>
+    </div>
+  );
+
+  if (isPublicInvite) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-sky-50 via-white to-slate-50 p-4">
+        <div className="w-full max-w-md space-y-6">
+          <div className="text-center">
+            <p className="text-4xl">🏸</p>
+            <h1 className="mt-3 text-2xl font-black">FUN&COCK 배드민턴 클럽</h1>
+            <p className="mt-2 text-sm text-slate-500">아래 양식을 작성하면 운영진 승인 후 참석투표가 가능합니다.</p>
+          </div>
+          <Card className="rounded-3xl border-slate-100 shadow-sm">
+            <CardContent className="p-6">
+              <p className="text-sm font-bold text-sky-700">가입 신청</p>
+              <h2 className="mb-4 text-xl font-black">회원 정보 입력</h2>
+              {joinForm}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -66,23 +107,7 @@ export function InviteLink({ onSubmitRequest }) {
           <CardContent className="p-6">
             <p className="text-sm font-bold text-sky-700">가입 신청 화면</p>
             <h3 className="mb-4 text-xl font-black">회원 입력 정보</h3>
-            <div className="space-y-2">
-              <input value={form.nick} onChange={(e) => setForm((p) => ({ ...p, nick: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="닉네임" />
-              <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="실명" />
-              <div className="grid grid-cols-2 gap-2">
-                <select value={form.gender} onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">
-                  <option value="">성별</option>
-                  <option>남</option>
-                  <option>여</option>
-                </select>
-                <input value={form.birth} onChange={(e) => setForm((p) => ({ ...p, birth: e.target.value }))} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="출생연도" />
-              </div>
-              <select value={form.level} onChange={(e) => setForm((p) => ({ ...p, level: e.target.value }))} className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">
-                <option>A</option><option>B</option><option>C</option><option>D</option><option>입문</option>
-              </select>
-              <input value={form.memo} onChange={(e) => setForm((p) => ({ ...p, memo: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="가입 경로 / 한마디" />
-              <Button onClick={submit} className="w-full rounded-2xl bg-slate-950 py-6 text-white">가입 신청하기</Button>
-            </div>
+            {joinForm}
           </CardContent>
         </Card>
       </div>
