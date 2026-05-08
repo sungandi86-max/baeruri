@@ -13,7 +13,7 @@ export function DatabaseDesign() {
     "  name text not null,",
     "  gender text check (gender in ('남', '여')),",
     "  birth int,",
-    "  level text check (level in ('A', 'B', 'C', 'D', '입문')),",
+    "  level text check (level in ('S', 'A', 'B', 'C', 'D', 'E')),",
     "  fee_type text check (fee_type in ('월비', '일비')),",
     "  status text default '활동중',",
     "  created_at timestamp with time zone default now()",

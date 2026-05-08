@@ -12,7 +12,7 @@ export function QueuePanel({ queue, paused, setPaused, setQueue, removeQueue, ad
         <h3 className="mb-4 text-xl font-black">현재 대기/휴식 인원</h3>
         <div className="mb-4 flex gap-2">
           <input value={manualName} onChange={(e) => setManualName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") addQueue(); }} className="min-w-0 flex-1 rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none" placeholder="회원 닉네임 또는 게스트명" />
-          <select value={manualLevel} onChange={(e) => setManualLevel(e.target.value)} className="rounded-2xl border border-slate-200 bg-white px-3 text-sm"><option>A</option><option>B</option><option>C</option><option>D</option><option>입문</option></select>
+          <select value={manualLevel} onChange={(e) => setManualLevel(e.target.value)} className="rounded-2xl border border-slate-200 bg-white px-3 text-sm"><option>S</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option></select>
           <select value={manualGender} onChange={(e) => setManualGender(e.target.value)} className="rounded-2xl border border-slate-200 bg-white px-3 text-sm"><option value="">성별</option><option>남</option><option>여</option></select>
           <Button onClick={addQueue} className="rounded-2xl bg-slate-950 text-white">추가</Button>
         </div>

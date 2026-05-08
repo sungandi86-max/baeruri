@@ -196,7 +196,7 @@ export function PollView({ members, events, votes, setVotes, payments, setPaymen
                 <option value="">성별</option><option>남</option><option>여</option>
               </select>
               <select value={guestForm.level} onChange={(e) => setGuestForm((p) => ({ ...p, level: e.target.value }))} className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">
-                <option>A</option><option>B</option><option>C</option><option>D</option><option>입문</option>
+                <option>S</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option>
               </select>
               <Button onClick={addGuest} className="w-full rounded-2xl bg-slate-950 py-6 text-white">게스트 신청</Button>
             </div>

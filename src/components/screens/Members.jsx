@@ -18,7 +18,7 @@ export function Members({ members }) {
     return keywordOk && levelOk && feeOk;
   });
 
-  const levels = ["전체", "A", "B", "C", "D", "입문"];
+  const levels = ["전체", "S", "A", "B", "C", "D", "E"];
   const feeTypes = ["전체", "월비", "일비"];
 
   return (

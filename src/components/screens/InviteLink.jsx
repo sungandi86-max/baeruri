@@ -46,7 +46,7 @@ export function InviteLink({ onSubmitRequest, isPublicInvite = false }) {
         <input value={form.birth} onChange={(e) => setForm((p) => ({ ...p, birth: e.target.value }))} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="출생연도" />
       </div>
       <select value={form.level} onChange={(e) => setForm((p) => ({ ...p, level: e.target.value }))} className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">
-        <option>A</option><option>B</option><option>C</option><option>D</option><option>입문</option>
+        <option>S</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option>
       </select>
       <input value={form.memo} onChange={(e) => setForm((p) => ({ ...p, memo: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="가입 경로 / 한마디" />
       <Button onClick={submit} className="w-full rounded-2xl bg-slate-950 py-6 text-white">가입 신청하기</Button>

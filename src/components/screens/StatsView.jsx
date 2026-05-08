@@ -16,11 +16,12 @@ export function StatsView({ members, events, payments }) {
   const paidAmount = paid.reduce((sum, p) => sum + p.amount, 0);
 
   const levelCounts = {
+    S: activeMembers.filter((m) => m.level === "S").length,
     A: activeMembers.filter((m) => m.level === "A").length,
     B: activeMembers.filter((m) => m.level === "B").length,
     C: activeMembers.filter((m) => m.level === "C").length,
     D: activeMembers.filter((m) => m.level === "D").length,
-    입문: activeMembers.filter((m) => m.level === "입문").length,
+    E: activeMembers.filter((m) => m.level === "E").length,
   };
 
   return (
@@ -67,7 +68,7 @@ export function StatsView({ members, events, payments }) {
           <p className="text-sm font-bold text-sky-700">급수 통계</p>
           <h3 className="mb-4 text-xl font-black">회원 급수 분포</h3>
 
-          <div className="grid gap-3 md:grid-cols-5">
+          <div className="grid gap-3 md:grid-cols-6">
             {Object.entries(levelCounts).map(([level, count]) => (
               <div key={level} className="rounded-2xl bg-slate-50 p-5 text-center">
                 <p className="text-xs font-bold text-slate-400">{level}급</p>

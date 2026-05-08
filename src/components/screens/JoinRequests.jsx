@@ -11,7 +11,7 @@ export function JoinRequests({ members, setMembers }) {
   const showToast = useToast();
   const [filter, setFilter] = useState("전체");
   const [requests, setRequests] = useLocalStorageState("funcock-join-requests", [
-    { id: 101, nick: "민턴초보", name: "김민지", gender: "여", birth: 1994, level: "입문", memo: "지인 추천 가입", status: "대기" },
+    { id: 101, nick: "민턴초보", name: "김민지", gender: "여", birth: 1994, level: "E", memo: "지인 추천 가입", status: "대기" },
     { id: 102, nick: "강스매시", name: "강동현", gender: "남", birth: 1988, level: "D", memo: "수요일 참석 가능", status: "대기" },
   ]);
 
