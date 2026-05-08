@@ -12,9 +12,7 @@ export function ReservationStatus({ onCreateEvent }) {
     { id: 1, date: "5/13(수)", weekday: "수", direct: "쇽쇽", c1: "FUN&COCK", c2: "-", c3: "-", lesson: false, created: true },
     { id: 2, date: "5/15(금)", weekday: "금", direct: "FUN&COCK", c1: "스매싱", c2: "-", c3: "-", lesson: false, created: false },
   ]);
-  const COURTS = [["direct", "직코"], ["c1", "1코트"], ["c2", "2코트"], ["c3", "3코트"]];
   const [form, setForm] = useState({ date: "", direct: "-", c1: "-", c2: "-", c3: "-" });
-  const toggleCourt = (field, label) => setForm((p) => ({ ...p, [field]: p[field] === label ? "-" : label }));
   const [dateRaw, setDateRaw] = useState("");
 
   const handleDateChange = (e) => {
@@ -61,20 +59,12 @@ export function ReservationStatus({ onCreateEvent }) {
         <CardContent className="p-6">
           <p className="text-sm font-bold text-sky-700">예약현황</p>
           <h3 className="mb-4 text-xl font-black">예약 추가</h3>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid gap-3 md:grid-cols-6">
             <input type="date" value={dateRaw} onChange={handleDateChange} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" />
-            <div className="flex gap-2">
-              {COURTS.map(([field, label]) => (
-                <button
-                  key={field}
-                  type="button"
-                  onClick={() => toggleCourt(field, label)}
-                  className={`rounded-2xl px-5 py-4 text-sm font-bold transition-colors ${form[field] !== "-" ? "bg-slate-950 text-white" : "border border-slate-200 text-slate-400"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <select value={form.direct} onChange={(e) => setForm((p) => ({ ...p, direct: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none"><option value="-">직코 없음</option><option value="직코">직코</option></select>
+            <select value={form.c1} onChange={(e) => setForm((p) => ({ ...p, c1: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none"><option value="-">1코트 없음</option><option value="1코트">1코트</option></select>
+            <select value={form.c2} onChange={(e) => setForm((p) => ({ ...p, c2: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none"><option value="-">2코트 없음</option><option value="2코트">2코트</option></select>
+            <select value={form.c3} onChange={(e) => setForm((p) => ({ ...p, c3: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none"><option value="-">3코트 없음</option><option value="3코트">3코트</option></select>
             <Button onClick={addRow} className="rounded-2xl bg-slate-950 text-white">추가</Button>
           </div>
         </CardContent>
