@@ -33,8 +33,7 @@ const defaultEvents = [];
 
 export function AppShell() {
   const showToast = useToast();
-  const isInvitePath = window.location.pathname === "/invite/fc2026";
-  const [activeTab, setActiveTab] = useState(isInvitePath ? "가입링크" : "홈");
+  const [activeTab, setActiveTab] = useState("홈");
   const [members, setMembers] = useLocalStorageState("funcock-members", initialMembers);
   const [events, setEvents] = useLocalStorageState("funcock-events", defaultEvents);
   const [votes, setVotes] = useLocalStorageState("funcock-votes", {});
@@ -79,7 +78,7 @@ export function AppShell() {
   };
   const render = () => {
     if (activeTab === "홈") return <Home members={members} events={events} votes={votes} payments={payments} />;
-    if (activeTab === "가입링크") return <InviteLink onSubmitRequest={() => setActiveTab("가입신청")} isPublicInvite={isInvitePath} />;
+    if (activeTab === "가입링크") return <InviteLink />;
     if (activeTab === "예약현황") return <ReservationStatus onCreateEvent={createEventFromReservation} />;
     if (activeTab === "참석투표") return <PollView members={members} events={events} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} attendance={attendance} setAttendance={setAttendance} />;
     if (activeTab === "일정등록") return <ScheduleView events={events} setEvents={setEvents} />;
