@@ -10,7 +10,7 @@ export function InviteLink({ onSubmitRequest }) {
   const showToast = useToast();
   const [requests, setRequests] = useLocalStorageState("funcock-join-requests", []);
   const [form, setForm] = useState({ nick: "", name: "", gender: "", birth: "", level: "D", memo: "" });
-  const inviteUrl = "https://funandcock.app/invite/fc2026";
+  const inviteUrl = `${window.location.origin}/invite/fc2026`;
   const kakaoText = [
     "🏸 FUN&COCK 배드민턴 클럽 가입 안내",
     "",
