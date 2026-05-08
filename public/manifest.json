@@ -1,0 +1,24 @@
+{
+  "name": "FUN&COCK Court",
+  "short_name": "FNC Court",
+  "description": "배드민턴 동호회 코트 운영 앱 — 참석투표, 대기열, 자동대진, 정산",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
