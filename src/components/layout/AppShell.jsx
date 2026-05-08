@@ -27,47 +27,9 @@ import { DatabaseDesign } from "../screens/DatabaseDesign";
 import { SupabaseConnect } from "../screens/SupabaseConnect";
 import { MoreMenu } from "../screens/MoreMenu";
 
-const initialMembers = [
-  { id: 1, nick: "쇽쇽", name: "나석원", gender: "남", birth: 1980, level: "A", feeType: "월비", role: ["대표운영진", "회비담당"] },
-  { id: 2, nick: "쑤캥", name: "박숙현", gender: "여", birth: 1986, level: "C", feeType: "월비", role: ["회원"] },
-  { id: 3, nick: "성민", name: "황성민", gender: "남", birth: 1989, level: "D", feeType: "일비", role: ["회원"] },
-  { id: 4, nick: "흐암", name: "정국현", gender: "남", birth: 1986, level: "C", feeType: "일비", role: ["운영진"] },
-  { id: 5, nick: "재박", name: "박재현", gender: "남", birth: 2004, level: "C", feeType: "일비", role: ["운영진"] },
-  { id: 6, nick: "재스기", name: "이재석", gender: "남", birth: 1996, level: "B", feeType: "월비", role: ["회원"] },
-];
+const initialMembers = [];
 
-const defaultEvents = [
-  {
-    id: 1,
-    title: "5월 13일 수요민턴",
-    date: "2026-05-13",
-    day: "수",
-    place: "중랑물재생센터 실내배드민턴장",
-    courtCount: 3,
-    start: "19:00",
-    end: "21:00",
-    capacity: 24,
-    mode: "자동대진",
-    lesson: false,
-    racketPoll: true,
-    pollEnd: "당일 18:00",
-  },
-  {
-    id: 2,
-    title: "5월 14일 목요민턴",
-    date: "2026-05-14",
-    day: "목",
-    place: "중랑물재생센터 실내배드민턴장",
-    courtCount: 3,
-    start: "19:00",
-    end: "21:00",
-    capacity: 24,
-    mode: "자동대진",
-    lesson: false,
-    racketPoll: false,
-    pollEnd: "당일 18:00",
-  },
-];
+const defaultEvents = [];
 
 export function AppShell() {
   const showToast = useToast();
