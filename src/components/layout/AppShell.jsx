@@ -71,7 +71,9 @@ export function AppShell() {
     if (events.some((event) => event.date === date)) { showToast("이미 생성된 참석투표입니다", "amber"); setActiveTab("참석투표"); return false; }
     const day = getDayName(date);
     const courtCount = [row.direct, row.c1, row.c2, row.c3].filter((value) => value && value !== "-").length || 1;
-    setEvents((prev) => [{ id: Date.now(), title: getTitleByDate(date), date, day, place: "중랑물재생센터 실내배드민턴장", courtCount, start: "19:00", end: "21:00", capacity: calcCapacity(courtCount, false), mode: "자동대진", lesson: false, racketPoll: ["월", "수", "금"].includes(day), pollEnd: "당일 18:00" }, ...prev]);
+    const lesson = row.lesson ?? false;
+    const racketPoll = ["월", "수", "금"].includes(day);
+    setEvents((prev) => [{ id: Date.now(), title: getTitleByDate(date), date, day, place: "중랑물재생센터 실내배드민턴장", courtCount, start: "19:00", end: "21:00", capacity: calcCapacity(courtCount, lesson), mode: "자동대진", lesson, racketPoll, pollEnd: "당일 18:00" }, ...prev]);
     showToast("예약현황 기준 참석투표가 생성되었습니다", "green");
     setActiveTab("참석투표");
     return true;
