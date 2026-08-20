@@ -84,7 +84,10 @@ export function makeNext({
     return supportBonus + beginnerOnlyPenalty + strongVsBeginnerTeamPenalty + longWaitBeginnerBonus;
   };
 
-  const activePartnerRequests = partnerRequests.filter((request) => activeQueue.includes(request.a) && activeQueue.includes(request.b));
+  const activePartnerRequests = partnerRequests.filter((request) => {
+    const hasRemainingGames = request.type !== "tournament_practice" || (Number(request.completedGames) || 0) < Math.min(Number(request.targetGames) || 3, 3);
+    return hasRemainingGames && activeQueue.includes(request.a) && activeQueue.includes(request.b);
+  });
 
   const recentGame = gameResults.find((game) => game.eventId === selectedEventId);
   const recentPlayers = recentGame ? [...(recentGame.a || []), ...(recentGame.b || [])] : [];

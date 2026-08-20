@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Card, CardContent } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
+import { getFeeTypeLabel } from "../../utils/baeruriFees";
 import { StatCard } from "../ui/StatCard";
 import { EmptyState } from "../ui/EmptyState";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
@@ -91,7 +92,7 @@ export function AttendanceManage({ members, events, votes, attendance, setAttend
                         <Badge tone={row.type === "대기신청" ? "amber" : "green"}>{row.type}</Badge>
                         <Badge tone="blue">{row.level}</Badge>
                         {row.gender ? <Badge>{row.gender}</Badge> : null}
-                        <Badge tone={row.feeType === "게스트" ? "amber" : row.feeType === "월비" ? "green" : "blue"}>{row.feeType}</Badge>
+                        <Badge tone={row.feeType === "게스트" ? "amber" : row.feeType === "월비" ? "green" : "blue"}>{getFeeTypeLabel(row.feeType)}</Badge>
                         <Badge tone={status === "출석" ? "green" : status === "노쇼" ? "red" : status === "취소" ? "amber" : "slate"}>{status}</Badge>
                       </div>
                       <p className="mt-2 text-xs text-slate-400">출석키: {keyOf(row)}</p>
