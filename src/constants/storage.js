@@ -1,3 +1,9 @@
+export const BAERURI_STORAGE_KEYS = Object.freeze({
+  archivedEventIds: "baeruri-archived-event-ids",
+  feePolicy: "baeruri-fee-policy",
+  memberFeePayments: "baeruri-member-fee-payments",
+});
+
 export const STORAGE_KEYS = [
   "funcock-members",
   "funcock-events",
@@ -25,4 +31,5 @@ export const STORAGE_KEYS = [
   "funcock-game-results",
   "funcock-partner-requests",
   "funcock-support-beginner",
+  ...Object.values(BAERURI_STORAGE_KEYS),
 ];
