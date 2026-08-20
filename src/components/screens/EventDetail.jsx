@@ -74,7 +74,7 @@ function ParticipantsTab({ event, participants, onNavigate, setPaused, canManage
     <section aria-labelledby="participants-title">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-baeruri-text pb-4">
         <div>
-          <p className="text-sm font-semibold text-baeruri-pink">참석 관리</p>
+          <p className="text-sm font-semibold text-baeruri-pink">{canManage ? "참석 관리" : "참석 현황"}</p>
           <h2 id="participants-title" className="font-baeruri-display mt-1 text-[23px]">참가자 {attending}명</h2>
           <p className="mt-1 text-xs text-baeruri-secondary">출석 {checkedIn} · 휴식 {resting} · 정원 {event.capacity || "미정"}</p>
         </div>

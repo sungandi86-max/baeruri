@@ -78,7 +78,7 @@ export const NAVIGATION_HUBS = [
     icon: "trophy",
     tab: "대회",
     routes: ["대회"],
-    roles: ALL_ROLES,
+    roles: STAFF_ROLES,
     mobile: true,
     desktop: true,
     moreMenu: true,
@@ -99,6 +99,7 @@ export const NAVIGATION_HUBS = [
   {
     id: "all-menu",
     label: "전체 메뉴",
+    mobileLabel: "전체",
     icon: "menu",
     tab: "더보기",
     routes: ["더보기", "사용가이드", "문의/요청", "DB설계", "Supabase연결"],

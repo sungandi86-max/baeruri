@@ -60,6 +60,7 @@ export function AppShell() {
   const archivedIdSet = new Set(archivedEventIds.map(String));
   const visibleEvents = events.filter((event) => !archivedIdSet.has(String(event.id)));
   const viewerMemberId = members.find((member) => member?.isCurrentUser === true)?.id ?? null;
+  const isMemberMode = currentRoles.length === 1 && currentRoles[0] === "회원";
   const desktopNavigation = getVisibleNavigationHubs(currentRoles, "desktop");
   const bottomNavigation = getMobileNavigationHubs(currentRoles);
   const navigateTo = (tabName) => {
@@ -87,7 +88,7 @@ export function AppShell() {
   const archiveEvent = (eventId) => setArchivedEventIds((current) => current.some((id) => String(id) === String(eventId)) ? current : [...current, eventId]);
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
   const render = () => {
-    if (activeTab === "홈") return <Home members={members} events={visibleEvents} votes={votes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={currentRoles.some((role) => role !== "회원")} />;
+    if (activeTab === "홈") return <Home members={members} events={visibleEvents} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
     if (activeTab === "정모상세") return <EventDetail event={visibleEvents.find((event) => String(event.id) === String(selectedEventId)) || visibleEvents[0]} members={members} votes={votes} attendance={attendance} onNavigate={navigateTo} onBack={() => setActiveTab("홈")} initialTab={eventDetailTab} canManage={currentRoles.some((role) => role !== "회원")} viewerMemberId={viewerMemberId} />;
     if (activeTab === "대회") return <TournamentComingSoon />;
     if (activeTab === "가입링크") return <InviteLink />;
@@ -108,7 +109,7 @@ export function AppShell() {
     if (activeTab === "DB설계") return <DatabaseDesign />;
     if (activeTab === "Supabase연결") return <SupabaseConnect />;
     if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} setActiveTab={setActiveTab} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} />;
-    return <Home members={members} events={visibleEvents} votes={votes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={currentRoles.some((role) => role !== "회원")} />;
+    return <Home members={members} events={visibleEvents} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
   };
 
   return (
@@ -143,9 +144,11 @@ export function AppShell() {
           <button type="button" onClick={() => navigateTo("홈")} className="flex min-h-12 items-center rounded-2xl pr-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
             <BrandLogo />
           </button>
-          <button type="button" onClick={() => navigateTo("더보기")} aria-label="전체 메뉴 열기" className="flex h-12 w-12 items-center justify-center rounded-2xl text-baeruri-text transition-colors hover:bg-baeruri-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink active:scale-[0.98]">
-            <Icon name="menu" />
-          </button>
+          {!isMemberMode && (
+            <button type="button" onClick={() => navigateTo("더보기")} aria-label="전체 메뉴 열기" className="flex h-12 w-12 items-center justify-center rounded-2xl text-baeruri-text transition-colors hover:bg-baeruri-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink active:scale-[0.98]">
+              <Icon name="menu" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -204,6 +207,7 @@ function BrandLogo({ size = "mobile" }) {
 
 function getPrimaryEvent(events) {
   const sorted = [...events].sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   return sorted.find((event) => event.date >= today) || sorted.at(-1);
 }

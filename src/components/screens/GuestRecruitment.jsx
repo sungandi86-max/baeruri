@@ -51,7 +51,8 @@ export function GuestRecruitment({ events, eventId, votes, setVotes, payments, s
     setFeedback("게스트 신청이 접수됐어요. 운영진 승인 후 참가가 확정됩니다.");
   };
   const updateGuestStatus = (row, status) => {
-    if (status === "승인" && summary.remaining <= 0) { setFeedback("잔여석이 없어 승인할 수 없습니다."); return; }
+    const alreadyOccupiesSeat = [ATTENDANCE_VOTE.applied, ATTENDANCE_VOTE.confirmed].includes(row.vote);
+    if (status === "승인" && !alreadyOccupiesSeat && summary.remaining <= 0) { setFeedback("잔여석이 없어 승인할 수 없습니다."); return; }
     const vote = status === "승인" ? ATTENDANCE_VOTE.confirmed : status === "거절" ? ATTENDANCE_VOTE.cancelled : ATTENDANCE_VOTE.waiting;
     setGuestDetails((current) => ({
       ...current,
@@ -102,7 +103,10 @@ export function GuestRecruitment({ events, eventId, votes, setVotes, payments, s
 
         <section aria-labelledby="guest-list-title">
           <div className="flex min-h-12 items-center justify-between border-b border-baeruri-text pb-3"><h2 id="guest-list-title" className="font-baeruri-display text-[22px]">게스트 신청 현황</h2>{adminMode ? <button type="button" onClick={() => onNavigate("참석투표")} className="min-h-12 px-2 text-sm font-semibold text-baeruri-pink">신청 관리</button> : null}</div>
-          {adminMode ? (summary.rows.length ? <div className="divide-y divide-baeruri-border">{summary.rows.map((row) => <GuestRow key={row.id} row={row} onStatus={(status) => updateGuestStatus(row, status)} canApprove={row.status !== "승인" && summary.remaining > 0} />)}</div> : <GuestEmpty />) : <div className="py-10 text-center"><p className="font-baeruri-display text-xl">모집 현황만 안내해요</p><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">신청자 실명과 게스트비 상태는 운영진 모드에서만 확인할 수 있습니다.</p></div>}
+          {adminMode ? (summary.rows.length ? <div className="divide-y divide-baeruri-border">{summary.rows.map((row) => {
+            const alreadyOccupiesSeat = [ATTENDANCE_VOTE.applied, ATTENDANCE_VOTE.confirmed].includes(row.vote);
+            return <GuestRow key={row.id} row={row} onStatus={(status) => updateGuestStatus(row, status)} canApprove={row.status !== "승인" && (alreadyOccupiesSeat || summary.remaining > 0)} />;
+          })}</div> : <GuestEmpty />) : <div className="py-10 text-center"><p className="font-baeruri-display text-xl">모집 현황만 안내해요</p><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">신청자 실명과 게스트비 상태는 운영진 모드에서만 확인할 수 있습니다.</p></div>}
         </section>
       </div>
     </div>
@@ -120,13 +124,15 @@ function Condition({ children }) { return <li className="flex gap-2"><Icon name=
 
 function pickEvent(events) {
   const sorted = [...events].sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const today = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   return sorted.find((event) => event.date >= today) || sorted.at(-1);
 }
 
 function getGuestSummary(event, votes, guestDetails, payments, members) {
   const entries = Object.entries(votes[event.id] || {});
   const joined = entries.filter(([, vote]) => vote === "참석");
+  const occupied = entries.filter(([, vote]) => [ATTENDANCE_VOTE.applied, ATTENDANCE_VOTE.confirmed].includes(vote));
   const memberIds = new Set(members.map((member) => String(member.id)));
   const rows = entries.filter(([id]) => {
     const member = members.find((item) => String(item.id) === String(id));
@@ -140,7 +146,7 @@ function getGuestSummary(event, votes, guestDetails, payments, members) {
   });
   const guestIds = new Set(rows.filter((row) => row.vote === ATTENDANCE_VOTE.confirmed).map((row) => String(row.id)));
   const memberCount = joined.filter(([id]) => !guestIds.has(String(id))).length;
-  return { members: memberCount, guests: guestIds.size, waiting: entries.filter(([, vote]) => vote === "대기신청").length, remaining: Math.max((event.capacity || 0) - joined.length, 0), rows };
+  return { members: memberCount, guests: guestIds.size, waiting: entries.filter(([, vote]) => vote === "대기신청").length, remaining: Math.max((event.capacity || 0) - occupied.length, 0), rows };
 }
 
 function getRecruitmentPhase(event, remaining) {

@@ -10,13 +10,13 @@ export function MoreMenu({ visibleTabs = [], setActiveTab, currentRoles, handleR
   return (
     <div className="space-y-6">
       <section className="px-1">
-        <p className="text-sm font-semibold text-baeruri-pink">더보기</p>
-        <h1 className="font-baeruri-display mt-1 text-[24px]">필요한 메뉴를 모아두었어요</h1>
+        <p className="text-sm font-semibold text-baeruri-pink">{isMemberMode ? "전체" : "전체 메뉴"}</p>
+        <h1 className="font-baeruri-display mt-1 text-[24px]">{isMemberMode ? "내게 필요한 메뉴만 모았어요" : "운영에 필요한 메뉴를 모아두었어요"}</h1>
         <p className="mt-2 text-sm text-baeruri-secondary">현재 권한에서 사용할 수 있는 기능만 보여드립니다.</p>
       </section>
 
       <div className="grid gap-4 min-[1200px]:grid-cols-3">
-        {OPERATIONS_MENU_GROUPS.map((group) => {
+        {(isMemberMode ? MEMBER_MENU_GROUPS : OPERATIONS_MENU_GROUPS).map((group) => {
           const items = group.items.map((item) => ({ ...item, target: item.targets.find((name) => visibleNames.includes(name)) })).filter((item) => item.target);
           if (items.length === 0) return null;
           return (
@@ -44,11 +44,11 @@ export function MoreMenu({ visibleTabs = [], setActiveTab, currentRoles, handleR
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="shield" /></span>
             <div>
               <h2 id="admin-mode-title" className="font-baeruri-display text-[18px]">운영진 모드</h2>
-              <p className="mt-1 text-sm leading-6 text-baeruri-secondary">{isMemberMode ? "인증 후 일정, 회원, 회비와 시스템 도구를 관리할 수 있어요." : `${currentRoles.join(" · ")} 권한으로 사용 중입니다.`}</p>
+              <p className="mt-1 break-keep text-sm leading-6 text-baeruri-secondary">{isMemberMode ? "운영 권한이 있는 경우 인증 후 관리 화면으로 전환할 수 있어요." : `${currentRoles.join(" · ")} 권한으로 사용 중입니다.`}</p>
             </div>
           </div>
           {isMemberMode ? (
-            <button type="button" onClick={() => handleRoleSelect("대표운영진")} className="min-h-12 rounded-2xl bg-baeruri-text px-5 text-sm font-semibold text-white">운영진 모드 시작</button>
+            <button type="button" onClick={() => handleRoleSelect("대표운영진")} className="min-h-12 rounded-2xl bg-baeruri-text px-5 text-sm font-semibold text-white">운영진 로그인</button>
           ) : (
             <button type="button" onClick={() => handleRoleSelect("회원")} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-5 text-sm font-semibold text-baeruri-secondary">회원 모드로 전환</button>
           )}
@@ -93,6 +93,20 @@ export function MoreMenu({ visibleTabs = [], setActiveTab, currentRoles, handleR
     </div>
   );
 }
+
+const MEMBER_MENU_GROUPS = [
+  {
+    id: "personal",
+    title: "내 메뉴",
+    icon: "heart",
+    description: "내 신청과 이용에 필요한 안내",
+    items: [
+      { label: "내 정모 신청", targets: ["참석투표"] },
+      { label: "사용 가이드", targets: ["사용가이드"] },
+      { label: "문의 / 요청", targets: ["문의/요청"] },
+    ],
+  },
+];
 
 function AdminButton({ icon, label, onClick, destructive = false }) {
   return (
