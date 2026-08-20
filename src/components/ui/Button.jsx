@@ -1,7 +1,7 @@
 import React from "react";
 
 export function Button({ children, className = "", variant, disabled, ...props }) {
-  const base = "inline-flex items-center justify-center px-4 py-2 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-40";
-  const style = variant === "outline" ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50" : "bg-slate-950 text-white hover:bg-slate-800";
+  const base = "inline-flex min-h-12 items-center justify-center rounded-2xl px-4 py-2 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink focus-visible:ring-offset-2 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40";
+  const style = variant === "outline" ? "border border-baeruri-border bg-white text-baeruri-secondary hover:bg-baeruri-background" : "bg-baeruri-pink text-white hover:opacity-90";
   return <button className={`${base} ${style} ${className}`} disabled={disabled} {...props}>{children}</button>;
 }

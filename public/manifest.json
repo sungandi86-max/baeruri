@@ -1,12 +1,12 @@
 {
-  "name": "FUN&COCK Court",
-  "short_name": "FNC Court",
-  "description": "배드민턴 동호회 코트 운영 앱 — 참석투표, 대기열, 자동대진, 정산",
+  "name": "TEAM BAERURI",
+  "short_name": "BAERURI",
+  "description": "TEAM BAERURI 정모와 코트 운영 앱",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f8fafc",
-  "theme_color": "#0f172a",
+  "background_color": "#FAFAFA",
+  "theme_color": "#FFFFFF",
   "icons": [
     {
       "src": "/icon.svg",
