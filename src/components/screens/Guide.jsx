@@ -8,7 +8,7 @@ export function Guide() {
     { title: "2. 참석투표", desc: "회원 참석/불참/대기와 게스트 이름·급수·성별을 입력합니다.", badge: "회원" },
     { title: "3. 참석관리", desc: "현장에서 콕을 제출한 사람만 출석으로 처리합니다.", badge: "운영진" },
     { title: "4. 현장모드", desc: "출석자를 대기열로 동기화하고 자동대진으로 코트를 운영합니다.", badge: "운영진" },
-    { title: "5. 정산관리", desc: "일비와 게스트비 입금 여부를 확인하고 카톡 안내문을 복사합니다.", badge: "회비담당" },
+    { title: "5. 정산관리", desc: "회원 회비와 게스트비 입금 여부를 확인하고 카톡 안내문을 복사합니다.", badge: "회비담당" },
   ];
 
   const tips = [
@@ -23,7 +23,7 @@ export function Guide() {
       <Card className="rounded-3xl border-slate-100 shadow-sm">
         <CardContent className="p-6">
           <p className="text-sm font-bold text-sky-700">사용가이드</p>
-          <h3 className="text-xl font-black">FUN&COCK Court 운영 흐름</h3>
+          <h3 className="text-xl font-black">TEAM BAERURI 운영 흐름</h3>
           <p className="mt-2 text-sm text-slate-500">실제 운동일 기준으로 필요한 메뉴 순서를 정리했습니다.</p>
         </CardContent>
       </Card>
@@ -68,7 +68,7 @@ export function Guide() {
               "현장모드에서 출석자 동기화 후 자동대진",
               "정산관리에서 미입금 확인 및 안내 복사",
               "카톡공유에서 공지/미입금/가입 안내 복사",
-              "회비관리에서 월비/일비 변경",
+              "회비관리에서 스폰/미스폰 변경",
               "통계에서 회원/정산/급수 현황 확인",
             ].map((item) => (
               <div key={item} className="flex items-center gap-3 rounded-2xl bg-slate-50 p-4 text-sm font-bold text-slate-700">

@@ -9,8 +9,8 @@ import { useToast } from "../../hooks/useToast";
 export function ReservationStatus({ onCreateEvent }) {
   const showToast = useToast();
   const [rows, setRows] = useLocalStorageState("funcock-reservations", [
-    { id: 1, date: "5/13(수)", weekday: "수", direct: "쇽쇽", c1: "FUN&COCK", c2: "-", c3: "-", lesson: false, created: true },
-    { id: 2, date: "5/15(금)", weekday: "금", direct: "FUN&COCK", c1: "스매싱", c2: "-", c3: "-", lesson: false, created: false },
+    { id: 1, date: "5/13(수)", weekday: "수", direct: "쇽쇽", c1: "TEAM BAERURI", c2: "-", c3: "-", lesson: false, created: true },
+    { id: 2, date: "5/15(금)", weekday: "금", direct: "TEAM BAERURI", c1: "스매싱", c2: "-", c3: "-", lesson: false, created: false },
   ]);
   const [form, setForm] = useState({ date: "", direct: "-", c1: "-", c2: "-", c3: "-" });
   const [dateRaw, setDateRaw] = useState("");

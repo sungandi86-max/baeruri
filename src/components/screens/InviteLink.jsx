@@ -8,7 +8,7 @@ export function InviteLink() {
   const [requests] = useLocalStorageState("funcock-join-requests", []);
   const inviteUrl = `${window.location.origin}/invite/fc2026`;
   const kakaoText = [
-    "🏸 FUN&COCK 배드민턴 클럽 가입 안내",
+    "TEAM BAERURI 가입 안내",
     "",
     "아래 링크에서 가입 신청해주세요.",
     inviteUrl,

@@ -37,7 +37,7 @@ function PublicInviteFormInner() {
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <p className="text-4xl">🏸</p>
-          <h1 className="mt-3 text-2xl font-black">FUN&COCK 배드민턴 클럽</h1>
+          <h1 className="mt-3 text-2xl font-black">TEAM BAERURI</h1>
           <p className="mt-2 text-sm text-slate-500">아래 양식을 작성하면 운영진 승인 후 참석투표가 가능합니다.</p>
         </div>
         <Card className="rounded-3xl border-slate-100 shadow-sm">
