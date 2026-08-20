@@ -1,6 +1,8 @@
 import React from "react";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
-import { ATTENDANCE_VOTE, getAttendanceLabel } from "../../utils/attendance";
+import { ATTENDANCE_VOTE, getAttendanceLabel, getGuestApplicationStatus } from "../../utils/attendance";
+import { getBaeruriMemberType } from "../../utils/baeruriFees";
+import { isActivePartnerRequest } from "../../utils/partnerRequests";
 import { Icon } from "../ui/Icon";
 
 const quickMenus = [
@@ -39,6 +41,13 @@ function formatMeetingDate(event, includeYear = false) {
   if (Number.isNaN(date.getTime())) return event.date;
   if (includeYear) return date.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
   return `${date.getMonth() + 1}.${date.getDate()}(${date.toLocaleDateString("ko-KR", { weekday: "short" }).replace("요일", "")})`;
+}
+
+function formatMeetingDateLong(event) {
+  if (!event?.date) return "날짜 확인 중";
+  const date = new Date(`${event.date}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return event.date;
+  return date.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" });
 }
 
 function getDday(dateValue) {
@@ -84,6 +93,7 @@ function getRecruitmentPhase(event, remaining) {
 
 export function Home({ members, events, votes, attendance, payments, onNavigate, onOpenEvent, onOpenGuest, adminMode, viewerMemberId = null, visibleTabs = [] }) {
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
+  const [partnerRequests] = useLocalStorageState("funcock-partner-requests", []);
   const homeEvents = getHomeEvents(events);
   const { weeklyEvent, nextEvent } = getMobileSchedule(events);
   const weeklySummary = weeklyEvent ? getEventSummary(weeklyEvent, votes, guestDetails) : null;
@@ -91,6 +101,17 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
   const unpaid = payments.filter((payment) => !payment.paid);
   const activeMembers = members.filter((m) => m.status !== "탈퇴");
   const effectiveViewerMemberId = getSessionViewerMemberId(viewerMemberId);
+  const viewerMember = effectiveViewerMemberId == null
+    ? null
+    : members.find((member) => String(member.id) === String(effectiveViewerMemberId)) || null;
+  const viewerStatusEvent = weeklyEvent || nextEvent;
+  const viewerVote = viewerStatusEvent && viewerMember ? votes[viewerStatusEvent.id]?.[viewerMember.id] : null;
+  const viewerOnsiteStatus = viewerStatusEvent && viewerMember ? attendance?.[`${viewerStatusEvent.id}-${viewerMember.id}`] : null;
+  const viewerPartnerRequestCount = viewerStatusEvent && viewerMember
+    ? (Array.isArray(partnerRequests) ? partnerRequests : []).filter((request) => isActivePartnerRequest(request)
+      && (!request.eventId || String(request.eventId) === String(viewerStatusEvent.id))
+      && isViewerInPartnerRequest(request, viewerMember, members)).length
+    : 0;
   const visibleTabNames = visibleTabs.map((tab) => tab.name);
   const canManageSchedule = visibleTabNames.includes("일정등록");
   const desktopMenus = quickMenus.filter((menu) => visibleTabNames.includes(menu.tab) || (!adminMode && menu.title === "정모"));
@@ -114,6 +135,7 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
             <MobileWeeklyMeeting
               event={weeklyEvent}
               summary={weeklySummary}
+              viewerKnown={Boolean(viewerMember)}
               viewerVote={effectiveViewerMemberId == null ? null : votes[weeklyEvent.id]?.[effectiveViewerMemberId]}
               viewerOnsiteStatus={effectiveViewerMemberId == null ? null : attendance?.[`${weeklyEvent.id}-${effectiveViewerMemberId}`]}
               onNavigate={onNavigate}
@@ -123,7 +145,17 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
           ) : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} />}
         </section>
 
-        {nextEvent && (!weeklyEvent || !weeklySummary?.recruitment.canApply) ? <NextMeeting event={nextEvent} onOpenEvent={onOpenEvent} /> : null}
+        <NextMeeting event={nextEvent} onOpenEvent={onOpenEvent} />
+        {viewerMember ? (
+          <MyStatus
+            event={viewerStatusEvent}
+            member={viewerMember}
+            vote={viewerVote}
+            onsiteStatus={viewerOnsiteStatus}
+            partnerRequestCount={viewerPartnerRequestCount}
+            guestDetail={guestDetails[viewerMember.id]}
+          />
+        ) : null}
       </div>
 
       <div className="hidden space-y-8 min-[1200px]:block">
@@ -180,29 +212,28 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
   );
 }
 
-function MobileWeeklyMeeting({ event, summary, viewerVote, viewerOnsiteStatus, onNavigate, onOpenEvent, onOpenGuest }) {
+function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, onNavigate, onOpenEvent, onOpenGuest }) {
   const title = event.title || "배루리 정모";
   const thumbnail = event.thumbnail || event.image || event.imageUrl;
-  const attendanceLabel = getAttendanceLabel(viewerVote, viewerOnsiteStatus);
+  const attendanceLabel = viewerKnown ? getHomeAttendanceLabel(viewerVote, viewerOnsiteStatus) : null;
   return (
     <article className="mt-3 rounded-[22px] border border-baeruri-border bg-white p-5">
       <div className={thumbnail ? "grid grid-cols-[minmax(0,1fr)_92px] items-start gap-4" : ""}>
         <div className="min-w-0">
           <h3 className="font-baeruri-display break-keep text-[20px] text-baeruri-text">{title}</h3>
-          <p className="mt-2 font-semibold text-baeruri-text">{formatMeetingDate(event, true)}</p>
-          <p className="mt-1 text-sm text-baeruri-secondary">{event.start || "시간 확인 중"}{event.end ? `–${event.end}` : ""}</p>
+          <p className="mt-2 font-semibold text-baeruri-text">{formatMeetingDateLong(event)} · {event.start || "시간 확인 중"}</p>
           <p className="mt-1 truncate text-sm text-baeruri-secondary">{event.place || "장소 확인 중"}</p>
         </div>
         {thumbnail ? <img src={thumbnail} alt={`${title} 일정 사진`} width="184" height="144" className="h-[72px] w-[92px] rounded-2xl object-cover" /> : null}
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-y border-baeruri-border py-4">
-        <p className="text-sm font-semibold tabular-nums text-baeruri-text">{summary.applicationIds.length}명 신청중{event.capacity ? ` / ${event.capacity}명` : ""}</p>
-        <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${attendanceLabel === "참석중" || attendanceLabel === "현장 출석" ? "bg-baeruri-pink-soft text-baeruri-pink" : "bg-baeruri-background text-baeruri-secondary"}`}>내 상태 · {attendanceLabel}</span>
+        <p className="text-sm font-semibold tabular-nums text-baeruri-text">{summary.joinedIds.length}명 참석중{event.capacity ? ` / ${event.capacity}명` : ""}</p>
+        {attendanceLabel ? <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${attendanceLabel === "참석중" || attendanceLabel === "현장 출석" ? "bg-baeruri-pink-soft text-baeruri-pink" : "bg-baeruri-background text-baeruri-secondary"}`}>내 상태 · {attendanceLabel}</span> : null}
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <EventAction icon="heart" label={attendanceLabel === "미신청" ? "참석하기" : attendanceLabel} onClick={() => onNavigate("참석투표")} primary={attendanceLabel === "미신청"} />
+        <EventAction icon="heart" label={attendanceLabel ? (attendanceLabel === "미신청" ? "참석하기" : attendanceLabel) : "참석 확인"} onClick={() => onNavigate("참석투표")} primary={attendanceLabel === "미신청"} />
         <EventAction icon="calendar" label="정모 보기" onClick={() => onOpenEvent(event.id, "참가자")} />
       </div>
 
@@ -220,12 +251,34 @@ function NextMeeting({ event, onOpenEvent }) {
   return (
     <section className="mt-7 border-t border-baeruri-border pt-5" aria-labelledby="next-meeting-title">
       <h2 id="next-meeting-title" className="font-baeruri-display px-1 text-[19px]">다음 일정</h2>
-      <button type="button" onClick={() => onOpenEvent(event.id, "참가자")} className="mt-3 flex min-h-16 w-full items-center justify-between gap-4 rounded-[18px] border border-baeruri-border bg-white px-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
-        <span className="min-w-0"><strong className="block truncate text-sm">{event.title || "배루리 정모"}</strong><span className="mt-1 block truncate text-xs text-baeruri-secondary">{formatMeetingDate(event, true)} · {event.start || "시간 확인 중"}</span></span>
-        <Icon name="chevronRight" size={18} className="shrink-0 text-baeruri-muted" />
-      </button>
+      {event ? (
+        <button type="button" onClick={() => onOpenEvent(event.id, "참가자")} className="mt-3 flex min-h-16 w-full items-center justify-between gap-4 border-b border-baeruri-border px-1 pb-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
+          <span className="min-w-0"><strong className="block truncate text-sm">{formatMeetingDateLong(event)} · {event.start || "시간 확인 중"}</strong><span className="mt-1 block truncate text-xs text-baeruri-secondary">{event.place || "장소 확인 중"}</span></span>
+          <Icon name="chevronRight" size={18} className="shrink-0 text-baeruri-muted" />
+        </button>
+      ) : <p className="px-1 py-4 text-sm text-baeruri-secondary">다음 일정을 준비하고 있어요.</p>}
     </section>
   );
+}
+
+function MyStatus({ event, member, vote, onsiteStatus, partnerRequestCount, guestDetail }) {
+  const isGuestMember = getBaeruriMemberType(member) === "게스트";
+  const attendanceLabel = event ? getHomeAttendanceLabel(vote, onsiteStatus) : "확인할 정모 없음";
+  const guestStatus = event ? getHomeGuestStatus(guestDetail, event.id, vote) : "모집 일정 확인 중";
+  return (
+    <section className="mt-7 border-t border-baeruri-border pt-5" aria-labelledby="my-status-title">
+      <h2 id="my-status-title" className="font-baeruri-display px-1 text-[19px]">내 상태</h2>
+      <dl className="mt-2 divide-y divide-baeruri-border px-1 text-sm">
+        <StatusRow label="내 참석" value={attendanceLabel} emphasize={["참석중", "현장 출석"].includes(attendanceLabel)} />
+        {isGuestMember ? <StatusRow label="게스트 신청" value={guestStatus} emphasize={guestStatus === "승인"} /> : null}
+        <StatusRow label="파트너 요청" value={partnerRequestCount ? `${partnerRequestCount}건` : "없음"} />
+      </dl>
+    </section>
+  );
+}
+
+function StatusRow({ label, value, emphasize = false }) {
+  return <div className="flex min-h-12 items-center justify-between gap-4"><dt className="text-baeruri-secondary">{label}</dt><dd className={`font-semibold ${emphasize ? "text-baeruri-pink" : "text-baeruri-text"}`}>{value}</dd></div>;
 }
 
 function DesktopEventRow({ event, summary, onOpenEvent, onOpenGuest, adminMode }) {
@@ -272,6 +325,28 @@ function getSessionViewerMemberId(viewerMemberId) {
   if (viewerMemberId != null) return viewerMemberId;
   try { return sessionStorage.getItem("baeruri-current-member-id") || null; }
   catch { return null; }
+}
+
+function getHomeAttendanceLabel(vote, onsiteStatus) {
+  const label = getAttendanceLabel(vote, onsiteStatus);
+  if (label === "확정") return "참석중";
+  if (label === "신청") return "신청중";
+  return label;
+}
+
+function getHomeGuestStatus(detail, eventId, vote) {
+  const storedStatus = detail?.applications?.[eventId]?.status || detail?.applicationStatus;
+  if (!storedStatus && !vote) return "미신청";
+  return getGuestApplicationStatus(detail, eventId, vote);
+}
+
+function isViewerInPartnerRequest(request, member, members) {
+  return [request.a, request.b].some((value) => {
+    const exactIdMatch = members.find((candidate) => String(candidate.id) === String(value));
+    if (exactIdMatch) return String(exactIdMatch.id) === String(member.id);
+    const legacyMatches = members.filter((candidate) => candidate.name === value || candidate.nick === value);
+    return legacyMatches.length === 1 && String(legacyMatches[0].id) === String(member.id);
+  });
 }
 
 function getLocalDateKey(date = new Date()) {

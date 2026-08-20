@@ -201,7 +201,7 @@ export function getVisibleNavigationHubs(userRoles, surface) {
 
 export function getMobileNavigationHubs(userRoles) {
   const visible = getVisibleNavigationHubs(userRoles, "mobile");
-  const preferredIds = ["home", "meeting", "guest", "fees", "all-menu"];
+  const preferredIds = ["home", "meeting", "guest", "all-menu"];
   return preferredIds.map((id) => visible.find((hub) => hub.id === id)).filter(Boolean);
 }
 
