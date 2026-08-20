@@ -1,11 +1,9 @@
 import React, { useState } from "react";
-import { STORAGE_KEYS } from "../../constants/storage";
+import { BAERURI_STORAGE_KEYS, STORAGE_KEYS } from "../../constants/storage";
 import { allTabs, hasRoleAccess } from "../../constants/roles";
 import { getMobileNavigationHubs, getVisibleNavigationHubs, isHubActive } from "../../constants/navigation";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
-import { useToast } from "../../hooks/useToast";
 import { Icon } from "../ui/Icon";
-import { getDayName, getTitleByDate, calcCapacity } from "../../utils/date";
 import { exportLocalPrototype, importLocalPrototype } from "../../utils/backup";
 import { Home } from "../screens/Home";
 import { PollView } from "../screens/PollView";
@@ -20,7 +18,6 @@ import { JoinRequests } from "../screens/JoinRequests";
 import { LeaveManage } from "../screens/LeaveManage";
 import { StatsView } from "../screens/StatsView";
 import { InviteLink } from "../screens/InviteLink";
-import { ReservationStatus } from "../screens/ReservationStatus";
 import { Support } from "../screens/Support";
 import { Guide } from "../screens/Guide";
 import { DatabaseDesign } from "../screens/DatabaseDesign";
@@ -34,7 +31,6 @@ const initialMembers = [];
 const defaultEvents = [];
 
 export function AppShell() {
-  const showToast = useToast();
   const [activeTab, setActiveTab] = useState("홈");
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [selectedGuestEventId, setSelectedGuestEventId] = useState(null);
@@ -44,26 +40,31 @@ export function AppShell() {
   const [votes, setVotes] = useLocalStorageState("funcock-votes", {});
   const [payments, setPayments] = useLocalStorageState("funcock-payments", []);
   const [attendance, setAttendance] = useLocalStorageState("funcock-attendance", {});
+  const [archivedEventIds, setArchivedEventIds] = useLocalStorageState(BAERURI_STORAGE_KEYS.archivedEventIds, []);
   const [currentRoles, setCurrentRoles] = useState(["회원"]);
   const [adminPassword] = useLocalStorageState("funcock-admin-password", "fc2026");
   const [pendingRole, setPendingRole] = useState(null);
+  const [pendingTab, setPendingTab] = useState("홈");
   const [pwInput, setPwInput] = useState("");
   const [pwError, setPwError] = useState(false);
-  const handleRoleSelect = (value) => {
+  const handleRoleSelect = (value, targetTab = "홈") => {
     if (value === "회원") { setCurrentRoles(["회원"]); setActiveTab("홈"); return; }
-    setPendingRole(value); setPwInput(""); setPwError(false);
+    setPendingRole(value); setPendingTab(targetTab); setPwInput(""); setPwError(false);
   };
   const confirmPassword = () => {
-    if (pwInput === adminPassword) { setCurrentRoles(pendingRole.split("+")); setActiveTab("홈"); setPendingRole(null); setPwInput(""); }
+    if (pwInput === adminPassword) { setCurrentRoles(pendingRole.split("+")); setActiveTab(pendingTab); setPendingRole(null); setPendingTab("홈"); setPwInput(""); }
     else setPwError(true);
   };
-  const cancelPassword = () => { setPendingRole(null); setPwInput(""); setPwError(false); };
+  const cancelPassword = () => { setPendingRole(null); setPendingTab("홈"); setPwInput(""); setPwError(false); };
   const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
+  const archivedIdSet = new Set(archivedEventIds.map(String));
+  const visibleEvents = events.filter((event) => !archivedIdSet.has(String(event.id)));
+  const viewerMemberId = members.find((member) => member?.isCurrentUser === true)?.id ?? null;
   const desktopNavigation = getVisibleNavigationHubs(currentRoles, "desktop");
   const bottomNavigation = getMobileNavigationHubs(currentRoles);
   const navigateTo = (tabName) => {
     if (tabName === "현장모드" && currentRoles.length === 1 && currentRoles[0] === "회원") {
-      const event = getPrimaryEvent(events);
+      const event = getPrimaryEvent(visibleEvents);
       if (!event) { setActiveTab("참석투표"); return; }
       setSelectedEventId(event.id);
       setEventDetailTab("참가자");
@@ -72,7 +73,7 @@ export function AppShell() {
     }
     const tab = allTabs.find((item) => item.name === tabName);
     if (!tab || hasRoleAccess(tab.roles, currentRoles)) { setActiveTab(tabName); return; }
-    handleRoleSelect("대표운영진");
+    handleRoleSelect("대표운영진", tabName);
   };
   const openEvent = (eventId, tab = "참가자") => {
     setSelectedEventId(eventId);
@@ -83,41 +84,21 @@ export function AppShell() {
     setSelectedGuestEventId(eventId);
     setActiveTab("게스트모집");
   };
+  const archiveEvent = (eventId) => setArchivedEventIds((current) => current.some((id) => String(id) === String(eventId)) ? current : [...current, eventId]);
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
-  const createEventFromReservation = (row) => {
-    const rawDate = String(row.date || "").trim();
-    let date = rawDate;
-    if (!rawDate.includes("-")) {
-      const cleanDate = rawDate.split("(")[0];
-      const [monthText, dayText] = cleanDate.split("/");
-      const month = Number(monthText || 5);
-      const dayNumber = Number(dayText || 1);
-      date = `2026-${String(month).padStart(2, "0")}-${String(dayNumber).padStart(2, "0")}`;
-    }
-    if (events.some((event) => event.date === date)) { showToast("이미 생성된 정모입니다", "amber"); setActiveTab("참석투표"); return false; }
-    const day = getDayName(date);
-    const courtCount = [row.direct, row.c1, row.c2, row.c3].filter((value) => value && value !== "-").length || 1;
-    const lesson = row.lesson ?? false;
-    const racketPoll = ["월", "수", "금"].includes(day);
-    setEvents((prev) => [{ id: Date.now(), title: getTitleByDate(date), date, day, place: "중랑물재생센터 실내배드민턴장", courtCount, start: "19:00", end: "21:00", capacity: calcCapacity(courtCount, lesson), mode: "자동대진", lesson, racketPoll, pollEnd: "당일 18:00" }, ...prev]);
-    showToast("예약현황을 기준으로 정모를 만들었어요", "green");
-    setActiveTab("참석투표");
-    return true;
-  };
   const render = () => {
-    if (activeTab === "홈") return <Home members={members} events={events} votes={votes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={currentRoles.some((role) => role !== "회원")} />;
-    if (activeTab === "정모상세") return <EventDetail event={events.find((event) => String(event.id) === String(selectedEventId)) || events[0]} members={members} votes={votes} attendance={attendance} onNavigate={navigateTo} onBack={() => setActiveTab("홈")} initialTab={eventDetailTab} canManage={currentRoles.some((role) => role !== "회원")} />;
+    if (activeTab === "홈") return <Home members={members} events={visibleEvents} votes={votes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={currentRoles.some((role) => role !== "회원")} />;
+    if (activeTab === "정모상세") return <EventDetail event={visibleEvents.find((event) => String(event.id) === String(selectedEventId)) || visibleEvents[0]} members={members} votes={votes} attendance={attendance} onNavigate={navigateTo} onBack={() => setActiveTab("홈")} initialTab={eventDetailTab} canManage={currentRoles.some((role) => role !== "회원")} viewerMemberId={viewerMemberId} />;
     if (activeTab === "대회") return <TournamentComingSoon />;
     if (activeTab === "가입링크") return <InviteLink />;
-    if (activeTab === "예약현황") return <ReservationStatus onCreateEvent={createEventFromReservation} />;
-    if (activeTab === "참석투표") return <PollView members={members} events={events} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} attendance={attendance} setAttendance={setAttendance} />;
-    if (activeTab === "게스트모집") return <GuestRecruitment events={events} eventId={selectedGuestEventId} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} members={members} adminMode={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} />;
-    if (activeTab === "일정등록") return <ScheduleView events={events} setEvents={setEvents} votes={votes} />;
-    if (activeTab === "참석관리") return <AttendanceManage members={members} events={events} votes={votes} attendance={attendance} setAttendance={setAttendance} />;
-    if (activeTab === "현장모드" || activeTab === "자동대진") return <LiveCourt members={members} events={events} votes={votes} attendance={attendance} />;
+    if (activeTab === "예약현황" || activeTab === "일정등록") return <ScheduleView events={visibleEvents} setEvents={setEvents} votes={votes} onDeleteEvent={archiveEvent} />;
+    if (activeTab === "참석투표") return <PollView members={members} events={visibleEvents} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} attendance={attendance} setAttendance={setAttendance} viewerMemberId={viewerMemberId} />;
+    if (activeTab === "게스트모집") return <GuestRecruitment events={visibleEvents} eventId={selectedGuestEventId} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} members={members} adminMode={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} />;
+    if (activeTab === "참석관리") return <AttendanceManage members={members} events={visibleEvents} votes={votes} setVotes={setVotes} attendance={attendance} setAttendance={setAttendance} />;
+    if (activeTab === "현장모드" || activeTab === "자동대진") return <LiveCourt members={members} events={visibleEvents} votes={votes} attendance={attendance} />;
     if (activeTab === "회비관리") return <FeeManage members={members} payments={payments} events={events} />;
     if (activeTab === "정산관리") return <Settlement payments={payments} setPayments={setPayments} />;
-    if (activeTab === "카톡공유") return <KakaoShare events={events} payments={payments} />;
+    if (activeTab === "카톡공유") return <KakaoShare events={visibleEvents} payments={payments} />;
     if (activeTab === "회원") return <Members members={members} setMembers={setMembers} canCopyInviteLink={visibleTabs.some((tab) => tab.name === "가입링크")} onAddMember={() => setActiveTab("가입신청")} />;
     if (activeTab === "가입신청") return <JoinRequests members={members} setMembers={setMembers} />;
     if (activeTab === "탈퇴관리") return <LeaveManage members={members} setMembers={setMembers} />;
@@ -127,7 +108,7 @@ export function AppShell() {
     if (activeTab === "DB설계") return <DatabaseDesign />;
     if (activeTab === "Supabase연결") return <SupabaseConnect />;
     if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} setActiveTab={setActiveTab} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} />;
-    return <Home members={members} events={events} votes={votes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={currentRoles.some((role) => role !== "회원")} />;
+    return <Home members={members} events={visibleEvents} votes={votes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={currentRoles.some((role) => role !== "회원")} />;
   };
 
   return (
@@ -185,7 +166,7 @@ export function AppShell() {
                 className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink active:scale-[0.98] ${selected ? "bg-baeruri-pink-soft text-baeruri-pink" : "text-baeruri-muted hover:bg-baeruri-background hover:text-baeruri-secondary"}`}
               >
                 <Icon name={item.icon} size={21} />
-                <span>{item.mobileLabel || item.label}</span>
+                <span className="whitespace-nowrap">{item.mobileLabel || item.label}</span>
               </button>
             );
           })}

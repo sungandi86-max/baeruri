@@ -4,6 +4,9 @@ import { useToast } from "./useToast";
 import { LEVEL_SCORES } from "../constants/fees";
 import { getGuestDisplayName } from "../utils/guest";
 import { makeNext } from "../utils/drawEngine";
+import { applyCompletedGameToPartnerRequests, isActivePartnerRequest } from "../utils/partnerRequests";
+import { getMemberDisplayName, getRealName } from "../utils/identity";
+import { getBaeruriMemberType } from "../utils/baeruriFees";
 
 export function useCourt({ members, events, votes, attendance }) {
   const showToast = useToast();
@@ -21,13 +24,11 @@ export function useCourt({ members, events, votes, attendance }) {
     { name: "3코트", status: "대기", a: [], b: [], startedAt: null },
   ]);
   const [manualName, setManualName] = useState("");
-  const [manualLevel, setManualLevel] = useState("D");
-  const [manualGender, setManualGender] = useState("");
   const [partnerA, setPartnerA] = useState("");
   const [partnerB, setPartnerB] = useState("");
   const [partnerRequestType, setPartnerRequestType] = useState("normal");
   const [matchType, setMatchType] = useState("여복");
-  const [guestDetails, setGuestDetails] = useLocalStorageState("funcock-guest-details", {});
+  const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [nowTick, setNowTick] = useState(Date.now());
 
   useEffect(() => {
@@ -52,11 +53,14 @@ export function useCourt({ members, events, votes, attendance }) {
       a: Array.isArray(court?.a) ? court.a : [],
       b: Array.isArray(court?.b) ? court.b : [],
       startedAt: court?.startedAt || null,
+      gameId: court?.gameId || null,
     };
   };
   const safeCourts = courts.map(normalizeCourt);
 
   const selectedEvent = events.find((event) => event.id === Number(selectedEventId)) || events[0];
+  const safePartnerRequests = Array.isArray(partnerRequests) ? partnerRequests : [];
+  const manualQueueMembers = members.filter((member) => member.status !== "탈퇴" && getRealName(member) && (getBaeruriMemberType(member) !== "게스트" || votes?.[selectedEvent?.id]?.[member.id] === "참석"));
   useEffect(() => {
     if (!selectedEvent) return;
     setMatchType(selectedEvent.matchType === "혼복데이" ? "혼복" : "여복");
@@ -77,7 +81,11 @@ export function useCourt({ members, events, votes, attendance }) {
     });
   };
 
-  const displayName = (name) => getGuestDisplayName(name, guestDetails);
+  const findMember = (identity) => members.find((member) => String(member.id) === String(identity) || member.name === identity || member.nick === identity);
+  const displayName = (name) => {
+    const member = findMember(name);
+    return member ? getMemberDisplayName(member) : getGuestDisplayName(name, guestDetails);
+  };
 
   const findGuest = (name) => {
     const key = String(name);
@@ -88,13 +96,13 @@ export function useCourt({ members, events, votes, attendance }) {
   const getScore = (name) => {
     const guest = findGuest(name);
     if (guest) return scores[guest.level] || 2;
-    const member = members.find((m) => m.nick === name || m.name === name);
+    const member = findMember(name);
     return scores[member?.level] || 3;
   };
   const getGender = (name) => {
     const guest = findGuest(name);
     if (guest) return guest.gender || "게스트";
-    const member = members.find((m) => m.nick === name || m.name === name);
+    const member = findMember(name);
     return member?.gender || "";
   };
   const teamScore = (team) => team.reduce((sum, name) => sum + getScore(name), 0);
@@ -136,7 +144,7 @@ export function useCourt({ members, events, votes, attendance }) {
     });
   };
 
-  const eventPartnerRequests = partnerRequests.filter((request) => !request.eventId || String(request.eventId) === String(selectedEvent?.id));
+  const eventPartnerRequests = safePartnerRequests.filter((request) => isActivePartnerRequest(request) && (!request.eventId || String(request.eventId) === String(selectedEvent?.id)));
   const next = makeNext({
     activeQueue,
     activeCourts,
@@ -161,24 +169,30 @@ export function useCourt({ members, events, votes, attendance }) {
       .map(([key]) => {
         const memberId = key.split("-").slice(1).join("-");
         const member = members.find((m) => String(m.id) === String(memberId));
-        return member?.nick || memberId;
-      });
+        return member && getRealName(member) ? String(member.id) : null;
+      }).filter(Boolean);
 
     const voteNames = Object.entries(votes?.[selectedEvent?.id] || {})
-      .filter(([, type]) => type === "참석")
+      .filter(([id, type]) => type === "참석" && !["취소", "노쇼"].includes(attendance[`${selectedEvent?.id}-${id}`]))
       .map(([id]) => {
         const member = members.find((m) => String(m.id) === String(id));
-        return member?.nick || id;
-      });
+        return member && getRealName(member) ? String(member.id) : null;
+      }).filter(Boolean);
 
-    const sourceNames = attendanceNames.length > 0 ? attendanceNames : voteNames;
+    const activeCourtPlayers = safeCourts.flatMap((court) => [...(court.a || []), ...(court.b || [])]);
+    const isLegacyGuestIdentity = (identity) => {
+      const key = String(identity);
+      const explicitlyRemoved = votes?.[selectedEvent.id]?.[key] === "불참" || ["취소", "노쇼"].includes(attendance[`${selectedEvent.id}-${key}`]);
+      return !explicitlyRemoved && !members.some((member) => String(member.id) === key) && (key.startsWith("guest-") || key.startsWith("게스트:") || Boolean(guestDetails[key]));
+    };
+    const preservedLegacyNames = [...queue, ...activeCourtPlayers].filter(isLegacyGuestIdentity);
+    const sourceNames = [...attendanceNames, ...voteNames, ...preservedLegacyNames];
     const names = sourceNames.filter((name, index, arr) => arr.indexOf(name) === index);
 
     if (names.length === 0) {
       return showToast("참석 또는 출석 처리된 회원/게스트가 없습니다", "amber");
     }
 
-    const activeCourtPlayers = safeCourts.flatMap((court) => [...(court.a || []), ...(court.b || [])]);
     const queueOnlyNames = names.filter((name) => !activeCourtPlayers.includes(name));
 
     setQueue(queueOnlyNames);
@@ -203,33 +217,23 @@ export function useCourt({ members, events, votes, attendance }) {
     if (removedPlayers.length > 0) {
       showToast(`출석 취소된 ${removedPlayers.length}명이 코트/대기열에서 정리되었습니다`, "amber");
     } else {
-      showToast(attendanceNames.length > 0 ? "출석관리 기준으로 대기열을 동기화했습니다" : "참석투표 기준으로 대기열을 동기화했습니다", "green");
+      showToast("현장 출석과 참석 확정 기준으로 대기열을 동기화했습니다", "green");
     }
   };
 
   const addQueue = () => {
     if (!selectedEvent?.id) return showToast("먼저 정모를 선택해주세요", "amber");
-    const raw = manualName.trim();
-    if (!raw) return showToast("이름을 입력해주세요", "amber");
-
-    const isMember = members.some((m) => m.status !== "탈퇴" && (m.nick === raw || m.name === raw));
-    const member = members.find((m) => m.status !== "탈퇴" && (m.nick === raw || m.name === raw));
-    const name = isMember ? (member?.nick || raw) : `게스트:${raw}`;
+    const member = members.find((item) => item.status !== "탈퇴" && String(item.id) === String(manualName));
+    if (!member || !getRealName(member)) return showToast("가입 승인된 실명 회원을 선택해주세요", "amber");
+    if (getBaeruriMemberType(member) === "게스트" && votes?.[selectedEvent?.id]?.[member.id] !== "참석") return showToast("이 정모에 참가 확정된 게스트 회원만 추가할 수 있습니다", "amber");
+    const name = String(member.id);
     const activeCourtPlayers = safeCourts.flatMap((court) => [...(court.a || []), ...(court.b || [])]);
 
     if (queue.includes(name) || activeCourtPlayers.includes(name)) return showToast("이미 대기열 또는 코트에 있습니다", "amber");
 
-    if (!isMember) {
-      if (!manualGender) return showToast("현장 게스트는 성별을 선택해주세요", "amber");
-      const duplicateGuest = Object.values(guestDetails).some((guest) => String(guest?.name || "").trim().toLowerCase() === raw.toLowerCase());
-      if (duplicateGuest) return showToast("이미 등록된 게스트 이름입니다", "red");
-      setGuestDetails((prev) => ({ ...prev, [name]: { name: raw, level: manualLevel, gender: manualGender } }));
-    }
-
     setQueue((prev) => [...prev, name]);
     markQueueJoined([name]);
     setManualName("");
-    setManualGender("");
     showToast(`${displayName(name)} 추가 완료`, "green");
   };
 
@@ -238,10 +242,13 @@ export function useCourt({ members, events, votes, attendance }) {
     if (!next) return showToast("대기열에 4명 이상 필요합니다", "amber");
     if (next.court === "대기") return showToast("비어 있는 코트가 없습니다", "amber");
     const players = [...next.a, ...next.b];
-    setCourts((prev) => prev.map((court) => court.name === next.court ? { ...court, status: "경기중", a: next.a, b: next.b, startedAt: Date.now() } : court));
+    const startedAt = Date.now();
+    const gameId = `${selectedEvent.id}-${next.court}-${startedAt}`;
+    setCourts((prev) => prev.map((court) => court.name === next.court ? { ...court, status: "경기중", a: next.a, b: next.b, startedAt, gameId } : court));
     setQueue((prev) => prev.filter((name) => !players.includes(name)));
     clearQueueJoined(players);
-    setPartnerRequests((prev) => prev.filter((request) => {
+    setPartnerRequests((prev) => (Array.isArray(prev) ? prev : []).filter((request) => {
+      if (!request || typeof request !== "object") return true;
       const belongsToEvent = !request.eventId || String(request.eventId) === String(selectedEvent.id);
       const usedSameTeam = (next.a.includes(request.a) && next.a.includes(request.b)) || (next.b.includes(request.a) && next.b.includes(request.b));
       const isNormalRequest = !request.type || request.type === "normal";
@@ -255,18 +262,15 @@ export function useCourt({ members, events, votes, attendance }) {
     const court = safeCourts.find((item) => item.name === courtName);
     if (!court || court.status !== "경기중") return;
     const pairKey = (team) => [...team].sort().join("+");
-    setRecentPairs((prev) => [pairKey(court.a), pairKey(court.b), ...prev].slice(0, 10));
-    setGameResults((prev) => [{ id: Date.now(), eventId: selectedEvent?.id, eventTitle: selectedEvent?.title, court: courtName, matchType, a: court.a, b: court.b, winner, endedAt: new Date().toLocaleString("ko-KR") }, ...prev].slice(0, 50));
-    setPartnerRequests((prev) => prev.map((request) => {
-      if (request.type !== "tournament_practice" || !request.eventId || String(request.eventId) !== String(selectedEvent.id)) return request;
-      const sameTeam = (court.a.includes(request.a) && court.a.includes(request.b)) || (court.b.includes(request.a) && court.b.includes(request.b));
-      if (!sameTeam) return request;
-      const targetGames = Math.min(Number(request.targetGames) || 3, 3);
-      return { ...request, targetGames, completedGames: Math.min((Number(request.completedGames) || 0) + 1, targetGames) };
-    }));
-    setQueue((prev) => [...prev, ...court.a, ...court.b]);
+    const gameId = court.gameId || `${selectedEvent.id}-${courtName}-${court.startedAt || Date.now()}`;
+    const completedGame = { id: gameId, eventId: selectedEvent?.id, eventTitle: selectedEvent?.title, court: courtName, matchType, a: court.a, b: court.b, winner, endedAt: new Date().toLocaleString("ko-KR") };
+    const completedPairKeys = [pairKey(court.a), pairKey(court.b)];
+    setRecentPairs((prev) => [...completedPairKeys, ...prev.filter((key) => !completedPairKeys.includes(key))].slice(0, 10));
+    setGameResults((prev) => [completedGame, ...prev.filter((game) => String(game.id) !== String(gameId))].slice(0, 50));
+    setPartnerRequests((prev) => applyCompletedGameToPartnerRequests(prev, { eventId: selectedEvent.id, game: completedGame }));
+    setQueue((prev) => [...prev, ...[...court.a, ...court.b].filter((player) => !prev.includes(player))]);
     markQueueJoined([...court.a, ...court.b]);
-    setCourts((prev) => prev.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null } : item));
+    setCourts((prev) => prev.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
     showToast(`${courtName} 경기 종료 · ${winner}`, "amber");
   };
 
@@ -299,9 +303,9 @@ export function useCourt({ members, events, votes, attendance }) {
     if (!selectedEvent?.id) return showToast("먼저 정모를 선택해주세요", "amber");
     if (!partnerA || !partnerB) return showToast("파트너 요청할 두 명을 선택해주세요", "amber");
     if (partnerA === partnerB) return showToast("같은 사람은 선택할 수 없습니다", "amber");
-    const exists = partnerRequests.some((request) => String(request.eventId) === String(selectedEvent.id) && [request.a, request.b].sort().join("+") === [partnerA, partnerB].sort().join("+"));
+    const exists = safePartnerRequests.some((request) => isActivePartnerRequest(request) && (!request.eventId || String(request.eventId) === String(selectedEvent.id)) && [request.a, request.b].sort().join("+") === [partnerA, partnerB].sort().join("+"));
     if (exists) return showToast("이미 등록된 파트너 요청입니다", "amber");
-    setPartnerRequests((prev) => [{ id: Date.now(), eventId: selectedEvent?.id, a: partnerA, b: partnerB, type: partnerRequestType, targetGames: partnerRequestType === "tournament_practice" ? 3 : 1, completedGames: 0, createdAt: new Date().toLocaleString("ko-KR") }, ...prev]);
+    setPartnerRequests((prev) => [{ id: Date.now(), eventId: selectedEvent?.id, a: partnerA, b: partnerB, type: partnerRequestType, targetGames: partnerRequestType === "tournament_practice" ? 3 : 1, completedGames: 0, ...(partnerRequestType === "tournament_practice" ? { status: "active", completedGameIds: [] } : {}), createdAt: new Date().toLocaleString("ko-KR") }, ...(Array.isArray(prev) ? prev : [])]);
     setPartnerA("");
     setPartnerB("");
     setPartnerRequestType("normal");
@@ -309,15 +313,13 @@ export function useCourt({ members, events, votes, attendance }) {
   };
 
   const removePartnerRequest = (id) => {
-    setPartnerRequests((prev) => prev.filter((request) => request.id !== id));
+    setPartnerRequests((prev) => (Array.isArray(prev) ? prev : []).filter((request) => !request || typeof request !== "object" || request.id !== id));
     showToast("파트너 요청을 삭제했습니다", "amber");
   };
 
   return {
     selectedEventId, setSelectedEventId,
     manualName, setManualName,
-    manualLevel, setManualLevel,
-    manualGender, setManualGender,
     partnerA, setPartnerA,
     partnerB, setPartnerB,
     partnerRequestType, setPartnerRequestType,
@@ -333,6 +335,7 @@ export function useCourt({ members, events, votes, attendance }) {
     gameResults,
     partnerRequests: eventPartnerRequests,
     selectedEvent,
+    manualQueueMembers,
     displayName,
     displayTeam,
     getGender,

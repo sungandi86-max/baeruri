@@ -2,18 +2,23 @@ import React, { useMemo, useState } from "react";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
 import { LiveCourt } from "./LiveCourt";
+import { getMemberDisplayName } from "../../utils/identity";
+import { getGuestDisplayName } from "../../utils/guest";
+import { getBaeruriMemberType } from "../../utils/baeruriFees";
 
 const tabs = ["참가자", "게임", "기록", "결과"];
 const avatarTones = ["bg-baeruri-pink-soft", "bg-baeruri-lavender", "bg-baeruri-sky", "bg-baeruri-mint", "bg-baeruri-yellow"];
 
-export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, initialTab = "참가자", canManage = false }) {
+export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, initialTab = "참가자", canManage = false, viewerMemberId = null }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
   const [paused, setPaused] = useLocalStorageState("funcock-paused", []);
 
   const participants = useMemo(() => buildParticipants(event, members, votes, attendance, guestDetails, paused), [event, members, votes, attendance, guestDetails, paused]);
-  const eventResults = useMemo(() => gameResults.filter((game) => String(game.eventId) === String(event?.id)), [gameResults, event]);
+  const eventResults = useMemo(() => gameResults
+    .filter((game) => String(game.eventId) === String(event?.id))
+    .map((game) => ({ ...game, a: resolveGameTeam(game.a, members, guestDetails), b: resolveGameTeam(game.b, members, guestDetails) })), [gameResults, event, members, guestDetails]);
 
   if (!event) {
     return (
@@ -53,7 +58,7 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
 
       <div className="pt-6">
         {activeTab === "참가자" && <ParticipantsTab event={event} participants={participants} onNavigate={onNavigate} setPaused={setPaused} canManage={canManage} />}
-        {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} />}
+        {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} viewerMemberId={viewerMemberId} />}
         {activeTab === "기록" && <RecordsTab results={eventResults} />}
         {activeTab === "결과" && <ResultsTab results={eventResults} participants={participants} />}
       </div>
@@ -74,8 +79,8 @@ function ParticipantsTab({ event, participants, onNavigate, setPaused, canManage
           <p className="mt-1 text-xs text-baeruri-secondary">출석 {checkedIn} · 휴식 {resting} · 정원 {event.capacity || "미정"}</p>
         </div>
         {canManage ? <div className="flex gap-2">
-          <button type="button" onClick={() => onNavigate("참석투표")} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-text">참석 받기</button>
-          <button type="button" onClick={() => onNavigate("참석관리")} className="min-h-12 rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">출석 관리</button>
+          <button type="button" onClick={() => onNavigate("참석투표")} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-text">참석 신청</button>
+          <button type="button" onClick={() => onNavigate("참석관리")} className="min-h-12 rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">정모 참석자 관리</button>
         </div> : null}
       </div>
       {participants.length ? (
@@ -104,7 +109,7 @@ function ParticipantRow({ person, index, setPaused, canManage }) {
           {person.guest && <StatusBadge tone="lavender">게스트</StatusBadge>}
           {person.paused && <StatusBadge tone="yellow">휴식</StatusBadge>}
         </div>
-        <p className="mt-1 text-xs text-baeruri-secondary">{person.level || "급수 미정"} · {person.attendance === "출석" ? "출석 완료" : person.vote || "상태 확인"}</p>
+        <p className="mt-1 text-xs text-baeruri-secondary">{person.level || "급수 미정"} · {person.attendance === "출석" ? "현장 출석" : person.vote === "참석" ? "참석 확정" : person.vote === "대기신청" ? "대기" : "상태 확인"}</p>
       </div>
       {canManage ? <button type="button" onClick={togglePaused} aria-label={`${person.name} ${person.paused ? "복귀" : "휴식"} 처리`} className={`min-h-12 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${person.paused ? "bg-baeruri-lavender text-baeruri-secondary" : "bg-baeruri-pink-soft text-baeruri-pink"}`}>{person.paused ? "복귀" : "휴식"}</button> : null}
     </article>
@@ -151,10 +156,17 @@ function buildParticipants(event, members, votes, attendance, guestDetails, paus
     const member = members.find((item) => String(item.id) === String(id));
     const guest = guestDetails[id];
     const person = member || guest || {};
-    const name = person.nick || person.name || (String(id).startsWith("guest-") ? "게스트" : String(id));
-    const pauseKey = member?.nick || String(id);
-    return { ...person, id, name, pauseKey, vote, guest: Boolean(guest || String(id).startsWith("guest-")), attendance: attendance[`${event.id}-${id}`], paused: paused.includes(pauseKey) };
+    const name = person.name ? `${person.name}${person.nick && person.nick !== person.name ? ` (${person.nick})` : ""}` : (String(id).startsWith("guest-") ? "과거 게스트" : person.nick || String(id));
+    const pauseKey = member ? String(member.id) : String(id);
+    return { ...person, id, name, pauseKey, vote, guest: member ? getBaeruriMemberType(member) === "게스트" : Boolean(guest || String(id).startsWith("guest-")), attendance: attendance[`${event.id}-${id}`], paused: paused.includes(pauseKey) };
   }).filter((person) => person.vote === "참석" || person.vote === "대기신청");
+}
+
+function resolveGameTeam(team, members, guestDetails) {
+  return (team || []).map((identity) => {
+    const member = members.find((item) => String(item.id) === String(identity) || item.name === identity || item.nick === identity);
+    return member ? getMemberDisplayName(member) : getGuestDisplayName(identity, guestDetails);
+  });
 }
 
 function buildStandings(results) {

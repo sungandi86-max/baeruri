@@ -146,7 +146,7 @@ export function Home({ members, events, votes, payments, onNavigate, onOpenEvent
                   <DashboardRow label="활동 회원" value={`${activeMembers.length}명`} onClick={() => onNavigate("회원")} />
                   <DashboardRow label="대기 신청" value={`${featuredSummary.waiting}명`} onClick={() => onNavigate("참석관리")} />
                 </> : <>
-                  <DashboardRow label="이번 주 참석" value={`${featuredSummary.joinedIds.length}명`} onClick={() => onNavigate("참석투표")} />
+                  <DashboardRow label="이번 주 참석 확정" value={`${featuredSummary.joinedIds.length}명`} onClick={() => onNavigate("참석투표")} />
                   <DashboardRow label="이번 주 대기" value={`${featuredSummary.waiting}명`} onClick={() => onNavigate("참석투표")} />
                   <DashboardRow label="배루리 팀원" value={`${activeMembers.length}명`} onClick={() => onNavigate("회원")} />
                 </>}
@@ -199,7 +199,7 @@ function MobileEventItem({ event, index, summary, members, guestDetails, onNavig
         <span className="flex items-center gap-1 text-xs text-baeruri-secondary">{summary.recruitment.detail}<Icon name="chevronRight" size={16} /></span>
       </button>
       <div className="mt-5 grid grid-cols-3 gap-2">
-        <EventAction icon="heart" label="참석" onClick={() => onNavigate("참석투표")} primary />
+        <EventAction icon="heart" label="참석 신청" onClick={() => onNavigate("참석투표")} primary />
         <EventAction icon="users" label="게스트" onClick={() => onOpenGuest(event.id)} disabled={!summary.recruitment.canApply} />
         <EventAction icon="calendar" label="들어가기" onClick={() => onOpenEvent(event.id, "참가자")} />
       </div>

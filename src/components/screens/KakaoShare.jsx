@@ -18,7 +18,7 @@ export function KakaoShare({ events, payments }) {
     `⏰ 시간: ${event?.start || "-"}~${event?.end || "-"}`,
     `👥 정원: ${event?.capacity || 0}명`,
     "",
-    "✅ 참석투표 안내",
+    "✅ 정모 참석 신청 안내",
     `- 투표 마감: ${event?.pollEnd || "당일 18:00"}`,
     "- 스폰 회원: 월회비 납부 기준",
     `- 스폰 회원 월회비: ${Number(feePolicy.sponsor || BAERURI_FEE_POLICY.sponsor).toLocaleString()}원`,
@@ -39,7 +39,7 @@ export function KakaoShare({ events, payments }) {
     "- 출생연도",
     "- 급수",
     "",
-    "운영진 승인 후 참석투표가 가능합니다.",
+    "운영진 승인 후 정모 참석 신청이 가능합니다.",
   ].join(NL);
   const cards = [
     { title: "운동 공지", text: notice, tone: "blue" },
@@ -50,7 +50,7 @@ export function KakaoShare({ events, payments }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard icon="📢" label="공지" value="운동" sub="참석투표 안내" />
+        <StatCard icon="📢" label="공지" value="운동" sub="정모 참석 신청 안내" />
         <StatCard icon="💰" label="미입금" value={`${unpaidLines.length}건`} sub="복사 가능" />
         <StatCard icon="🔗" label="가입" value="안내문" sub="신규 회원용" />
       </div>

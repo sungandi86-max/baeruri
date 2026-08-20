@@ -1,3 +1,5 @@
+import { isActivePartnerRequest } from "./partnerRequests";
+
 export function makeNext({
   activeQueue,
   activeCourts,
@@ -25,14 +27,14 @@ export function makeNext({
   const getScore = (name) => {
     const guest = findGuest(name);
     if (guest) return levelScores[guest.level] || 2;
-    const member = members.find((m) => m.nick === name || m.name === name);
+    const member = members.find((m) => String(m.id) === String(name) || m.nick === name || m.name === name);
     return levelScores[member?.level] || 3;
   };
 
   const getGender = (name) => {
     const guest = findGuest(name);
     if (guest) return guest.gender || "게스트";
-    const member = members.find((m) => m.nick === name || m.name === name);
+    const member = members.find((m) => String(m.id) === String(name) || m.nick === name || m.name === name);
     return member?.gender || "";
   };
 
@@ -85,8 +87,7 @@ export function makeNext({
   };
 
   const activePartnerRequests = partnerRequests.filter((request) => {
-    const hasRemainingGames = request.type !== "tournament_practice" || (Number(request.completedGames) || 0) < Math.min(Number(request.targetGames) || 3, 3);
-    return hasRemainingGames && activeQueue.includes(request.a) && activeQueue.includes(request.b);
+    return isActivePartnerRequest(request) && activeQueue.includes(request.a) && activeQueue.includes(request.b);
   });
 
   const recentGame = gameResults.find((game) => game.eventId === selectedEventId);

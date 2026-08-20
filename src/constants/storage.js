@@ -1,5 +1,6 @@
 export const BAERURI_STORAGE_KEYS = Object.freeze({
   archivedEventIds: "baeruri-archived-event-ids",
+  attendanceNotes: "baeruri-attendance-notes",
   feePolicy: "baeruri-fee-policy",
   memberFeePayments: "baeruri-member-fee-payments",
 });

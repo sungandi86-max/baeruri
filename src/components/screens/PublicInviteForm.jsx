@@ -7,11 +7,11 @@ import { useLocalStorageState } from "../../hooks/useLocalStorage";
 function PublicInviteFormInner() {
   const showToast = useToast();
   const [, setRequests] = useLocalStorageState("funcock-join-requests", []);
-  const [form, setForm] = useState({ nick: "", name: "", gender: "", birth: "", level: "", memo: "" });
+  const [form, setForm] = useState({ nick: "", name: "", gender: "", birth: "", level: "", memberType: "", memo: "" });
   const [submitted, setSubmitted] = useState(false);
 
   const submit = () => {
-    if (!form.nick || !form.name || !form.gender || !form.birth || !form.level) {
+    if (!form.name.trim() || !form.gender || !form.birth || !form.level || !form.memberType) {
       showToast("필수 정보를 모두 입력해주세요", "amber");
       return;
     }
@@ -22,44 +22,47 @@ function PublicInviteFormInner() {
 
   if (submitted) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-sky-50 via-white to-slate-50 p-4">
+      <div className="flex min-h-screen items-center justify-center bg-baeruri-background p-4">
         <div className="w-full max-w-md space-y-4 text-center">
-          <p className="text-5xl">🎉</p>
-          <h2 className="text-2xl font-black">신청 완료!</h2>
-          <p className="text-slate-500">운영진 승인 후 참석투표가 가능합니다.<br />연락을 기다려주세요.</p>
+          <img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" className="mx-auto h-24 w-24 object-contain" />
+          <h2 className="font-baeruri-display text-2xl">가입 신청 완료</h2>
+          <p className="break-keep text-baeruri-secondary">운영진 승인 후 정모 참석 신청이 가능합니다.<br />연락을 기다려주세요.</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-sky-50 via-white to-slate-50 p-4">
+    <div className="flex min-h-screen items-center justify-center bg-baeruri-background p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <p className="text-4xl">🏸</p>
-          <h1 className="mt-3 text-2xl font-black">TEAM BAERURI</h1>
-          <p className="mt-2 text-sm text-slate-500">아래 양식을 작성하면 운영진 승인 후 참석투표가 가능합니다.</p>
+          <img src="/brand/baeruri-logo.png" alt="TEAM BAERURI" className="mx-auto h-20 w-40 object-contain" />
+          <h1 className="font-baeruri-display mt-3 text-2xl">실명 회원 가입</h1>
+          <p className="mt-2 break-keep text-sm text-baeruri-secondary">실명 회원 승인 후 정모 참석 신청과 게스트 모집을 이용할 수 있습니다.</p>
         </div>
-        <Card className="rounded-3xl border-slate-100 shadow-sm">
+        <Card className="rounded-[24px] border-baeruri-border shadow-sm">
           <CardContent className="p-6">
-            <p className="text-sm font-bold text-sky-700">가입 신청</p>
-            <h2 className="mb-4 text-xl font-black">회원 정보 입력</h2>
-            <div className="space-y-2">
-              <input value={form.nick} onChange={(e) => setForm((p) => ({ ...p, nick: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="닉네임 *" />
-              <input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="실명 *" />
+            <p className="text-sm font-semibold text-baeruri-pink">가입 신청</p>
+            <h2 className="font-baeruri-display mb-5 text-xl">회원 정보 입력</h2>
+            <div className="space-y-4">
+              <InviteField label="실명" required><input value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} className="baeruri-input w-full bg-white" placeholder="예: 박숙현" /></InviteField>
+              <InviteField label="닉네임" hint="선택"><input value={form.nick} onChange={(e) => setForm((p) => ({ ...p, nick: e.target.value }))} className="baeruri-input w-full bg-white" placeholder="닉네임" /></InviteField>
               <div className="grid grid-cols-2 gap-2">
-                <select value={form.gender} onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))} className="rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">
+                <InviteField label="성별" required><select value={form.gender} onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))} className="baeruri-input w-full bg-white">
                   <option value="">성별 *</option>
                   <option>남</option>
                   <option>여</option>
-                </select>
-                <input value={form.birth} onChange={(e) => setForm((p) => ({ ...p, birth: e.target.value }))} className="rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="출생연도 *" />
+                </select></InviteField>
+                <InviteField label="출생연도" required><input value={form.birth} onChange={(e) => setForm((p) => ({ ...p, birth: e.target.value }))} className="baeruri-input w-full bg-white" placeholder="예: 1990" /></InviteField>
               </div>
-              <select value={form.level} onChange={(e) => setForm((p) => ({ ...p, level: e.target.value }))} className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-sm outline-none">
+              <InviteField label="급수" required><select value={form.level} onChange={(e) => setForm((p) => ({ ...p, level: e.target.value }))} className="baeruri-input w-full bg-white">
                 <option value="">급수 선택 *</option><option>S</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option>
-              </select>
-              <input value={form.memo} onChange={(e) => setForm((p) => ({ ...p, memo: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="가입 경로 / 한마디" />
-              <Button onClick={submit} className="w-full rounded-2xl bg-slate-950 py-6 text-white">가입 신청하기</Button>
+              </select></InviteField>
+              <InviteField label="회원 유형" required><select value={form.memberType} onChange={(e) => setForm((p) => ({ ...p, memberType: e.target.value }))} className="baeruri-input w-full bg-white">
+                <option value="">회원 유형 *</option><option>게스트</option><option>스폰</option><option>미스폰</option>
+              </select></InviteField>
+              <InviteField label="가입 경로 / 한마디" hint="선택"><input value={form.memo} onChange={(e) => setForm((p) => ({ ...p, memo: e.target.value }))} className="baeruri-input w-full bg-white" placeholder="운영진에게 전할 내용" /></InviteField>
+              <Button onClick={submit} className="w-full rounded-2xl bg-baeruri-pink py-6 text-white">가입 신청하기</Button>
             </div>
           </CardContent>
         </Card>
@@ -70,4 +73,8 @@ function PublicInviteFormInner() {
 
 export function PublicInviteForm() {
   return <ToastProvider><PublicInviteFormInner /></ToastProvider>;
+}
+
+function InviteField({ label, hint, required = false, children }) {
+  return <label className="block text-left"><span className="mb-2 block text-sm font-semibold text-baeruri-text">{label}{required ? <span className="ml-1 text-baeruri-pink">*</span> : null}{hint ? <small className="ml-2 font-normal text-baeruri-muted">{hint}</small> : null}</span>{children}</label>;
 }

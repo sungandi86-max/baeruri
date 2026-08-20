@@ -2,19 +2,24 @@ import React, { useState } from "react";
 import { Card, CardContent } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
-import { StatCard } from "../ui/StatCard";
 import { EmptyState } from "../ui/EmptyState";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useToast } from "../../hooks/useToast";
+import { getMemberDisplayName, hasRequiredMemberProfile } from "../../utils/identity";
+
+const MEMBER_TYPES = ["게스트", "스폰", "미스폰"];
 
 export function JoinRequests({ members, setMembers }) {
   const showToast = useToast();
   const [filter, setFilter] = useState("전체");
+  const [approvalMemberTypes, setApprovalMemberTypes] = useState({});
   const [requests, setRequests] = useLocalStorageState("funcock-join-requests", []);
 
   const approve = (request) => {
+    const memberType = approvalMemberTypes[request.id] || "게스트";
+    if (!hasRequiredMemberProfile({ ...request, memberType })) return showToast("실명·성별·출생연도·급수·회원 유형을 확인해주세요", "amber");
     const exists = members.some((m) =>
-      String(m.nick).trim().toLowerCase() === String(request.nick).trim().toLowerCase() ||
+      (request.nick && String(m.nick).trim().toLowerCase() === String(request.nick).trim().toLowerCase()) ||
       String(m.name).trim().toLowerCase() === String(request.name).trim().toLowerCase()
     );
     if (exists) return showToast("이미 등록된 회원입니다", "amber");
@@ -22,26 +27,26 @@ export function JoinRequests({ members, setMembers }) {
     setMembers((prev) => [
       {
         id: Date.now(),
-        nick: request.nick,
-        name: request.name,
+        nick: String(request.nick || "").trim(),
+        name: request.name.trim(),
         gender: request.gender,
         birth: request.birth,
         level: request.level,
-        memberType: "게스트",
-        feeType: "게스트",
+        memberType,
+        feeType: memberType,
         role: ["회원"],
         status: "활동중",
       },
       ...prev,
     ]);
 
-    setRequests((prev) => prev.map((item) => item.id === request.id ? { ...item, status: "승인" } : item));
-    showToast(`${request.nick} 승인 완료`, "green");
+    setRequests((prev) => prev.map((item) => item.id === request.id ? { ...item, memberType, status: "승인" } : item));
+    showToast(`${getMemberDisplayName(request)} 승인 완료`, "green");
   };
 
   const reject = (request) => {
     setRequests((prev) => prev.map((item) => item.id === request.id ? { ...item, status: "거절" } : item));
-    showToast(`${request.nick} 거절 처리`, "amber");
+    showToast(`${getMemberDisplayName(request)} 거절 처리`, "amber");
   };
 
   const filteredRequests = requests.filter((request) => {
@@ -51,13 +56,14 @@ export function JoinRequests({ members, setMembers }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-3">
-        <StatCard icon="📥" label="전체 신청" value={`${requests.length}건`} sub="누적 기준" />
-        <StatCard icon="⏳" label="대기중" value={`${requests.filter((r) => r.status === "대기").length}건`} sub="처리 필요" />
-        <StatCard icon="✅" label="승인완료" value={`${requests.filter((r) => r.status === "승인").length}건`} sub="가입 완료" />
-      </div>
+      <section className="baeruri-panel p-5 sm:p-6">
+        <p className="text-sm font-semibold text-baeruri-pink">회원 관리</p>
+        <h1 className="font-baeruri-display mt-1 text-[24px]">가입 승인</h1>
+        <p className="mt-2 break-keep text-sm text-baeruri-secondary">실명과 필수 회원 정보를 확인한 뒤 승인합니다.</p>
+        <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-2 rounded-2xl bg-baeruri-background px-4 py-3 text-sm"><RequestSummary label="전체 신청" value={requests.length} /><RequestSummary label="대기" value={requests.filter((request) => request.status === "대기").length} /><RequestSummary label="승인" value={requests.filter((request) => request.status === "승인").length} /><RequestSummary label="거절" value={requests.filter((request) => request.status === "거절").length} /></dl>
+      </section>
 
-      <Card className="rounded-3xl border-slate-100 shadow-sm">
+      <Card className="rounded-[24px] border-baeruri-border shadow-sm">
         <CardContent className="p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">
@@ -66,7 +72,7 @@ export function JoinRequests({ members, setMembers }) {
                   key={item}
                   onClick={() => setFilter(item)}
                   variant="outline"
-                  className={`rounded-full ${filter === item ? "bg-slate-950 text-white" : ""}`}
+                  className={`rounded-full ${filter === item ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : ""}`}
                 >
                   {item}
                 </Button>
@@ -83,46 +89,64 @@ export function JoinRequests({ members, setMembers }) {
             )}
           </div>
 
-          <p className="text-sm font-bold text-sky-700">가입신청</p>
-          <h3 className="mb-4 text-xl font-black">신규 가입 요청</h3>
+          <p className="text-sm font-semibold text-baeruri-pink">신청 목록</p>
+          <h2 className="font-baeruri-display mb-4 text-xl">신규 가입 요청</h2>
 
           {filteredRequests.length === 0 ? (
             <EmptyState title="가입 신청이 없습니다" />
           ) : (
             <div className="space-y-3">
-              {filteredRequests.map((request) => (
-                <div key={request.id} className="rounded-2xl border border-slate-100 p-5">
-                  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <b className="text-lg">{request.nick}</b>
-                        <Badge tone={request.status === "승인" ? "green" : request.status === "거절" ? "red" : "amber"}>{request.status}</Badge>
-                        <Badge tone="blue">{request.level}</Badge>
+              {filteredRequests.map((request) => {
+                const approvalMemberType = request.status === "승인" && MEMBER_TYPES.includes(request.memberType)
+                  ? request.memberType
+                  : approvalMemberTypes[request.id] || "게스트";
+                const canApprove = hasRequiredMemberProfile({ ...request, memberType: approvalMemberType });
+                return (
+                  <div key={request.id} className="rounded-2xl border border-baeruri-border p-5">
+                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <b className="text-lg">{request.name || "실명 누락"}</b>
+                          <Badge tone={request.status === "승인" ? "green" : request.status === "거절" ? "red" : "amber"}>{request.status}</Badge>
+                          <Badge tone="blue">{request.level}</Badge>
+                        </div>
+                        <p className="mt-2 break-keep text-sm text-baeruri-secondary">{request.nick ? `${request.nick} · ` : ""}{request.gender || "성별 미입력"} · {request.birth || "출생연도 미입력"}년생</p>
+                        <p className="mt-1 break-keep text-sm text-baeruri-muted">{request.memo}</p>
                       </div>
-                      <p className="mt-2 text-sm text-slate-500">{request.name} · {request.gender} · {request.birth}년생</p>
-                      <p className="mt-1 text-sm text-slate-400">{request.memo}</p>
-                    </div>
 
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={() => approve(request)}
-                        disabled={request.status === "승인"}
-                        className="rounded-full bg-slate-950 text-white disabled:opacity-40"
-                      >
-                        승인
-                      </Button>
-                      <Button
-                        onClick={() => reject(request)}
-                        disabled={request.status === "거절" || request.status === "승인"}
-                        variant="outline"
-                        className="rounded-full disabled:opacity-40"
-                      >
-                        거절
-                      </Button>
+                      <div className="grid gap-2 sm:grid-cols-[minmax(140px,1fr)_auto_auto] lg:w-auto">
+                        <label className="block">
+                          <span className="mb-1.5 block text-xs font-semibold text-baeruri-secondary">회원 유형</span>
+                          <select
+                            aria-label={`${getMemberDisplayName(request)} 승인 회원 유형`}
+                            value={approvalMemberType}
+                            onChange={(event) => setApprovalMemberTypes((current) => ({ ...current, [request.id]: event.target.value }))}
+                            disabled={request.status === "승인"}
+                            className="baeruri-input w-full min-w-36 bg-white disabled:bg-baeruri-background disabled:text-baeruri-secondary"
+                          >
+                            {MEMBER_TYPES.map((type) => <option key={type}>{type}</option>)}
+                          </select>
+                        </label>
+                        <Button
+                          onClick={() => approve(request)}
+                          disabled={request.status === "승인" || !canApprove}
+                          className="min-h-12 self-end rounded-full bg-baeruri-pink text-white disabled:opacity-40"
+                        >
+                          승인
+                        </Button>
+                        <Button
+                          onClick={() => reject(request)}
+                          disabled={request.status === "거절" || request.status === "승인"}
+                          variant="outline"
+                          className="min-h-12 self-end rounded-full disabled:opacity-40"
+                        >
+                          거절
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>
@@ -130,3 +154,5 @@ export function JoinRequests({ members, setMembers }) {
     </div>
   );
 }
+
+function RequestSummary({ label, value }) { return <div className="flex items-center gap-1.5"><dt className="text-baeruri-secondary">{label}</dt><dd className="font-bold tabular-nums text-baeruri-text">{value}건</dd></div>; }

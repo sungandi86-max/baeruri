@@ -14,7 +14,7 @@ export function InviteLink() {
     inviteUrl,
     "",
     "신청 시 닉네임 / 실명 / 성별 / 출생연도 / 급수를 입력해주세요.",
-    "운영진 승인 후 참석투표가 가능합니다.",
+    "운영진 승인 후 정모 참석 신청이 가능합니다.",
   ].join(String.fromCharCode(10));
 
   return (

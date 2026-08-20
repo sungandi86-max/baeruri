@@ -7,15 +7,33 @@ import { EmptyState } from "../ui/EmptyState";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useToast } from "../../hooks/useToast";
 import { getGuestDisplayName } from "../../utils/guest";
-import { BAERURI_FEE_POLICY, getBaeruriMemberType, getFeeTypeLabel } from "../../utils/baeruriFees";
+import { getBaeruriMemberType, getFeeTypeLabel } from "../../utils/baeruriFees";
+import { BAERURI_STORAGE_KEYS } from "../../constants/storage";
+import { ATTENDANCE_VOTE, getAttendanceLabel, isActiveApplication } from "../../utils/attendance";
+import { getMemberDisplayName, getRealName } from "../../utils/identity";
 
-export function PollView({ members, events, votes, setVotes, payments, setPayments, attendance, setAttendance }) {
+const MEMBER_SESSION_KEY = "baeruri-current-member-id";
+
+export function PollView({ members, events, votes, setVotes, setPayments, setAttendance, viewerMemberId = null }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
-  const [feePolicy] = useLocalStorageState("baeruri-fee-policy", BAERURI_FEE_POLICY);
+  const [notes, setNotes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
+  const [sessionMemberId, setSessionMemberId] = useState(() => {
+    try { return sessionStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch { return ""; }
+  });
   const [selectedEventId, setSelectedEventId] = useState(events[0]?.id || "");
   const selectedEvent = events.find((event) => event.id === Number(selectedEventId)) || events[0];
   const eventVotes = votes[selectedEvent?.id] || {};
+  const eligibleMembers = members.filter((member) => member.status !== "탈퇴" && getRealName(member) && getBaeruriMemberType(member) !== "게스트");
+  const effectiveViewerMemberId = (viewerMemberId ?? sessionMemberId) || null;
+
+  const selectSessionMember = (memberId) => {
+    setSessionMemberId(memberId);
+    try {
+      if (memberId) sessionStorage.setItem(MEMBER_SESSION_KEY, memberId);
+      else sessionStorage.removeItem(MEMBER_SESSION_KEY);
+    } catch {}
+  };
 
   const voteRows = Object.entries(eventVotes).map(([id, type]) => {
     const member = members.find((m) => String(m.id) === String(id));
@@ -23,14 +41,14 @@ export function PollView({ members, events, votes, setVotes, payments, setPaymen
     return {
       id,
       type,
-      name: member?.nick || (guest ? `게스트:${guest.name}` : getGuestDisplayName(id, guestDetails)),
+      name: member ? getMemberDisplayName(member) : (guest?.name || getGuestDisplayName(id, guestDetails)),
       level: member?.level || guest?.level || "D",
       gender: member?.gender || guest?.gender || "",
-      feeType: member?.feeType || "게스트",
+      feeType: member ? getBaeruriMemberType(member) : "게스트",
     };
   });
 
-  const activeVoteRows = voteRows.filter((row) => row.type !== "불참" && row.feeType !== "게스트");
+  const activeVoteRows = voteRows.filter((row) => isActiveApplication(row.type) && row.feeType !== "게스트");
   const joinedCount = voteRows.filter((row) => row.type === "참석").length;
   const waitingCount = voteRows.filter((row) => row.type === "대기신청").length;
   const remaining = Math.max((selectedEvent?.capacity || 0) - joinedCount, 0);
@@ -38,15 +56,6 @@ export function PollView({ members, events, votes, setVotes, payments, setPaymen
     const currentType = eventVotes[id];
     const adjustedJoined = currentType === "참석" ? joinedCount - 1 : joinedCount;
     return Math.max((selectedEvent?.capacity || 0) - adjustedJoined, 0);
-  };
-
-  const upsertPayment = (id, nick, category, amount) => {
-    if (category === "월비" || amount <= 0) return;
-    const paymentId = `${selectedEvent?.id}-${id}`;
-    setPayments((prev) => {
-      if (prev.some((p) => p.id === paymentId)) return prev;
-      return [{ id: paymentId, eventId: selectedEvent?.id, nick, category, amount, paid: false }, ...prev];
-    });
   };
 
   const removePayment = (id) => {
@@ -65,35 +74,24 @@ export function PollView({ members, events, votes, setVotes, payments, setPaymen
 
   const vote = (member, type) => {
     if (!selectedEvent) return;
-    const isJoin = type === "참석";
-    const finalType = isJoin && getRemainingFor(member.id) <= 0 ? "대기신청" : type;
+    const finalType = type === ATTENDANCE_VOTE.applied && getRemainingFor(member.id) <= 0 ? ATTENDANCE_VOTE.waiting : type;
     setVotes((prev) => ({
       ...prev,
       [selectedEvent.id]: { ...(prev[selectedEvent.id] || {}), [member.id]: finalType },
     }));
-    if (finalType === "참석") {
-      upsertPayment(member.id, member.nick, member.feeType, 0);
-    } else {
-      removePayment(member.id);
+    if (finalType !== ATTENDANCE_VOTE.confirmed) {
       removeAttendance(member.id);
     }
-    showToast(`${member.nick} ${finalType} 처리`, finalType === "참석" ? "green" : finalType === "대기신청" ? "amber" : "blue");
+    if (finalType === ATTENDANCE_VOTE.cancelled) removePayment(member.id);
+    showToast(`${getMemberDisplayName(member)} ${getAttendanceLabel(finalType)} 처리`, finalType === ATTENDANCE_VOTE.applied ? "green" : finalType === ATTENDANCE_VOTE.waiting ? "amber" : "blue");
   };
 
-  const updateVoteById = (row, nextType) => {
+  const setNote = (memberId, value) => {
     if (!selectedEvent) return;
-    const finalType = nextType === "참석" && getRemainingFor(row.id) <= 0 ? "대기신청" : nextType;
-    setVotes((prev) => ({
-      ...prev,
-      [selectedEvent.id]: { ...(prev[selectedEvent.id] || {}), [row.id]: finalType },
+    setNotes((current) => ({
+      ...current,
+      [selectedEvent.id]: { ...(current[selectedEvent.id] || {}), [memberId]: value },
     }));
-    if (finalType === "참석") {
-      upsertPayment(row.id, row.name, row.feeType, row.feeType === "게스트" ? Number(feePolicy.guest || BAERURI_FEE_POLICY.guest) : 0);
-    } else {
-      removePayment(row.id);
-      removeAttendance(row.id);
-    }
-    showToast(`${row.name} ${finalType} 처리`, finalType === "참석" ? "green" : finalType === "대기신청" ? "amber" : "blue");
   };
 
   return (
@@ -102,14 +100,14 @@ export function PollView({ members, events, votes, setVotes, payments, setPaymen
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-baeruri-pink">이번 주 정모</p>
-            <h1 className="font-baeruri-display mt-1 text-[24px]">참석 현황</h1>
-            <p className="mt-2 break-keep text-sm text-baeruri-secondary">참석 여부를 선택하면 정원에 맞춰 바로 반영됩니다.</p>
+            <h1 className="font-baeruri-display mt-1 text-[24px]">정모 참석 신청</h1>
+            <p className="mt-2 break-keep text-sm text-baeruri-secondary">실명 회원으로 신청하며 운영진 확인 후 참석이 확정됩니다.</p>
           </div>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="calendar" /></span>
         </div>
         <div className="mt-6 grid grid-cols-4 divide-x divide-baeruri-border rounded-[18px] bg-baeruri-background py-4 text-center">
           <PollMetric label="정원" value={selectedEvent?.capacity || 0} />
-          <PollMetric label="참석" value={joinedCount} />
+          <PollMetric label="확정" value={joinedCount} />
           <PollMetric label="대기" value={waitingCount} />
           <PollMetric label="잔여" value={remaining} />
         </div>
@@ -121,7 +119,7 @@ export function PollView({ members, events, votes, setVotes, payments, setPaymen
             <div>
               <p className="text-sm font-semibold text-baeruri-pink">참석 신청</p>
               <h2 className="font-baeruri-display text-[22px]">정모 선택</h2>
-              <p className="mt-2 text-sm text-baeruri-secondary">정원이 차면 자동으로 대기신청 처리됩니다.</p>
+              <p className="mt-2 text-sm text-baeruri-secondary">정원이 차면 자동으로 대기 처리됩니다.</p>
             </div>
             <select aria-label="정모 일정" value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold outline-none focus:border-baeruri-pink">
               {events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}
@@ -134,22 +132,25 @@ export function PollView({ members, events, votes, setVotes, payments, setPaymen
         <Card className="rounded-[24px] border-baeruri-border">
           <CardContent className="p-4 md:p-6">
             <h3 className="font-baeruri-display mb-4 text-[22px]">회원 신청</h3>
+            {viewerMemberId == null ? <div className="mb-4 grid gap-2 rounded-2xl bg-baeruri-background p-3 sm:grid-cols-[minmax(0,1fr)_minmax(220px,320px)] sm:items-center"><div><p className="text-sm font-semibold text-baeruri-text">내 회원 정보</p><p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">앱에 등록된 실명 회원 ID로 비고를 연결합니다.</p></div><select aria-label="내 회원 정보" value={sessionMemberId} onChange={(event) => selectSessionMember(event.target.value)} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold outline-none focus:border-baeruri-pink"><option value="">내 이름 선택</option>{eligibleMembers.map((member) => <option key={member.id} value={member.id}>{getMemberDisplayName(member)}</option>)}</select></div> : null}
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {members.filter((member) => member.status !== "탈퇴" && getBaeruriMemberType(member) !== "게스트").map((member) => {
+              {eligibleMembers.map((member) => {
                 const current = eventVotes[member.id] || "미신청";
+                const isViewer = effectiveViewerMemberId != null && String(member.id) === String(effectiveViewerMemberId);
                 return (
                   <div key={member.id} className="rounded-2xl border border-baeruri-border p-4">
                     <div className="flex flex-wrap items-center gap-2">
-                      <b>{member.nick}</b>
+                      <b>{member.name || "실명 미입력"}</b>
                       <Badge tone="blue">{member.level}</Badge>
                       <Badge tone={member.feeType === "월비" ? "green" : "amber"}>{getFeeTypeLabel(member.feeType)}</Badge>
-                      <Badge tone={current === "참석" ? "green" : current === "대기신청" ? "amber" : current === "불참" ? "red" : "slate"}>{current}</Badge>
+                      <Badge tone={current === "참석" ? "green" : current === "대기신청" ? "amber" : current === "불참" ? "red" : "slate"}>{getAttendanceLabel(current)}</Badge>
                     </div>
-                    <p className="mt-2 text-sm text-baeruri-secondary">{member.name} · {member.gender} · {member.birth}</p>
+                    <p className="mt-2 text-sm text-baeruri-secondary">{member.nick ? `${member.nick} · ` : ""}{member.gender} · {member.birth}</p>
+                    {isViewer ? <label className="mt-3 block text-sm font-semibold text-baeruri-text">비고 <span className="font-medium text-baeruri-muted">(운영진 확인 · 선택)</span><textarea aria-label="비고 (운영진 확인)" value={notes[selectedEvent?.id]?.[member.id] || ""} onChange={(event) => setNote(member.id, event.target.value)} rows={2} maxLength={200} className="mt-2 w-full resize-none rounded-2xl border border-baeruri-border px-3 py-2 text-sm font-normal outline-none placeholder:text-baeruri-muted focus:border-baeruri-pink" placeholder="파트너 요청이나 전달할 내용을 적어주세요." /></label> : null}
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <Button onClick={() => vote(member, "참석")} className="rounded-full bg-baeruri-pink text-white">참석</Button>
-                      <Button onClick={() => vote(member, "대기신청")} variant="outline" className="rounded-full">대기</Button>
-                      <Button onClick={() => vote(member, "불참")} variant="outline" className="rounded-full">불참</Button>
+                      <Button onClick={() => vote(member, ATTENDANCE_VOTE.applied)} className="rounded-full bg-baeruri-pink text-white">참석 신청</Button>
+                      <Button onClick={() => vote(member, ATTENDANCE_VOTE.waiting)} variant="outline" className="rounded-full">대기</Button>
+                      <Button onClick={() => vote(member, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">취소</Button>
                     </div>
                   </div>
                 );
@@ -163,7 +164,7 @@ export function PollView({ members, events, votes, setVotes, payments, setPaymen
       <Card className="rounded-[24px] border-baeruri-border">
         <CardContent className="p-4 md:p-6">
           <h3 className="font-baeruri-display mb-4 text-[22px]">신청 현황</h3>
-          {activeVoteRows.length === 0 ? <EmptyState title="아직 참석/대기 신청자가 없습니다" /> : (
+          {activeVoteRows.length === 0 ? <EmptyState title="아직 참석 신청자가 없습니다" /> : (
             <div className="space-y-2">
               {activeVoteRows.map((row) => (
                 <div key={row.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-baeruri-border p-4 text-sm">
@@ -173,12 +174,7 @@ export function PollView({ members, events, votes, setVotes, payments, setPaymen
                     {row.gender ? <Badge>{row.gender}</Badge> : null}
                     <Badge tone={row.feeType === "게스트" ? "amber" : row.feeType === "월비" ? "green" : "blue"}>{getFeeTypeLabel(row.feeType)}</Badge>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge tone={row.type === "참석" ? "green" : row.type === "대기신청" ? "amber" : "red"}>{row.type}</Badge>
-                    <Button onClick={() => updateVoteById(row, "참석")} variant="outline" className="rounded-full">참석</Button>
-                    <Button onClick={() => updateVoteById(row, "대기신청")} variant="outline" className="rounded-full">대기</Button>
-                    <Button onClick={() => updateVoteById(row, "불참")} variant="outline" className="rounded-full">불참</Button>
-                  </div>
+                  <Badge tone={row.type === "참석" ? "green" : row.type === "대기신청" ? "amber" : "slate"}>{getAttendanceLabel(row.type)}</Badge>
                 </div>
               ))}
             </div>
