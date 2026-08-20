@@ -4,13 +4,13 @@ import { Badge } from "../ui/Badge";
 import { StatCard } from "../ui/StatCard";
 import { CopyButton } from "../ui/CopyButton";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
-import { DEFAULT_FEE_SETTINGS } from "../../constants/fees";
+import { BAERURI_FEE_POLICY, getPaymentCategoryLabel } from "../../utils/baeruriFees";
 
 export function KakaoShare({ events, payments }) {
   const event = events[0];
-  const [feeSettings] = useLocalStorageState("funcock-fee-settings", DEFAULT_FEE_SETTINGS);
+  const [feePolicy] = useLocalStorageState("baeruri-fee-policy", BAERURI_FEE_POLICY);
   const NL = String.fromCharCode(10);
-  const unpaidLines = payments.filter((p) => !p.paid).map((p) => `- ${p.nick} / ${p.category} / ${p.amount.toLocaleString()}원`);
+  const unpaidLines = payments.filter((p) => !p.paid).map((p) => `- ${p.nick} / ${getPaymentCategoryLabel(p.category)} / ${p.amount.toLocaleString()}원`);
   const notice = [
     `🏸 ${event?.title || "운동 공지"}`,
     "",
@@ -20,16 +20,17 @@ export function KakaoShare({ events, payments }) {
     "",
     "✅ 참석투표 안내",
     `- 투표 마감: ${event?.pollEnd || "당일 18:00"}`,
-    "- 월비 회원: 추가 납부 없음",
-    `- 일비 회원: ${Number(feeSettings.daily || 1000).toLocaleString()}원`,
-    `- 게스트: ${Number(feeSettings.guest || 4000).toLocaleString()}원`,
+    "- 스폰 회원: 월회비 납부 기준",
+    `- 스폰 회원 월회비: ${Number(feePolicy.sponsor || BAERURI_FEE_POLICY.sponsor).toLocaleString()}원`,
+    `- 미스폰 회원 월회비: ${Number(feePolicy.nonSponsor || BAERURI_FEE_POLICY.nonSponsor).toLocaleString()}원`,
+    `- 게스트비: ${Number(feePolicy.guest || BAERURI_FEE_POLICY.guest).toLocaleString()}원 / 회`,
     "",
     "💳 입금 계좌",
     "카카오뱅크 3333-27-9730690 나석원",
   ].join(NL);
   const payText = ["🏸 오늘 입금 확인 필요", "", unpaidLines.length ? unpaidLines.join(NL) : "미입금 내역 없음", "", "확인 후 입금 부탁드립니다 🙏"].join(NL);
   const inviteText = [
-    "🏸 FUN&COCK 가입 안내",
+    "TEAM BAERURI 가입 안내",
     "",
     "가입 신청 시 아래 정보를 입력해주세요.",
     "- 닉네임",

@@ -1,87 +1,77 @@
 import React, { useState } from "react";
-import { Card, CardContent } from "../ui/Card";
 import { Badge } from "../ui/Badge";
-import { StatCard } from "../ui/StatCard";
+import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/EmptyState";
+import { Icon } from "../ui/Icon";
+import { getBaeruriMemberType } from "../../utils/baeruriFees";
 
-export function Members({ members }) {
-  const activeMembers = members.filter((m) => m.status !== "탈퇴");
+const LEVELS = ["전체", "S", "A", "B", "C", "D", "E"];
+const MEMBER_TYPES = ["전체", "스폰", "미스폰", "게스트"];
+
+export function Members({ members, setMembers, canCopyInviteLink = false, onAddMember }) {
   const [keyword, setKeyword] = useState("");
   const [levelFilter, setLevelFilter] = useState("전체");
-  const [feeFilter, setFeeFilter] = useState("전체");
-
+  const [memberTypeFilter, setMemberTypeFilter] = useState("전체");
+  const [linkCopyStatus, setLinkCopyStatus] = useState("idle");
+  const activeMembers = members.filter((member) => member.status !== "탈퇴");
+  const sponsorCount = activeMembers.filter((member) => getBaeruriMemberType(member) === "스폰").length;
+  const nonSponsorCount = activeMembers.filter((member) => getBaeruriMemberType(member) === "미스폰").length;
+  const guestCount = activeMembers.filter((member) => getBaeruriMemberType(member) === "게스트").length;
+  const updateMemberType = (memberId, type) => setMembers((previous) => previous.map((member) => String(member.id) === String(memberId) ? { ...member, memberType: type, feeType: type } : member));
+  const copyInviteLink = async () => {
+    const inviteUrl = `${window.location.origin}/invite/fc2026`;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(inviteUrl);
+      } else {
+        const textArea = document.createElement("textarea");
+        textArea.value = inviteUrl;
+        textArea.style.position = "fixed";
+        textArea.style.opacity = "0";
+        document.body.appendChild(textArea);
+        textArea.select();
+        let copied = false;
+        try {
+          copied = document.execCommand("copy");
+        } finally {
+          textArea.remove();
+        }
+        if (!copied) throw new Error("copy failed");
+      }
+      setLinkCopyStatus("copied");
+    } catch {
+      setLinkCopyStatus("error");
+    }
+    window.setTimeout(() => setLinkCopyStatus("idle"), 1600);
+  };
   const filtered = members.filter((member) => {
-    const text = `${member.nick} ${member.name} ${member.gender} ${member.birth} ${member.level} ${member.feeType} ${member.status || "활동중"}`;
-    const keywordOk = text.toLowerCase().includes(keyword.toLowerCase());
-    const levelOk = levelFilter === "전체" || member.level === levelFilter;
-    const feeOk = feeFilter === "전체" || member.feeType === feeFilter;
-    return keywordOk && levelOk && feeOk;
+    const memberType = getBaeruriMemberType(member);
+    const text = `${member.nick || ""} ${member.name || ""} ${member.level || ""} ${memberType} ${member.status || "활동중"}`.toLowerCase();
+    return text.includes(keyword.trim().toLowerCase()) && (levelFilter === "전체" || member.level === levelFilter) && (memberTypeFilter === "전체" || memberType === memberTypeFilter);
   });
 
-  const levels = ["전체", "S", "A", "B", "C", "D", "E"];
-  const feeTypes = ["전체", "월비", "일비"];
-
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-4">
-        <StatCard icon="👥" label="활동 회원" value={`${activeMembers.length}명`} sub={`전체 ${members.length}명 중`} />
-        <StatCard icon="💙" label="월비" value={`${members.filter((m) => m.status !== "탈퇴" && m.feeType === "월비").length}명`} sub="활동 회원" />
-        <StatCard icon="🏸" label="일비" value={`${members.filter((m) => m.status !== "탈퇴" && m.feeType === "일비").length}명`} sub="활동 회원" />
-        <StatCard icon="🔎" label="검색 결과" value={`${filtered.length}명`} sub="탈퇴 포함 검색" />
+  return <div className="space-y-6">
+    <section className="baeruri-panel p-5 sm:p-6">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+        <div><p className="text-sm font-semibold text-baeruri-pink">배루리 사용자</p><h1 className="font-baeruri-display mt-1 text-[24px]">회원 관리</h1><p className="mt-2 break-keep text-sm text-baeruri-secondary">정식 회원 <strong className="text-baeruri-text">{sponsorCount + nonSponsorCount}명</strong><span className="mx-2 text-baeruri-border">·</span>스폰 {sponsorCount}명 · 미스폰 {nonSponsorCount}명</p><p className="mt-1 text-sm text-baeruri-secondary">게스트 회원 <strong className="text-baeruri-text">{guestCount}명</strong></p></div>
+        {onAddMember ? <div className="flex flex-col gap-2 sm:flex-row">{canCopyInviteLink ? <Button variant="outline" onClick={copyInviteLink} className="min-h-12 shrink-0"><Icon name="copy" size={18} />{linkCopyStatus === "copied" ? "복사 완료" : linkCopyStatus === "error" ? "복사 실패" : "가입 링크 복사"}</Button> : null}<Button onClick={onAddMember} className="min-h-12 shrink-0"><Icon name="users" size={18} />가입 신청 관리</Button></div> : null}
       </div>
-
-      <Card className="rounded-3xl border-slate-100 shadow-sm">
-        <CardContent className="p-6">
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-sm font-bold text-sky-700">회원</p>
-              <h3 className="text-xl font-black">회원 명단</h3>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <input value={keyword} onChange={(e) => setKeyword(e.target.value)} className="rounded-full border border-slate-200 px-4 py-2 text-sm outline-none" placeholder="닉네임/이름 검색" />
-              <select value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold outline-none">
-                {levels.map((level) => <option key={level}>{level}</option>)}
-              </select>
-              <select value={feeFilter} onChange={(e) => setFeeFilter(e.target.value)} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold outline-none">
-                {feeTypes.map((type) => <option key={type}>{type}</option>)}
-              </select>
-            </div>
-          </div>
-
-          <div className="mt-6 overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-slate-400">
-                  <th className="px-4 py-3">닉네임</th>
-                  <th className="px-4 py-3">이름</th>
-                  <th className="px-4 py-3">성별</th>
-                  <th className="px-4 py-3">출생</th>
-                  <th className="px-4 py-3">급수</th>
-                  <th className="px-4 py-3">회비</th>
-                  <th className="px-4 py-3">권한</th>
-                  <th className="px-4 py-3">상태</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filtered.map((member) => (
-                  <tr key={member.id} className="border-b border-slate-50">
-                    <td className="px-4 py-4 font-black">{member.nick}</td>
-                    <td className="px-4 py-4">{member.name}</td>
-                    <td className="px-4 py-4">{member.gender}</td>
-                    <td className="px-4 py-4">{member.birth}</td>
-                    <td className="px-4 py-4"><Badge tone="blue">{member.level}</Badge></td>
-                    <td className="px-4 py-4"><Badge tone={member.feeType === "월비" ? "green" : "amber"}>{member.feeType}</Badge></td>
-                    <td className="px-4 py-4 text-slate-500">{Array.isArray(member.role) ? member.role.join(" · ") : "회원"}</td>
-                    <td className="px-4 py-4"><Badge tone={member.status === "탈퇴" ? "red" : "green"}>{member.status || "활동중"}</Badge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {filtered.length === 0 ? <div className="mt-4"><EmptyState title="검색 결과가 없습니다" /></div> : null}
-        </CardContent>
-      </Card>
-    </div>
-  );
+    </section>
+    <section className="baeruri-panel overflow-hidden">
+      <div className="border-b border-baeruri-border p-4 sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px_140px]">
+          <label className="relative"><span className="sr-only">회원 검색</span><Icon name="users" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-baeruri-muted" /><input value={keyword} onChange={(event) => setKeyword(event.target.value)} className="baeruri-input w-full pl-11" placeholder="닉네임 또는 이름 검색" /></label>
+          <select aria-label="급수 필터" value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)} className="baeruri-input w-full bg-white">{LEVELS.map((level) => <option key={level} value={level}>{level === "전체" ? "전체 급수" : `${level}급`}</option>)}</select>
+          <select aria-label="회원 유형 필터" value={memberTypeFilter} onChange={(event) => setMemberTypeFilter(event.target.value)} className="baeruri-input w-full bg-white">{MEMBER_TYPES.map((type) => <option key={type}>{type === "전체" ? "전체 유형" : type}</option>)}</select>
+        </div><p className="mt-3 text-xs text-baeruri-secondary">검색 결과 {filtered.length}명</p>
+      </div>
+      {members.length === 0 ? <div className="p-4 sm:p-6"><EmptyState title="아직 등록된 회원이 없어요" desc="회원 정보를 추가하면 회비와 정모 현황을 함께 관리할 수 있어요." /></div> : filtered.length === 0 ? <div className="p-4 sm:p-6"><EmptyState title="조건에 맞는 회원이 없어요" desc="검색어나 필터를 바꿔보세요." /></div> : <><div className="divide-y divide-baeruri-border min-[900px]:hidden">{filtered.map((member) => <MemberCard key={member.id} member={member} onTypeChange={(type) => updateMemberType(member.id, type)} />)}</div><div className="hidden overflow-x-auto min-[900px]:block"><table className="min-w-full text-sm"><thead className="bg-baeruri-background text-left text-xs font-semibold text-baeruri-secondary"><tr><th className="px-5 py-3">닉네임</th><th className="px-5 py-3">이름</th><th className="px-5 py-3">급수</th><th className="px-5 py-3">회원 유형</th><th className="px-5 py-3">권한</th><th className="px-5 py-3">상태</th></tr></thead><tbody className="divide-y divide-baeruri-border">{filtered.map((member) => <MemberRow key={member.id} member={member} onTypeChange={(type) => updateMemberType(member.id, type)} />)}</tbody></table></div></>}
+    </section>
+  </div>;
 }
+
+function MemberCard({ member, onTypeChange }) { const type = getBaeruriMemberType(member); return <article className="flex items-center gap-3 p-4"><Avatar member={member} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><strong className="truncate">{member.nick || member.name}</strong><MemberTypeBadge type={type} /></div><p className="mt-1 text-sm text-baeruri-secondary">{member.name || "이름 미입력"} · 급수 {member.level || "미입력"}</p><p className="mt-1 text-xs text-baeruri-muted">{formatRoles(member.role)} · {member.status || "활동중"}</p><select aria-label={`${member.nick || member.name} 회원 유형`} value={type} onChange={(event) => onTypeChange(event.target.value)} className="baeruri-input mt-3 w-full bg-white"><option>스폰</option><option>미스폰</option><option>게스트</option></select></div></article>; }
+function MemberRow({ member, onTypeChange }) { const type = getBaeruriMemberType(member); return <tr><td className="px-5 py-4 font-semibold">{member.nick || "—"}</td><td className="px-5 py-4 text-baeruri-secondary">{member.name || "—"}</td><td className="px-5 py-4"><Badge tone="blue">{member.level || "—"}</Badge></td><td className="px-5 py-4"><select aria-label={`${member.nick || member.name} 회원 유형`} value={type} onChange={(event) => onTypeChange(event.target.value)} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-3"><option>스폰</option><option>미스폰</option><option>게스트</option></select></td><td className="px-5 py-4 text-baeruri-secondary">{formatRoles(member.role)}</td><td className="px-5 py-4"><Badge tone={member.status === "탈퇴" ? "red" : "green"}>{member.status || "활동중"}</Badge></td></tr>; }
+function Avatar({ member }) { const label = String(member.nick || member.name || "배").slice(0, 1); return <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-baeruri-pink-soft font-semibold text-baeruri-pink">{label}</span>; }
+function MemberTypeBadge({ type }) { const tone = type === "스폰" ? "bg-baeruri-pink-soft text-baeruri-pink" : type === "게스트" ? "bg-baeruri-lavender text-violet-700" : "bg-baeruri-sky text-sky-700"; return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{type}</span>; }
+function formatRoles(role) { return Array.isArray(role) && role.length > 0 ? role.join(" · ") : "회원"; }

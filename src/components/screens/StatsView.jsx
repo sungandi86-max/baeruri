@@ -1,84 +1,49 @@
 import React from "react";
-import { Card, CardContent } from "../ui/Card";
-import { StatCard } from "../ui/StatCard";
+import { EmptyState } from "../ui/EmptyState";
+import { Icon } from "../ui/Icon";
+import { useLocalStorageState } from "../../hooks/useLocalStorage";
+import { BAERURI_FEE_POLICY, formatWon, getBaeruriMemberType, getDefaultBillingMonth, getMemberFee, getMemberFeeRecord, getMonthLabel } from "../../utils/baeruriFees";
 
-export function StatsView({ members, events, payments }) {
-  const activeMembers = members.filter((m) => m.status !== "탈퇴");
-  const monthlyMembers = activeMembers.filter((m) => m.feeType === "월비");
-  const dailyMembers = activeMembers.filter((m) => m.feeType === "일비");
-  const maleMembers = activeMembers.filter((m) => m.gender === "남");
-  const femaleMembers = activeMembers.filter((m) => m.gender === "여");
+const LEVELS = ["S", "A", "B", "C", "D", "E"];
 
-  const paid = payments.filter((p) => p.paid);
-  const unpaid = payments.filter((p) => !p.paid);
+export function StatsView({ members, events, payments, votes }) {
+  const [policy] = useLocalStorageState("baeruri-fee-policy", BAERURI_FEE_POLICY);
+  const [memberPayments] = useLocalStorageState("baeruri-member-fee-payments", []);
+  const [gameResults] = useLocalStorageState("funcock-game-results", []);
+  const billingMonth = getDefaultBillingMonth();
+  const activeMembers = members.filter((member) => member.status !== "탈퇴");
+  const formalMembers = activeMembers.filter((member) => getBaeruriMemberType(member) !== "게스트");
+  const sponsorCount = formalMembers.filter((member) => getBaeruriMemberType(member) === "스폰").length;
+  const guestMemberCount = activeMembers.length - formalMembers.length;
+  const levelCounts = Object.fromEntries(LEVELS.map((level) => [level, formalMembers.filter((member) => member.level === level).length]));
+  const expected = formalMembers.reduce((sum, member) => {
+    return sum + getMemberFee(member, policy);
+  }, 0);
+  const paidAmount = formalMembers.reduce((sum, member) => {
+    const record = getMemberFeeRecord(memberPayments, billingMonth, member.id);
+    return record?.status === "입금 완료" ? sum + getMemberFee(member, policy) : sum;
+  }, 0);
+  const guestPayments = payments.filter((payment) => payment.category === "게스트");
+  const guestTotal = guestPayments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const guestPaid = guestPayments.filter((payment) => payment.paid).reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
+  const today = new Date().toISOString().slice(0, 10);
+  const completedEvents = events.filter((event) => event.date && event.date <= today);
+  const attendanceCounts = completedEvents.map((event) => Object.values(votes?.[event.id] || {}).filter((value) => value === "참석").length);
+  const averageAttendance = attendanceCounts.length ? attendanceCounts.reduce((sum, count) => sum + count, 0) / attendanceCounts.length : 0;
+  const recentEvent = [...completedEvents].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))[0];
 
-  const totalAmount = payments.reduce((sum, p) => sum + p.amount, 0);
-  const paidAmount = paid.reduce((sum, p) => sum + p.amount, 0);
+  if (activeMembers.length === 0 && events.length === 0 && payments.length === 0) return <EmptyState title="아직 기록할 데이터가 없어요" desc="회원과 정모 정보가 쌓이면 활동과 회비 통계를 확인할 수 있어요." />;
 
-  const levelCounts = {
-    S: activeMembers.filter((m) => m.level === "S").length,
-    A: activeMembers.filter((m) => m.level === "A").length,
-    B: activeMembers.filter((m) => m.level === "B").length,
-    C: activeMembers.filter((m) => m.level === "C").length,
-    D: activeMembers.filter((m) => m.level === "D").length,
-    E: activeMembers.filter((m) => m.level === "E").length,
-  };
-
-  return (
-    <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-4">
-        <StatCard icon="👥" label="활동 회원" value={`${activeMembers.length}명`} sub={`전체 ${members.length}명 중`} />
-        <StatCard icon="🏸" label="등록 일정" value={`${events.length}개`} sub="전체 일정" />
-        <StatCard icon="💰" label="총 정산액" value={`${totalAmount.toLocaleString()}원`} sub="누적 기준" />
-        <StatCard icon="✅" label="입금 완료" value={`${paidAmount.toLocaleString()}원`} sub={`${paid.length}건`} />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card className="rounded-3xl border-slate-100 shadow-sm">
-          <CardContent className="p-6">
-            <p className="text-sm font-bold text-sky-700">회원 통계</p>
-            <h3 className="mb-4 text-xl font-black">회원 구성</h3>
-
-            <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span>월비 회원</span><b>{monthlyMembers.length}명</b></div>
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span>일비 회원</span><b>{dailyMembers.length}명</b></div>
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span>남성 회원</span><b>{maleMembers.length}명</b></div>
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span>여성 회원</span><b>{femaleMembers.length}명</b></div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-3xl border-slate-100 shadow-sm">
-          <CardContent className="p-6">
-            <p className="text-sm font-bold text-sky-700">정산 통계</p>
-            <h3 className="mb-4 text-xl font-black">입금 현황</h3>
-
-            <div className="space-y-3 text-sm">
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span>입금 완료</span><b>{paid.length}건</b></div>
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span>미입금</span><b>{unpaid.length}건</b></div>
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span>게스트 정산</span><b>{payments.filter((p) => p.category === "게스트").length}건</b></div>
-              <div className="flex items-center justify-between rounded-2xl bg-slate-50 p-4"><span>일비 정산</span><b>{payments.filter((p) => p.category === "일비").length}건</b></div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="rounded-3xl border-slate-100 shadow-sm">
-        <CardContent className="p-6">
-          <p className="text-sm font-bold text-sky-700">급수 통계</p>
-          <h3 className="mb-4 text-xl font-black">회원 급수 분포</h3>
-
-          <div className="grid gap-3 md:grid-cols-6">
-            {Object.entries(levelCounts).map(([level, count]) => (
-              <div key={level} className="rounded-2xl bg-slate-50 p-5 text-center">
-                <p className="text-xs font-bold text-slate-400">{level}급</p>
-                <p className="mt-2 text-3xl font-black text-slate-950">{count}</p>
-                <p className="mt-1 text-xs text-slate-400">회원</p>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+  return <div className="space-y-6">
+    <section className="baeruri-panel p-5 sm:p-6"><p className="text-sm font-semibold text-baeruri-pink">운영 기록</p><h1 className="font-baeruri-display mt-1 text-[24px]">기록 · 통계</h1><p className="mt-2 break-keep text-sm text-baeruri-secondary">회원, 정모 경기, 회비를 실제 저장 데이터 기준으로 확인합니다.</p></section>
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+      <section className="baeruri-panel p-5 sm:p-6"><SectionTitle icon="users" eyebrow="회원" title="회원 구성" /><div className="mt-5 rounded-[18px] bg-baeruri-background px-4"><MetricRow label="정식 회원" value={`${formalMembers.length}명`} /><MetricRow label="스폰 회원" value={`${sponsorCount}명`} /><MetricRow label="미스폰 회원" value={`${formalMembers.length - sponsorCount}명`} /><MetricRow label="게스트 회원" value={`${guestMemberCount}명`} /></div><div className="mt-6"><h3 className="text-sm font-semibold">정식 회원 급수 분포</h3><div className="mt-3 space-y-2">{LEVELS.map((level) => <LevelBar key={level} level={level} count={levelCounts[level]} total={formalMembers.length} />)}</div></div></section>
+      <section className="baeruri-panel p-5 sm:p-6"><SectionTitle icon="calendar" eyebrow="정모 · 경기" title="활동 기록" />{completedEvents.length === 0 && gameResults.length === 0 ? <div className="mt-5"><EmptyState title="아직 정모 기록이 없어요" desc="정모를 진행하고 경기를 종료하면 기록이 표시돼요." /></div> : <div className="mt-5 divide-y divide-baeruri-border"><MetricRow label="진행한 정모" value={`${completedEvents.length}회`} /><MetricRow label="저장된 경기" value={`${gameResults.length}게임`} /><MetricRow label="평균 참석" value={completedEvents.length ? `${averageAttendance.toFixed(1)}명` : "—"} /><MetricRow label="최근 정모" value={recentEvent ? `${recentEvent.date || "날짜 미정"} · ${recentEvent.title || "정모"}` : "—"} /></div>}</section>
     </div>
-  );
+    <section className="baeruri-panel p-5 sm:p-6"><SectionTitle icon="wallet" eyebrow="회비" title={getMonthLabel(billingMonth)} /><div className="mt-5 grid gap-6 lg:grid-cols-2"><div><h3 className="text-sm font-semibold">회원 월회비</h3><div className="mt-3 rounded-[18px] bg-baeruri-background px-4"><MetricRow label="예정 회비" value={formatWon(expected)} /><MetricRow label="입금 완료" value={formatWon(paidAmount)} /><MetricRow label="미입금" value={formatWon(expected - paidAmount)} /><MetricRow label="입금률" value={expected ? `${Math.round((paidAmount / expected) * 100)}%` : "0%"} /></div></div><div><h3 className="text-sm font-semibold">게스트 정산</h3><div className="mt-3 rounded-[18px] bg-baeruri-mint px-4"><MetricRow label="정산 대상" value={`${guestPayments.length}건`} /><MetricRow label="예정 금액" value={formatWon(guestTotal)} /><MetricRow label="입금 완료" value={formatWon(guestPaid)} /><MetricRow label="미입금" value={formatWon(guestTotal - guestPaid)} /></div><p className="mt-3 text-xs text-baeruri-secondary">회원 월회비와 합산하지 않은 정모별 게스트비입니다.</p></div></div></section>
+  </div>;
 }
+
+function SectionTitle({ icon, eyebrow, title }) { return <div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name={icon} size={20} /></span><div><p className="text-xs font-semibold text-baeruri-pink">{eyebrow}</p><h2 className="font-baeruri-display text-[21px]">{title}</h2></div></div>; }
+function MetricRow({ label, value }) { return <div className="flex min-h-12 items-center justify-between gap-4 border-b border-baeruri-border py-3 last:border-0"><span className="text-sm text-baeruri-secondary">{label}</span><strong className="text-right text-sm tabular-nums">{value}</strong></div>; }
+function LevelBar({ level, count, total }) { const width = total ? Math.max((count / total) * 100, count ? 5 : 0) : 0; return <div className="grid grid-cols-[24px_minmax(0,1fr)_28px] items-center gap-3 text-sm"><strong>{level}</strong><div className="h-2 overflow-hidden rounded-full bg-baeruri-background"><div className="h-full rounded-full bg-baeruri-pink" style={{ width: `${width}%` }} /></div><span className="text-right tabular-nums text-baeruri-secondary">{count}</span></div>; }

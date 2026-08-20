@@ -6,6 +6,7 @@ import { StatCard } from "../ui/StatCard";
 import { EmptyState } from "../ui/EmptyState";
 import { CopyButton } from "../ui/CopyButton";
 import { useToast } from "../../hooks/useToast";
+import { getPaymentCategoryLabel } from "../../utils/baeruriFees";
 
 export function Settlement({ payments, setPayments }) {
   const showToast = useToast();
@@ -17,7 +18,7 @@ export function Settlement({ payments, setPayments }) {
     if (filter === "미입금") return !item.paid;
     if (filter === "입금완료") return item.paid;
     if (filter === "게스트") return item.category === "게스트";
-    if (filter === "일비") return item.category === "일비";
+    if (filter === "미스폰") return item.category === "일비";
     return true;
   });
 
@@ -38,7 +39,7 @@ export function Settlement({ payments, setPayments }) {
   const copyText = [
     "🏸 오늘 입금 확인 필요",
     "",
-    ...(unpaid.length ? unpaid.map((p) => `- ${p.nick} / ${p.category} / ${p.amount.toLocaleString()}원`) : ["미입금 내역 없음"]),
+    ...(unpaid.length ? unpaid.map((p) => `- ${p.nick} / ${getPaymentCategoryLabel(p.category)} / ${p.amount.toLocaleString()}원`) : ["미입금 내역 없음"]),
     "",
     "입금 계좌: 카카오뱅크 3333-27-9730690 나석원",
   ].join(String.fromCharCode(10));
@@ -49,7 +50,7 @@ export function Settlement({ payments, setPayments }) {
         <StatCard icon="💰" label="총 정산액" value={`${total.toLocaleString()}원`} sub="오늘 기준" />
         <StatCard icon="✅" label="입금 완료" value={`${paid.toLocaleString()}원`} sub="확인 완료" />
         <StatCard icon="⚠️" label="미입금" value={`${(total - paid).toLocaleString()}원`} sub={`${unpaid.length}건`} />
-        <StatCard icon="👥" label="정산 대상" value={`${payments.length}건`} sub="일비/게스트" />
+        <StatCard icon="👥" label="정산 대상" value={`${payments.length}건`} sub="미스폰/게스트" />
       </div>
 
       <Card className="rounded-3xl border-slate-100 shadow-sm">
@@ -60,14 +61,14 @@ export function Settlement({ payments, setPayments }) {
               <h3 className="text-xl font-black">정산 대상자</h3>
             </div>
             <div className="flex flex-wrap gap-2">
-              {["전체", "미입금", "입금완료", "일비", "게스트"].map((item) => (
+              {["전체", "미입금", "입금완료", "미스폰", "게스트"].map((item) => (
                 <Button key={item} onClick={() => setFilter(item)} variant="outline" className={`rounded-full ${filter === item ? "bg-slate-950 text-white" : ""}`}>{item}</Button>
               ))}
               <Button onClick={markAllPaid} className="rounded-full bg-slate-950 text-white">미입금 전체 완료</Button>
             </div>
           </div>
 
-          {filteredPayments.length === 0 ? <EmptyState title="정산 대상이 없습니다" desc="일비 참석 또는 게스트 추가 시 자동 생성됩니다." /> : (
+          {filteredPayments.length === 0 ? <EmptyState title="정산 대상이 없습니다" desc="미스폰 회원 또는 게스트 정산 내역이 생기면 표시됩니다." /> : (
             <div className="overflow-x-auto rounded-2xl border border-slate-100">
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-slate-50 text-slate-500">
@@ -77,7 +78,7 @@ export function Settlement({ payments, setPayments }) {
                   {filteredPayments.map((payment) => (
                     <tr key={payment.id}>
                       <td className="p-4 font-bold">{payment.nick}</td>
-                      <td className="p-4"><Badge tone={payment.category === "게스트" ? "amber" : "blue"}>{payment.category}</Badge></td>
+                      <td className="p-4"><Badge tone={payment.category === "게스트" ? "amber" : "blue"}>{getPaymentCategoryLabel(payment.category)}</Badge></td>
                       <td className="p-4">{payment.amount.toLocaleString()}원</td>
                       <td className="p-4"><Badge tone={payment.paid ? "green" : "red"}>{payment.paid ? "완료" : "미입금"}</Badge></td>
                       <td className="p-4"><Button onClick={() => togglePaid(payment)} variant="outline" className="rounded-full">{payment.paid ? "확인 취소" : "입금 확인"}</Button></td>
