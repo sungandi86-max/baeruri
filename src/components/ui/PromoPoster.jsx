@@ -10,7 +10,7 @@ export function PromoPoster({ className = "", desktopHidden = false }) {
         <source
           type="image/webp"
           srcSet="/brand/baeruri-promo-poster-420.webp 420w, /brand/baeruri-promo-poster-768.webp 768w"
-          sizes="(min-width: 1024px) 500px, (min-width: 560px) 512px, calc(100vw - 32px)"
+          sizes="(min-width: 1280px) 620px, (min-width: 1024px) 52vw, (min-width: 560px) 512px, calc(100vw - 32px)"
         />
         <img
           src="/brand/baeruri-promo-poster.png"
