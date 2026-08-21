@@ -105,6 +105,19 @@ label {
   height: 132px;
 }
 
+@media (max-width: 767px) {
+  .baeruri-logo-crop-landing {
+    width: 110px;
+    height: 38px;
+  }
+
+  .baeruri-logo-crop-landing img {
+    top: -43px;
+    width: 118px;
+    height: 118px;
+  }
+}
+
 .baeruri-logo-crop-desktop {
   width: 166px;
   height: 52px;
