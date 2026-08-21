@@ -9,11 +9,14 @@
   --color-baeruri-muted: #9CA3AF;
   --color-baeruri-border: #EEEEEE;
   --color-baeruri-pink: #FF6375;
+  --color-baeruri-pink-strong: #C43B52;
   --color-baeruri-pink-soft: #FFF1F4;
   --color-baeruri-lavender: #F1EFFF;
   --color-baeruri-sky: #EEF7FF;
   --color-baeruri-mint: #ECFAF5;
   --color-baeruri-yellow: #FFF8E8;
+  --color-kakao-yellow: #FEE500;
+  --color-kakao-text: #191919;
   --font-baeruri-display: "Gowun Dodum", Pretendard, system-ui, sans-serif;
   --font-baeruri-ui: Pretendard, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }

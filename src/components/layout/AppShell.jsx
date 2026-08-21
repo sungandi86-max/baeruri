@@ -26,22 +26,24 @@ import { MoreMenu } from "../screens/MoreMenu";
 import { TournamentComingSoon } from "../screens/TournamentComingSoon";
 import { EventDetail } from "../screens/EventDetail";
 import { GuestRecruitment } from "../screens/GuestRecruitment";
+import { usePendingMembers } from "../../hooks/usePendingMembers";
 
 const initialMembers = [];
 const defaultEvents = [];
 
-export function AppShell() {
+export function AppShell({ authMember = null, onSignOut = null }) {
   const [activeTab, setActiveTab] = useState("홈");
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [selectedGuestEventId, setSelectedGuestEventId] = useState(null);
   const [eventDetailTab, setEventDetailTab] = useState("참가자");
-  const [members, setMembers] = useLocalStorageState("funcock-members", initialMembers);
+  const [storedMembers, setMembers] = useLocalStorageState("funcock-members", initialMembers);
   const [events, setEvents] = useLocalStorageState("funcock-events", defaultEvents);
   const [votes, setVotes] = useLocalStorageState("funcock-votes", {});
   const [payments, setPayments] = useLocalStorageState("funcock-payments", []);
   const [attendance, setAttendance] = useLocalStorageState("funcock-attendance", {});
   const [archivedEventIds, setArchivedEventIds] = useLocalStorageState(BAERURI_STORAGE_KEYS.archivedEventIds, []);
-  const [currentRoles, setCurrentRoles] = useState(["회원"]);
+  const [legacyRoles, setCurrentRoles] = useState(["회원"]);
+  const currentRoles = authMember?.role || legacyRoles;
   const [adminPassword] = useLocalStorageState("funcock-admin-password", "fc2026");
   const [pendingRole, setPendingRole] = useState(null);
   const [pendingTab, setPendingTab] = useState("홈");
@@ -57,10 +59,13 @@ export function AppShell() {
   };
   const cancelPassword = () => { setPendingRole(null); setPendingTab("홈"); setPwInput(""); setPwError(false); };
   const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
+  const members = mergeAuthenticatedMember(storedMembers, authMember);
   const archivedIdSet = new Set(archivedEventIds.map(String));
   const visibleEvents = events.filter((event) => !archivedIdSet.has(String(event.id)));
-  const viewerMemberId = members.find((member) => member?.isCurrentUser === true)?.id ?? null;
+  const viewerMemberId = authMember?.id ?? members.find((member) => member?.isCurrentUser === true)?.id ?? null;
   const isMemberMode = currentRoles.length === 1 && currentRoles[0] === "회원";
+  const canReviewJoinRequests = currentRoles.includes("운영진") || currentRoles.includes("대표운영진");
+  const pendingMembers = usePendingMembers(Boolean(authMember && canReviewJoinRequests));
   const desktopNavigation = getVisibleNavigationHubs(currentRoles, "desktop");
   const bottomNavigation = getMobileNavigationHubs(currentRoles);
   const navigateTo = (tabName) => {
@@ -105,14 +110,14 @@ export function AppShell() {
     if (activeTab === "정산관리") return <Settlement payments={payments} setPayments={setPayments} />;
     if (activeTab === "카톡공유") return <KakaoShare events={visibleEvents} payments={payments} />;
     if (activeTab === "회원") return <Members members={members} setMembers={setMembers} canCopyInviteLink={visibleTabs.some((tab) => tab.name === "가입링크")} onAddMember={() => setActiveTab("가입신청")} />;
-    if (activeTab === "가입신청") return <JoinRequests members={members} setMembers={setMembers} />;
+    if (activeTab === "가입신청") return <JoinRequests members={members} setMembers={setMembers} supabaseRequests={authMember ? pendingMembers.requests : null} supabaseLoading={pendingMembers.loading} supabaseError={pendingMembers.errorMessage} onSupabaseRefresh={pendingMembers.refresh} />;
     if (activeTab === "탈퇴관리") return <LeaveManage members={members} setMembers={setMembers} />;
     if (activeTab === "통계") return <StatsView members={members} events={events} payments={payments} votes={votes} />;
     if (activeTab === "문의/요청") return <Support />;
     if (activeTab === "사용가이드") return <Guide />;
     if (activeTab === "DB설계") return <DatabaseDesign />;
     if (activeTab === "Supabase연결") return <SupabaseConnect />;
-    if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} onNavigate={navigateTo} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} />;
+    if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} onNavigate={navigateTo} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} authenticated={Boolean(authMember)} onSignOut={onSignOut} pendingJoinCount={authMember ? pendingMembers.requests.length : undefined} />;
     return <Home members={members} events={visibleEvents} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
   };
 
@@ -214,4 +219,11 @@ function getPrimaryEvent(events) {
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   return sorted.find((event) => event.date >= today) || sorted.at(-1);
+}
+
+function mergeAuthenticatedMember(members, authMember) {
+  if (!authMember) return members;
+  const existingIndex = members.findIndex((member) => String(member.id) === String(authMember.id) || (member.authUserId && member.authUserId === authMember.authUserId));
+  if (existingIndex < 0) return [authMember, ...members];
+  return members.map((member, index) => index === existingIndex ? { ...member, ...authMember } : member);
 }

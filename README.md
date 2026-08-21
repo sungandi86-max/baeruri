@@ -197,4 +197,15 @@ npm run preview
 
 ## 현재 범위
 
-현재 프로젝트는 TEAM BAERURI 운영 흐름을 localStorage 기반으로 검증하는 단계입니다. Supabase 연동, Realtime 동기화, 자체대회 전체 알고리즘과 정식 인증 체계는 별도 단계에서 진행합니다.
+현재 프로젝트는 Kakao OAuth와 Supabase Auth를 통해 로그인 사용자를 식별하고, `public.members.auth_user_id` 기준으로 가입 정보 작성·승인 대기·승인 회원 진입을 처리합니다. 정모, 회비, 대회 등 기존 운영 데이터는 아직 localStorage 기반 호환 흐름을 유지하며 단계적으로 이전합니다.
+
+### Supabase Auth 환경 변수
+
+로컬 개발은 `.env.example`을 참고해 커밋되지 않는 `.env.local`에 다음 값을 설정합니다.
+
+```env
+VITE_SUPABASE_URL=
+VITE_SUPABASE_PUBLISHABLE_KEY=
+```
+
+브라우저에는 Supabase Project URL과 publishable key만 제공합니다. `service_role`, secret key, DB 비밀번호와 Kakao Client Secret은 프론트 환경 변수나 저장소에 넣지 않습니다. 프로덕션 값은 Vercel Environment Variables에서 관리합니다.

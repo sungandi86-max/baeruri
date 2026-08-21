@@ -3,12 +3,12 @@ import { OPERATIONS_MENU_GROUPS } from "../../constants/navigation";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
 
-export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset }) {
+export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset, authenticated = false, onSignOut, pendingJoinCount: pendingJoinCountProp }) {
   const [joinRequests] = useLocalStorageState("funcock-join-requests", []);
   const visibleNames = visibleTabs.map((tab) => tab.name);
   const isMemberMode = currentRoles.length === 1 && currentRoles[0] === "회원";
   const isLeadAdmin = currentRoles.includes("대표운영진");
-  const pendingJoinCount = joinRequests.filter((request) => request.status === "대기").length;
+  const pendingJoinCount = pendingJoinCountProp ?? joinRequests.filter((request) => request.status === "대기").length;
   let mobileMenuGroups = STAFF_MOBILE_MENU_GROUPS;
   if (isMemberMode) mobileMenuGroups = MEMBER_MENU_GROUPS;
   else if (isLeadAdmin) mobileMenuGroups = [...STAFF_MOBILE_MENU_GROUPS, LEAD_ADMIN_MOBILE_MENU_GROUP];
@@ -30,18 +30,20 @@ export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRol
           <div className="flex items-start gap-3">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="shield" /></span>
             <div>
-              <h2 id="admin-mode-title" className="font-baeruri-display text-[18px]">운영진 모드</h2>
-              <p className="mt-1 break-keep text-sm leading-6 text-baeruri-secondary">{isMemberMode ? "운영 권한이 있는 경우 인증 후 관리 화면으로 전환할 수 있어요." : `${currentRoles.join(" · ")} 권한으로 사용 중입니다.`}</p>
+              <h2 id="admin-mode-title" className="font-baeruri-display text-[18px]">{authenticated ? "내 계정" : "운영진 모드"}</h2>
+              <p className="mt-1 break-keep text-sm leading-6 text-baeruri-secondary">{authenticated ? `${currentRoles.join(" · ")} 권한으로 로그인되어 있습니다.` : isMemberMode ? "운영 권한이 있는 경우 인증 후 관리 화면으로 전환할 수 있어요." : `${currentRoles.join(" · ")} 권한으로 사용 중입니다.`}</p>
             </div>
           </div>
-          {isMemberMode ? (
+          {authenticated ? (
+            <button type="button" onClick={onSignOut} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-5 text-sm font-semibold text-baeruri-secondary">로그아웃</button>
+          ) : isMemberMode ? (
             <button type="button" onClick={() => handleRoleSelect("대표운영진")} className="min-h-12 rounded-2xl bg-baeruri-text px-5 text-sm font-semibold text-white">운영진 로그인</button>
           ) : (
             <button type="button" onClick={() => handleRoleSelect("회원")} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-5 text-sm font-semibold text-baeruri-secondary">회원 모드로 전환</button>
           )}
         </div>
 
-        {!isMemberMode && (
+        {!authenticated && !isMemberMode && (
           <div className="mt-5 border-t border-baeruri-border pt-5">
             <label htmlFor="role-select" className="text-sm font-semibold text-baeruri-text">운영 권한</label>
             <select id="role-select" value={currentRoles.join("+")} onChange={(event) => handleRoleSelect(event.target.value)} className="mt-2 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-medium outline-none focus:border-baeruri-pink sm:max-w-sm">

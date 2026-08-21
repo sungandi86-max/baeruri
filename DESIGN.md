@@ -81,6 +81,7 @@ TEAM BAERURI(팀 배루리)는 서울 지역 여자복식 배드민턴 모임이
 | Token | Value | Usage |
 | --- | --- | --- |
 | `color.brand.pink` | `#FF6375` | 기본 CTA, 선택, LIVE 핵심 강조 |
+| `color.brand.pinkStrong` | `#C43B52` | 흰색 또는 Soft Pink 위의 작은 텍스트, 흰 글자 CTA처럼 WCAG 대비가 필요한 경우 |
 | `color.brand.pinkSoft` | `#FFF1F4` | 선택 배경, pink badge, 가벼운 강조 |
 | `color.brand.lavender` | `#F1EFFF` | 다음 경기, 대회 보조 영역 |
 | `color.brand.sky` | `#EEF7FF` | 정보 안내, 중립적 보조 카드 |
@@ -103,6 +104,15 @@ TEAM BAERURI(팀 배루리)는 서울 지역 여자복식 배드민턴 모임이
 - 색상만으로 상태를 전달하지 않는다. 라벨, 아이콘, 위치 중 최소 하나를 함께 사용한다.
 - gradient는 브랜드 핵심 이미지에 불가피한 경우를 제외하고 사용하지 않는다.
 - BAERURI Pink를 긴 본문 텍스트나 넓은 페이지 배경에 사용하지 않는다.
+
+### 3.4 Provider brand
+
+| Token | Value | Usage |
+| --- | --- | --- |
+| `color.provider.kakao` | `#FEE500` | Kakao OAuth 시작 버튼 배경에만 사용 |
+| `color.provider.kakaoText` | `#191919` | Kakao OAuth 버튼 텍스트 |
+
+- 외부 인증 제공자 색상은 해당 제공자의 공식 진입 액션에만 사용하고 TEAM BAERURI 화면 전체로 확장하지 않는다.
 
 ## 4. Typography
 

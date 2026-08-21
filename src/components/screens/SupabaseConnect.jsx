@@ -31,14 +31,14 @@ export function SupabaseConnect() {
     showToast("Supabase 설정을 삭제했습니다", "amber");
   };
 
-  const envText = [`VITE_SUPABASE_URL=${settings.url || "https://your-project.supabase.co"}`, `VITE_SUPABASE_ANON_KEY=${settings.anonKey || "your-publishable-key"}`].join(String.fromCharCode(10));
+  const envText = [`VITE_SUPABASE_URL=${settings.url || "https://your-project.supabase.co"}`, `VITE_SUPABASE_PUBLISHABLE_KEY=${settings.anonKey || "your-publishable-key"}`].join(String.fromCharCode(10));
 
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
         <StatCard icon="🔗" label="연결 상태" value={settings.connected ? "저장됨" : "미설정"} sub="로컬 설정 기준" />
         <StatCard icon="🗄️" label="DB 방식" value="Supabase" sub="Postgres 기반" />
-        <StatCard icon="🛡️" label="Key 유형" value="anon" sub="publishable key" />
+        <StatCard icon="🛡️" label="Key 유형" value="publishable" sub="브라우저용 공개 키" />
       </div>
 
       <Card className="rounded-3xl border-slate-100 shadow-sm">
@@ -54,7 +54,7 @@ export function SupabaseConnect() {
 
           <div className="mt-6 space-y-3">
             <input value={form.url} onChange={(e) => setForm((p) => ({ ...p, url: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="Supabase Project URL" />
-            <input value={form.anonKey} onChange={(e) => setForm((p) => ({ ...p, anonKey: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="Supabase publishable anon key" />
+            <input value={form.anonKey} onChange={(e) => setForm((p) => ({ ...p, anonKey: e.target.value }))} className="w-full rounded-2xl border border-slate-200 p-4 text-sm outline-none" placeholder="Supabase publishable key" />
             <div className="flex flex-wrap gap-2">
               <Button onClick={save} className="rounded-full bg-slate-950 text-white">저장</Button>
               <Button onClick={clear} variant="outline" className="rounded-full">삭제</Button>

@@ -1,0 +1,44 @@
+import React from "react";
+import { useSupabaseAuth } from "../../hooks/useSupabaseAuth";
+import { MemberProfileForm } from "./MemberProfileForm";
+import { AuthStatusScreen } from "./AuthStatusScreen";
+import { AppShell } from "../layout/AppShell";
+
+export function AuthGate() {
+  const auth = useSupabaseAuth();
+
+  if (auth.loading) return <AuthStatusScreen mode="loading" />;
+
+  if (!auth.session) {
+    return (
+      <AuthStatusScreen
+        mode="signedOut"
+        configured={auth.configured}
+        errorMessage={auth.errorMessage}
+        onPrimary={auth.signInWithKakao}
+      />
+    );
+  }
+
+  if (auth.errorMessage && !auth.memberRow) {
+    return <AuthStatusScreen mode="error" errorMessage={auth.errorMessage} onPrimary={auth.refreshMember} onSignOut={auth.signOut} />;
+  }
+
+  if (!auth.memberRow) {
+    return <MemberProfileForm authUser={auth.authUser} onSubmitted={auth.refreshMember} onSignOut={auth.signOut} />;
+  }
+
+  if (auth.memberRow.approval_status === "pending") {
+    return <AuthStatusScreen mode="pending" onSignOut={auth.signOut} />;
+  }
+
+  if (auth.memberRow.approval_status === "rejected") {
+    return <AuthStatusScreen mode="rejected" onSignOut={auth.signOut} />;
+  }
+
+  if (auth.memberRow.approval_status !== "approved") {
+    return <AuthStatusScreen mode="error" errorMessage="회원 승인 상태를 확인하지 못했어요." onSignOut={auth.signOut} />;
+  }
+
+  return <AppShell authMember={auth.currentMember} onSignOut={auth.signOut} />;
+}

@@ -2,3 +2,6 @@ node_modules/
 dist/
 .claude/
 .omo/
+.env
+.env.*
+!.env.example

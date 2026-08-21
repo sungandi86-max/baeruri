@@ -6,18 +6,29 @@ import { EmptyState } from "../ui/EmptyState";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useToast } from "../../hooks/useToast";
 import { getMemberDisplayName, hasRequiredMemberProfile } from "../../utils/identity";
+import { getDatabaseMemberType, getLegacyMemberType } from "../../lib/memberAdapter";
+import { supabase } from "../../lib/supabase";
 
 const MEMBER_TYPES = ["게스트", "스폰", "미스폰"];
 
-export function JoinRequests({ members, setMembers }) {
+export function JoinRequests({ members, setMembers, supabaseRequests = null, supabaseLoading = false, supabaseError = "", onSupabaseRefresh }) {
   const showToast = useToast();
   const [filter, setFilter] = useState("전체");
   const [approvalMemberTypes, setApprovalMemberTypes] = useState({});
-  const [requests, setRequests] = useLocalStorageState("funcock-join-requests", []);
+  const [localRequests, setRequests] = useLocalStorageState("funcock-join-requests", []);
+  const isSupabaseMode = Array.isArray(supabaseRequests);
+  const requests = isSupabaseMode ? supabaseRequests.map(mapSupabaseRequest) : localRequests;
 
-  const approve = (request) => {
+  const approve = async (request) => {
     const memberType = approvalMemberTypes[request.id] || (MEMBER_TYPES.includes(request.memberType) ? request.memberType : "게스트");
-    if (!hasRequiredMemberProfile({ ...request, memberType })) return showToast("실명·출생연도·급수·회원 유형을 확인해주세요", "amber");
+    if (!hasRequiredMemberProfile({ ...request, memberType }) || (isSupabaseMode && !request.avatar_path)) return showToast("사진·실명·출생연도·급수·회원 유형을 확인해주세요", "amber");
+    if (isSupabaseMode) {
+      const { error } = await supabase.rpc("approve_member", { target_member_id: request.id, target_member_type: getDatabaseMemberType(memberType) });
+      if (error) return showToast("가입 승인을 완료하지 못했어요. 권한과 연결 상태를 확인해주세요", "amber");
+      await onSupabaseRefresh?.();
+      showToast(`${getMemberDisplayName(request)} 승인 완료`, "green");
+      return;
+    }
     const exists = members.some((m) =>
       (request.nick && String(m.nick).trim().toLowerCase() === String(request.nick).trim().toLowerCase()) ||
       String(m.name).trim().toLowerCase() === String(request.name).trim().toLowerCase()
@@ -46,7 +57,14 @@ export function JoinRequests({ members, setMembers }) {
     showToast(`${getMemberDisplayName(request)} 승인 완료`, "green");
   };
 
-  const reject = (request) => {
+  const reject = async (request) => {
+    if (isSupabaseMode) {
+      const { error } = await supabase.rpc("reject_member", { target_member_id: request.id });
+      if (error) return showToast("가입 거절을 처리하지 못했어요. 권한과 연결 상태를 확인해주세요", "amber");
+      await onSupabaseRefresh?.();
+      showToast(`${getMemberDisplayName(request)} 거절 처리`, "amber");
+      return;
+    }
     setRequests((prev) => prev.map((item) => item.id === request.id ? { ...item, status: "거절" } : item));
     showToast(`${getMemberDisplayName(request)} 거절 처리`, "amber");
   };
@@ -80,7 +98,7 @@ export function JoinRequests({ members, setMembers }) {
                 </Button>
               ))}
             </div>
-            {requests.length > 0 && (
+            {!isSupabaseMode && requests.length > 0 && (
               <Button
                 variant="outline"
                 className="rounded-full border-red-200 text-red-500 hover:bg-red-50"
@@ -94,7 +112,7 @@ export function JoinRequests({ members, setMembers }) {
           <p className="text-sm font-semibold text-baeruri-pink">신청 목록</p>
           <h2 className="font-baeruri-display mb-4 text-xl">신규 가입 요청</h2>
 
-          {filteredRequests.length === 0 ? (
+          {supabaseLoading ? <p className="py-12 text-center text-sm text-baeruri-secondary">가입 승인 목록을 불러오고 있어요.</p> : supabaseError ? <p className="rounded-2xl bg-rose-50 px-4 py-4 text-sm font-semibold text-rose-700" role="alert">{supabaseError}</p> : filteredRequests.length === 0 ? (
             <EmptyState title="가입 신청이 없습니다" />
           ) : (
             <div className="space-y-3">
@@ -102,7 +120,7 @@ export function JoinRequests({ members, setMembers }) {
                 const approvalMemberType = request.status === "승인" && MEMBER_TYPES.includes(request.memberType)
                   ? request.memberType
                   : approvalMemberTypes[request.id] || (MEMBER_TYPES.includes(request.memberType) ? request.memberType : "게스트");
-                const canApprove = hasRequiredMemberProfile({ ...request, memberType: approvalMemberType });
+                const canApprove = hasRequiredMemberProfile({ ...request, memberType: approvalMemberType }) && (!isSupabaseMode || Boolean(request.avatar_path));
                 return (
                   <div key={request.id} className="rounded-2xl border border-baeruri-border p-5">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -167,6 +185,17 @@ function RequestPhoto({ request }) {
   const image = request.profileImage || request.avatarUrl || request.imageUrl;
   if (image) return <img src={image} alt={`${request.name || "가입 신청자"} 사진`} width="72" height="72" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />;
   return <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-baeruri-background text-xs font-semibold text-baeruri-muted">사진 없음</span>;
+}
+
+function mapSupabaseRequest(request) {
+  return {
+    ...request,
+    birthYear: request.birth_year ? String(request.birth_year) : "",
+    profileImage: request.avatarUrl || "",
+    memberType: request.member_type ? getLegacyMemberType(request.member_type) : "",
+    status: request.approval_status === "pending" ? "대기" : request.approval_status === "approved" ? "승인" : "거절",
+    createdAt: request.created_at,
+  };
 }
 
 function formatRequestDate(value) {
