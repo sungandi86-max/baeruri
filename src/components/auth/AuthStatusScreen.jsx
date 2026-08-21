@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Button } from "../ui/Button";
 import { Card, CardContent } from "../ui/Card";
+import { PromoPoster } from "../ui/PromoPoster";
 
 export function AuthStatusScreen({ mode, configured = true, errorMessage = "", onPrimary, onSignOut }) {
   const [working, setWorking] = useState(false);
@@ -12,6 +13,43 @@ export function AuthStatusScreen({ mode, configured = true, errorMessage = "", o
     finally { setWorking(false); }
   };
 
+  if (mode === "signedOut") {
+    return (
+      <main className="min-h-[100dvh] bg-baeruri-background px-4 py-5 text-baeruri-text sm:px-6 sm:py-8">
+        <section className="mx-auto w-full max-w-lg min-[1200px]:max-w-5xl" aria-live="polite">
+          <header className="flex min-h-12 items-center">
+            <span className="baeruri-logo-crop">
+              <img src="/brand/baeruri-logo.png" alt="TEAM BAERURI" width="800" height="800" />
+            </span>
+          </header>
+
+          <div className="min-[1200px]:mt-4 min-[1200px]:grid min-[1200px]:grid-cols-[minmax(0,420px)_minmax(0,1fr)] min-[1200px]:items-center min-[1200px]:gap-10">
+            <PromoPoster className="mt-4 min-[1200px]:mt-0" />
+
+            <div>
+              <div className="px-1 pb-4 pt-5 text-center min-[1200px]:text-left">
+                <p className="text-sm font-semibold text-baeruri-pink-strong">TEAM BAERURI 팀 배루리</p>
+                <h1 className="font-baeruri-display mt-2 break-keep text-[22px] leading-[1.4]"><span className="block">서울 동북권 2030·40</span><span className="block">여자복식 배드민턴 모임</span></h1>
+                <p className="mt-3 break-keep text-sm leading-6 text-baeruri-secondary">가입 기준과 모임 안내는 포스터에서 확인할 수 있어요.</p>
+              </div>
+
+              {configured ? (
+                <div className="border-t border-baeruri-border pt-5">
+                  <Button type="button" onClick={runPrimary} disabled={working || !onPrimary} className="w-full !bg-kakao-yellow !text-kakao-text">
+                    {working ? "잠시만요" : "카카오로 시작하기"}
+                  </Button>
+                  <p className="mt-3 break-keep text-center text-xs leading-5 text-baeruri-secondary min-[1200px]:text-left">처음 오신 분은 카카오 로그인 후 가입 신청을 완료해주세요. 승인된 게스트 회원은 모집 중인 정모에 신청할 수 있어요.</p>
+                </div>
+              ) : (
+                <p className="mt-2 rounded-2xl bg-baeruri-pink-soft px-4 py-3 text-center text-sm leading-6 text-baeruri-secondary">{content.description}</p>
+              )}
+            </div>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
   return (
     <main className="flex min-h-[100dvh] items-center justify-center bg-baeruri-background px-4 py-8 text-baeruri-text">
       <section className="w-full max-w-md" aria-live="polite">
@@ -22,7 +60,7 @@ export function AuthStatusScreen({ mode, configured = true, errorMessage = "", o
             <h1 className="font-baeruri-display mt-2 break-keep text-[25px] leading-[1.35]">{content.title}</h1>
             <p className="mt-3 break-keep text-sm leading-6 text-baeruri-secondary">{content.description}</p>
             {content.primaryLabel ? (
-              <Button type="button" onClick={runPrimary} disabled={working || !onPrimary} className={`mt-6 w-full font-bold ${mode === "signedOut" ? "!bg-kakao-yellow !text-kakao-text" : "!bg-baeruri-pink-strong !text-white"}`}>
+              <Button type="button" onClick={runPrimary} disabled={working || !onPrimary} className="mt-6 w-full !bg-baeruri-pink-strong font-bold !text-white">
                 {working ? "잠시만요" : content.primaryLabel}
               </Button>
             ) : null}

@@ -4,6 +4,7 @@ import { ATTENDANCE_VOTE, getAttendanceLabel, getGuestApplicationStatus } from "
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
 import { isActivePartnerRequest } from "../../utils/partnerRequests";
 import { Icon } from "../ui/Icon";
+import { PromoPoster } from "../ui/PromoPoster";
 
 const quickMenus = [
   { title: "정모", tab: "현장모드", icon: "calendar" },
@@ -120,15 +121,20 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
   return (
     <>
       <div className="min-[1200px]:hidden">
-        <section className="px-1 pb-6" aria-labelledby="mobile-home-title">
-          <p className="text-sm font-semibold text-baeruri-pink">TEAM BAERURI 팀 배루리 🏸</p>
-          <h1 id="mobile-home-title" className="font-baeruri-display mt-2 break-keep text-[20px] leading-[1.4] text-baeruri-text">서울 동북권 여자복식 배드민턴 모임</h1>
-          <p className="mt-3 text-sm font-medium text-baeruri-secondary">매주 토요일 · 공릉로 265</p>
-          <p className="mt-1 text-xs font-medium text-baeruri-muted">STROKUS와 함께합니다 🖤</p>
-          {!viewerMember && !adminMode ? <a href="/join" className="mt-5 inline-flex min-h-12 items-center justify-center rounded-2xl bg-baeruri-pink px-5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink focus-visible:ring-offset-2">TEAM BAERURI 가입하기</a> : null}
+        <section className="pb-5" aria-labelledby="mobile-home-title">
+          <PromoPoster className="mx-auto max-w-lg" desktopHidden />
+          <div className="mx-auto max-w-lg px-1 pt-4">
+            <h1 id="mobile-home-title" className="font-baeruri-display break-keep text-[19px] leading-[1.4] text-baeruri-text"><span className="block min-[430px]:inline">서울 동북권 2030·40</span>{" "}<span className="block min-[430px]:inline">여자복식 배드민턴 모임</span></h1>
+            <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">가입 기준과 모임 안내는 포스터에서 확인하세요.</p>
+            {viewerMember && getBaeruriMemberType(viewerMember) === "게스트" ? (
+              <button type="button" onClick={() => onNavigate("게스트모집")} className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-baeruri-pink px-5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink focus-visible:ring-offset-2">
+                게스트 신청하기
+              </button>
+            ) : null}
+          </div>
         </section>
 
-        <section className="border-t border-baeruri-border pt-6" aria-labelledby="weekly-meeting-title">
+        <section className="border-t border-baeruri-border pt-5" aria-labelledby="weekly-meeting-title">
           <div className="flex min-h-12 items-center justify-between gap-4 px-1">
             <h2 id="weekly-meeting-title" className="font-baeruri-display text-[21px]">이번 주 정모</h2>
             {weeklyEvent ? <span className="rounded-full bg-baeruri-pink-soft px-3 py-1.5 text-xs font-bold tabular-nums text-baeruri-pink">{getDday(weeklyEvent.date)}</span> : null}
