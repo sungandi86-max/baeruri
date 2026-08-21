@@ -101,7 +101,7 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
   const nextSummary = nextEvent ? getEventSummary(nextEvent, votes, guestDetails) : null;
   const featuredSummary = homeEvents[0] ? getEventSummary(homeEvents[0], votes, guestDetails) : { joinedIds: [], waiting: 0, guests: 0 };
   const unpaid = payments.filter((payment) => !payment.paid);
-  const activeMembers = members.filter((m) => m.status !== "탈퇴");
+  const activeMembers = members.filter((member) => !member.status || member.status === "활동중");
   const effectiveViewerMemberId = getSessionViewerMemberId(viewerMemberId);
   const viewerMember = effectiveViewerMemberId == null
     ? null

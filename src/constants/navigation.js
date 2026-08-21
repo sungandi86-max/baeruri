@@ -1,10 +1,4 @@
-import { hasRoleAccess } from "./roles";
-
-export const MEMBER_ROLE = "회원";
-export const STAFF_ROLES = ["운영진", "일정담당", "회비담당", "대표운영진"];
-export const ALL_ROLES = [MEMBER_ROLE, ...STAFF_ROLES];
-export const MEMBER_STAFF_ROLES = ["운영진", "대표운영진"];
-export const FEE_STAFF_ROLES = ["회비담당", "대표운영진"];
+import { ALL_ROLES, STAFF_ROLES, hasRoleAccess } from "./roles";
 
 // Visible TEAM BAERURI business hubs. Legacy route ids stay in `routes`
 // only so saved links and internal dispatch keep working.
@@ -54,7 +48,7 @@ export const NAVIGATION_HUBS = [
     icon: "wallet",
     tab: "회비관리",
     routes: ["회비관리", "정산관리"],
-    roles: FEE_STAFF_ROLES,
+    roles: STAFF_ROLES,
     mobile: true,
     desktop: true,
     moreMenu: true,
@@ -66,7 +60,7 @@ export const NAVIGATION_HUBS = [
     icon: "users",
     tab: "회원",
     routes: ["회원", "가입신청", "가입링크", "탈퇴관리"],
-    roles: MEMBER_STAFF_ROLES,
+    roles: STAFF_ROLES,
     mobile: false,
     desktop: true,
     moreMenu: true,

@@ -1,17 +1,15 @@
 import React from "react";
 import { OPERATIONS_MENU_GROUPS } from "../../constants/navigation";
+import { MEMBER_ROLE, OPERATOR_ROLE } from "../../constants/roles";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
 
 export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset, authenticated = false, onSignOut, pendingJoinCount: pendingJoinCountProp }) {
   const [joinRequests] = useLocalStorageState("funcock-join-requests", []);
   const visibleNames = visibleTabs.map((tab) => tab.name);
-  const isMemberMode = currentRoles.length === 1 && currentRoles[0] === "회원";
-  const isLeadAdmin = currentRoles.includes("대표운영진");
+  const isMemberMode = !currentRoles.includes(OPERATOR_ROLE);
   const pendingJoinCount = pendingJoinCountProp ?? joinRequests.filter((request) => request.status === "대기").length;
-  let mobileMenuGroups = STAFF_MOBILE_MENU_GROUPS;
-  if (isMemberMode) mobileMenuGroups = MEMBER_MENU_GROUPS;
-  else if (isLeadAdmin) mobileMenuGroups = [...STAFF_MOBILE_MENU_GROUPS, LEAD_ADMIN_MOBILE_MENU_GROUP];
+  const mobileMenuGroups = isMemberMode ? MEMBER_MENU_GROUPS : STAFF_MOBILE_MENU_GROUPS;
 
   return (
     <div className="space-y-6">
@@ -37,34 +35,20 @@ export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRol
           {authenticated ? (
             <button type="button" onClick={onSignOut} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-5 text-sm font-semibold text-baeruri-secondary">로그아웃</button>
           ) : isMemberMode ? (
-            <button type="button" onClick={() => handleRoleSelect("대표운영진")} className="min-h-12 rounded-2xl bg-baeruri-text px-5 text-sm font-semibold text-white">운영진 로그인</button>
+            <button type="button" onClick={() => handleRoleSelect(OPERATOR_ROLE)} className="min-h-12 rounded-2xl bg-baeruri-text px-5 text-sm font-semibold text-white">운영진 로그인</button>
           ) : (
-            <button type="button" onClick={() => handleRoleSelect("회원")} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-5 text-sm font-semibold text-baeruri-secondary">회원 모드로 전환</button>
+            <button type="button" onClick={() => handleRoleSelect(MEMBER_ROLE)} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-5 text-sm font-semibold text-baeruri-secondary">회원 모드로 전환</button>
           )}
         </div>
-
-        {!authenticated && !isMemberMode && (
-          <div className="mt-5 border-t border-baeruri-border pt-5">
-            <label htmlFor="role-select" className="text-sm font-semibold text-baeruri-text">운영 권한</label>
-            <select id="role-select" value={currentRoles.join("+")} onChange={(event) => handleRoleSelect(event.target.value)} className="mt-2 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-medium outline-none focus:border-baeruri-pink sm:max-w-sm">
-              <option value="운영진">운영진</option>
-              <option value="운영진+회비담당">운영진 + 회비담당</option>
-              <option value="운영진+일정담당">운영진 + 일정담당</option>
-              <option value="일정담당">일정담당</option>
-              <option value="회비담당">회비담당</option>
-              <option value="대표운영진">대표운영진 전체 권한</option>
-            </select>
-          </div>
-        )}
       </section>
 
-      {isLeadAdmin && (
+      {!isMemberMode && (
         <section className="baeruri-panel p-5 sm:p-6" aria-labelledby="system-tools-title">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-baeruri-background text-baeruri-secondary"><Icon name="settings" size={20} /></span>
             <div>
               <h2 id="system-tools-title" className="font-baeruri-display text-[18px]">관리자 설정</h2>
-              <p className="mt-1 text-xs text-baeruri-muted">백업, 복원과 시스템 연결은 대표운영진에게만 표시됩니다.</p>
+              <p className="mt-1 text-xs text-baeruri-muted">백업, 복원과 시스템 연결은 운영진에게만 표시됩니다.</p>
             </div>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 min-[1200px]:grid-cols-5">
@@ -131,17 +115,19 @@ const STAFF_MOBILE_MENU_GROUPS = [
       { label: "문의 / 요청", targets: ["문의/요청"] },
     ],
   },
+  {
+    id: "operator-management",
+    title: "운영 관리",
+    icon: "shield",
+    description: "회비, 대회와 기록 관리",
+    items: [
+      { label: "회비 관리", targets: ["회비관리"] },
+      { label: "자체대회", targets: ["대회"] },
+      { label: "기록 · 통계", targets: ["통계"] },
+      { label: "가입 링크", targets: ["가입링크"] },
+    ],
+  },
 ];
-
-const LEAD_ADMIN_MOBILE_MENU_GROUP = {
-  id: "lead-admin",
-  title: "대표운영진",
-  icon: "shield",
-  description: "가입 승인과 상위 관리 기능",
-  items: [
-    { label: "가입 링크", targets: ["가입링크"] },
-  ],
-};
 
 function MenuGroups({ groups, visibleNames, onNavigate, badges = {}, className }) {
   return (

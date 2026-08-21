@@ -1,7 +1,7 @@
 const ROLE_MAP = {
   member: ["회원"],
   operator: ["운영진"],
-  representative_operator: ["대표운영진"],
+  representative_operator: ["운영진"],
 };
 
 const MEMBER_TYPE_MAP = {
@@ -28,14 +28,14 @@ export function getDatabaseMemberType(memberType) {
   return MEMBER_TYPE_DB_MAP[memberType] || "guest";
 }
 
-export function adaptSupabaseMember(member, avatarUrl = "") {
+export function adaptSupabaseMember(member, avatarUrl = "", currentAuthUserId = member?.auth_user_id) {
   if (!member) return null;
-  const memberType = getLegacyMemberType(member.member_type);
+  const memberType = getLegacyMemberType(member.member_type || member.sponsor_type);
   return {
     id: member.id,
     authUserId: member.auth_user_id,
     name: member.name,
-    nick: "",
+    nick: member.nickname || "",
     level: member.level || "",
     birthYear: member.birth_year ? String(member.birth_year) : "",
     birth: member.birth_year ? String(member.birth_year) : "",
@@ -44,9 +44,9 @@ export function adaptSupabaseMember(member, avatarUrl = "") {
     memberType,
     feeType: memberType,
     role: getLegacyRoles(member.role),
-    status: member.status === "withdrawn" ? "탈퇴" : "활동중",
+    status: member.status === "withdrawn" ? "탈퇴" : member.status === "leave" ? "휴회" : "활동중",
     approvalStatus: member.approval_status,
-    isCurrentUser: true,
+    isCurrentUser: Boolean(currentAuthUserId && member.auth_user_id === currentAuthUserId),
     supabaseMember: member,
   };
 }
