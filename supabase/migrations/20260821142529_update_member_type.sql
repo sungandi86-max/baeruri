@@ -14,7 +14,8 @@ begin
     raise exception 'operator permission required';
   end if;
 
-  if target_member_type not in ('guest', 'sponsor', 'non_sponsor') then
+  if target_member_type is null
+    or target_member_type not in ('guest', 'sponsor', 'non_sponsor') then
     raise exception 'invalid member type';
   end if;
 

@@ -11,7 +11,7 @@ export function useSupabaseMembers({ enabled, currentAuthUserId }) {
   const [savingMemberIds, setSavingMemberIds] = useState([]);
   const requestId = useRef(0);
 
-  const refresh = useCallback(async () => {
+  const loadMembers = useCallback(async ({ preserveMembersOnError = false } = {}) => {
     const currentRequestId = ++requestId.current;
     if (!enabled) {
       setMembers([]);
@@ -35,7 +35,7 @@ export function useSupabaseMembers({ enabled, currentAuthUserId }) {
       if (currentRequestId === requestId.current) setMembers(adapted);
     } catch {
       if (currentRequestId === requestId.current) {
-        setMembers([]);
+        if (!preserveMembersOnError) setMembers([]);
         setErrorMessage("승인 회원 목록을 불러오지 못했어요. 기존 저장 목록을 표시합니다.");
       }
     } finally {
@@ -43,19 +43,24 @@ export function useSupabaseMembers({ enabled, currentAuthUserId }) {
     }
   }, [currentAuthUserId, enabled]);
 
+  const refresh = useCallback(() => loadMembers(), [loadMembers]);
+
   const updateMemberType = useCallback(async (memberId, memberType) => {
     const memberKey = String(memberId);
     setSavingMemberIds((current) => current.includes(memberKey) ? current : [...current, memberKey]);
     setMutationErrorMessage("");
     try {
-      await updateApprovedMemberType(memberId, getDatabaseMemberType(memberType));
-      await refresh();
+      const updatedRow = await updateApprovedMemberType(memberId, getDatabaseMemberType(memberType));
+      setMembers((current) => current.map((member) => String(member.id) === memberKey
+        ? adaptSupabaseMember(updatedRow, member.profileImage || member.avatarUrl || "", currentAuthUserId)
+        : member));
+      await loadMembers({ preserveMembersOnError: true });
     } catch {
       setMutationErrorMessage("회원 유형을 변경하지 못했어요. 권한과 연결 상태를 확인해주세요.");
     } finally {
       setSavingMemberIds((current) => current.filter((id) => id !== memberKey));
     }
-  }, [refresh]);
+  }, [currentAuthUserId, loadMembers]);
 
   useEffect(() => {
     void refresh();
