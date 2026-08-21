@@ -20,14 +20,14 @@ export function InviteLink() {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard icon="🔗" label="초대 링크" value="활성" sub="신규 회원용" />
+        <StatCard icon="🔗" label="가입 링크" value="활성" sub="신규 회원용" />
         <StatCard icon="📥" label="신청 누적" value={`${requests.length}건`} sub="로컬 저장" />
         <StatCard icon="⏳" label="승인 대기" value={`${requests.filter((r) => r.status === "대기").length}건`} sub="처리 필요" />
       </div>
 
       <Card className="rounded-3xl border-slate-100 shadow-sm">
         <CardContent className="p-6">
-          <p className="text-sm font-bold text-sky-700">가입링크</p>
+          <p className="text-sm font-bold text-sky-700">가입 링크</p>
           <h3 className="mb-4 text-xl font-black">신규 회원 초대</h3>
           <div className="rounded-2xl bg-slate-50 p-5">
             <p className="text-xs font-bold text-slate-400">현재 초대 링크</p>

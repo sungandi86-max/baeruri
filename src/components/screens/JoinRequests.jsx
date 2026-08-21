@@ -84,7 +84,7 @@ export function JoinRequests({ members, setMembers }) {
               <Button
                 variant="outline"
                 className="rounded-full border-red-200 text-red-500 hover:bg-red-50"
-                onClick={() => { if (window.confirm("가입신청 목록을 전체 삭제할까요?")) { setRequests([]); showToast("목록이 초기화되었습니다", "amber"); } }}
+                onClick={() => { if (window.confirm("가입 승인 대기 목록을 전체 삭제할까요?")) { setRequests([]); showToast("목록이 초기화되었습니다", "amber"); } }}
               >
                 목록 초기화
               </Button>

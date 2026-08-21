@@ -82,14 +82,17 @@ export function DatabaseDesign() {
     "  ended_at timestamp with time zone default now()",
     ");",
   ].join(String.fromCharCode(10));
+  const previewSql = sql
+    .replace("  fee_type text check (fee_type in ('월비', '일비')),", "  fee_type text check (...),")
+    .replace("  category text check (category in ('일비', '게스트', '월비')),", "  category text check (...),");
 
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-4">
         <StatCard icon="👥" label="members" value="회원" sub="기본 회원 정보" />
-        <StatCard icon="🏸" label="events" value="일정" sub="운동 일정" />
-        <StatCard icon="🗳️" label="event_votes" value="투표" sub="참석/게스트" />
-        <StatCard icon="💰" label="payments" value="정산" sub="일비/게스트비" />
+        <StatCard icon="🏸" label="events" value="일정" sub="정모 일정" />
+        <StatCard icon="🗳️" label="event_votes" value="정모 신청" sub="회원/게스트" />
+        <StatCard icon="💰" label="payments" value="납부" sub="월회비/게스트비" />
       </div>
 
       <Card className="rounded-3xl border-slate-100 shadow-sm">
@@ -99,11 +102,12 @@ export function DatabaseDesign() {
               <p className="text-sm font-bold text-sky-700">DB설계</p>
               <h3 className="text-xl font-black">Supabase 테이블 설계 초안</h3>
               <p className="mt-2 text-sm text-slate-500">프로토타입 로컬 저장 구조를 DB 테이블로 옮기기 위한 초안입니다.</p>
+              <p className="mt-1 text-xs text-slate-400">SQL 복사에는 기존 데이터 호환 값이 포함됩니다.</p>
             </div>
             <CopyButton text={sql}>SQL 복사</CopyButton>
           </div>
 
-          <pre className="max-h-[640px] overflow-auto whitespace-pre-wrap rounded-2xl bg-slate-950 p-5 text-sm leading-7 text-white">{sql}</pre>
+          <pre className="max-h-[640px] overflow-auto whitespace-pre-wrap rounded-2xl bg-slate-950 p-5 text-sm leading-7 text-white">{previewSql}</pre>
         </CardContent>
       </Card>
     </div>

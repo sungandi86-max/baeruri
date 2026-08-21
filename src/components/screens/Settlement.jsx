@@ -47,18 +47,18 @@ export function Settlement({ payments, setPayments }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-4">
-        <StatCard icon="💰" label="총 정산액" value={`${total.toLocaleString()}원`} sub="오늘 기준" />
+        <StatCard icon="💰" label="전체 납부액" value={`${total.toLocaleString()}원`} sub="오늘 기준" />
         <StatCard icon="✅" label="입금 완료" value={`${paid.toLocaleString()}원`} sub="확인 완료" />
         <StatCard icon="⚠️" label="미입금" value={`${(total - paid).toLocaleString()}원`} sub={`${unpaid.length}건`} />
-        <StatCard icon="👥" label="정산 대상" value={`${payments.length}건`} sub="미스폰/게스트" />
+        <StatCard icon="👥" label="납부 내역" value={`${payments.length}건`} sub="회원/게스트" />
       </div>
 
       <Card className="rounded-3xl border-slate-100 shadow-sm">
         <CardContent className="p-6">
           <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
-              <p className="text-sm font-bold text-sky-700">정산관리</p>
-              <h3 className="text-xl font-black">정산 대상자</h3>
+              <p className="text-sm font-bold text-sky-700">납부 현황</p>
+              <h3 className="text-xl font-black">회비·게스트비 내역</h3>
             </div>
             <div className="flex flex-wrap gap-2">
               {["전체", "미입금", "입금완료", "미스폰", "게스트"].map((item) => (
@@ -68,7 +68,7 @@ export function Settlement({ payments, setPayments }) {
             </div>
           </div>
 
-          {filteredPayments.length === 0 ? <EmptyState title="정산 대상이 없습니다" desc="미스폰 회원 또는 게스트 정산 내역이 생기면 표시됩니다." /> : (
+          {filteredPayments.length === 0 ? <EmptyState title="납부 내역이 없습니다" desc="회원 월회비 또는 회차별 게스트비 내역이 생기면 표시됩니다." /> : (
             <div className="overflow-x-auto rounded-2xl border border-slate-100">
               <table className="w-full min-w-[760px] text-left text-sm">
                 <thead className="bg-slate-50 text-slate-500">

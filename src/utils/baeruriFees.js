@@ -53,5 +53,5 @@ export function getFeeTypeLabel(value) {
 
 export function getPaymentCategoryLabel(value) {
   if (value === "게스트") return "게스트비";
-  return value === "월비" ? "스폰 회원 월회비" : value === "일비" ? "미스폰 회원 회비" : value;
+  return value === "월비" ? "스폰 회원 월회비" : value === "일비" ? "미스폰 회원 월회비" : value;
 }

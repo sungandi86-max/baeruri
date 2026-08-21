@@ -12,14 +12,14 @@ export function KakaoShare({ events, payments }) {
   const NL = String.fromCharCode(10);
   const unpaidLines = payments.filter((p) => !p.paid).map((p) => `- ${p.nick} / ${getPaymentCategoryLabel(p.category)} / ${p.amount.toLocaleString()}원`);
   const notice = [
-    `🏸 ${event?.title || "운동 공지"}`,
+    `🏸 ${event?.title || "정모 공지"}`,
     "",
     `📍 장소: ${event?.place || "-"}`,
     `⏰ 시간: ${event?.start || "-"}~${event?.end || "-"}`,
     `👥 정원: ${event?.capacity || 0}명`,
     "",
     "✅ 정모 참석 신청 안내",
-    `- 투표 마감: ${event?.pollEnd || "당일 18:00"}`,
+    `- 정모 신청 마감: ${event?.pollEnd || "당일 18:00"}`,
     "- 스폰 회원: 월회비 납부 기준",
     `- 스폰 회원 월회비: ${Number(feePolicy.sponsor || BAERURI_FEE_POLICY.sponsor).toLocaleString()}원`,
     `- 미스폰 회원 월회비: ${Number(feePolicy.nonSponsor || BAERURI_FEE_POLICY.nonSponsor).toLocaleString()}원`,
@@ -41,7 +41,7 @@ export function KakaoShare({ events, payments }) {
     "운영진 승인 후 정모 참석 신청이 가능합니다.",
   ].join(NL);
   const cards = [
-    { title: "운동 공지", text: notice, tone: "blue" },
+    { title: "정모 공지", text: notice, tone: "blue" },
     { title: "미입금 안내", text: payText, tone: "amber" },
     { title: "가입 안내", text: inviteText, tone: "green" },
   ];
@@ -49,7 +49,7 @@ export function KakaoShare({ events, payments }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard icon="📢" label="공지" value="운동" sub="정모 참석 신청 안내" />
+        <StatCard icon="📢" label="공지" value="정모" sub="정모 참석 신청 안내" />
         <StatCard icon="💰" label="미입금" value={`${unpaidLines.length}건`} sub="복사 가능" />
         <StatCard icon="🔗" label="가입" value="안내문" sub="신규 회원용" />
       </div>

@@ -88,7 +88,7 @@ const MEMBER_MENU_GROUPS = [
     icon: "heart",
     description: "내 신청과 이용에 필요한 안내",
     items: [
-      { label: "내 정모 신청", targets: ["참석투표"] },
+      { label: "정모 신청", targets: ["참석투표"] },
       { label: "사용 가이드", targets: ["사용가이드"] },
       { label: "문의 / 요청", targets: ["문의/요청"] },
     ],
@@ -124,7 +124,7 @@ const STAFF_MOBILE_MENU_GROUPS = [
     icon: "book",
     description: "내 신청과 이용 안내",
     items: [
-      { label: "내 정모 신청", targets: ["참석투표"] },
+      { label: "정모 신청", targets: ["참석투표"] },
       { label: "사용 가이드", targets: ["사용가이드"] },
       { label: "문의 / 요청", targets: ["문의/요청"] },
     ],
