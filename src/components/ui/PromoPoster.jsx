@@ -22,7 +22,7 @@ export function PromoPoster({ className = "", desktopHidden = false }) {
         />
       </picture>
       <figcaption className="sr-only">
-        TEAM BAERURI는 서울 동북권에서 매주 토요일 공릉로 265에서 활동하는 2030·40 여자복식 배드민턴 모임입니다. 게스트는 여자복식 D조 이상 또는 초심 우승·D조 입상자부터 신청할 수 있으며, 정회원은 정모 1회 참여 후 여자복식 C조 이상 기준으로 신청할 수 있습니다.
+        TEAM BAERURI는 서울 동북권에서 매주 토요일 15:00~18:00 공릉로 265에서 활동하는 2030·40 여자복식 배드민턴 모임입니다. 게스트는 여자복식 D조 이상 또는 초심 우승·D조 입상자부터 신청할 수 있으며, 정회원은 정모 1회 참여 후 여자복식 C조 이상 기준으로 신청할 수 있습니다.
       </figcaption>
     </figure>
   );
