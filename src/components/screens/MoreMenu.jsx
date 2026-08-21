@@ -1,11 +1,14 @@
 import React from "react";
 import { OPERATIONS_MENU_GROUPS } from "../../constants/navigation";
+import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
 
 export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset }) {
+  const [joinRequests] = useLocalStorageState("funcock-join-requests", []);
   const visibleNames = visibleTabs.map((tab) => tab.name);
   const isMemberMode = currentRoles.length === 1 && currentRoles[0] === "회원";
   const isLeadAdmin = currentRoles.includes("대표운영진");
+  const pendingJoinCount = joinRequests.filter((request) => request.status === "대기").length;
   let mobileMenuGroups = STAFF_MOBILE_MENU_GROUPS;
   if (isMemberMode) mobileMenuGroups = MEMBER_MENU_GROUPS;
   else if (isLeadAdmin) mobileMenuGroups = [...STAFF_MOBILE_MENU_GROUPS, LEAD_ADMIN_MOBILE_MENU_GROUP];
@@ -18,7 +21,7 @@ export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRol
         <p className="mt-2 text-sm text-baeruri-secondary">현재 권한에서 사용할 수 있는 기능만 보여드립니다.</p>
       </section>
 
-      <MenuGroups groups={mobileMenuGroups} visibleNames={visibleNames} onNavigate={onNavigate} className="grid gap-4 min-[1200px]:hidden" />
+      <MenuGroups groups={mobileMenuGroups} visibleNames={visibleNames} onNavigate={onNavigate} badges={{ "가입 승인": pendingJoinCount }} className="grid gap-4 min-[1200px]:hidden" />
 
       <MenuGroups groups={isMemberMode ? MEMBER_MENU_GROUPS : OPERATIONS_MENU_GROUPS} visibleNames={visibleNames} onNavigate={onNavigate} className="hidden gap-4 min-[1200px]:grid min-[1200px]:grid-cols-3" />
 
@@ -94,6 +97,16 @@ const MEMBER_MENU_GROUPS = [
 
 const STAFF_MOBILE_MENU_GROUPS = [
   {
+    id: "member-approval",
+    title: "회원",
+    icon: "users",
+    description: "신규 신청자 승인과 회원 확인",
+    items: [
+      { label: "가입 승인", targets: ["가입신청"] },
+      { label: "회원 관리", targets: ["회원"] },
+    ],
+  },
+  {
     id: "field-operations",
     title: "현장 운영",
     icon: "calendar",
@@ -124,12 +137,11 @@ const LEAD_ADMIN_MOBILE_MENU_GROUP = {
   icon: "shield",
   description: "가입 승인과 상위 관리 기능",
   items: [
-    { label: "가입 승인", targets: ["가입신청"] },
     { label: "가입 링크", targets: ["가입링크"] },
   ],
 };
 
-function MenuGroups({ groups, visibleNames, onNavigate, className }) {
+function MenuGroups({ groups, visibleNames, onNavigate, badges = {}, className }) {
   return (
     <div className={className}>
       {groups.map((group) => {
@@ -144,7 +156,7 @@ function MenuGroups({ groups, visibleNames, onNavigate, className }) {
             <div className="mt-4 divide-y divide-baeruri-border">
               {items.map((item) => (
                 <button key={item.label} type="button" onClick={() => onNavigate(item.target)} className="flex min-h-14 w-full items-center justify-between rounded-xl px-1 text-left text-sm font-medium text-baeruri-text transition-colors hover:text-baeruri-pink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-2">{item.label}{badges[item.label] > 0 ? <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-baeruri-pink-soft px-2 py-1 text-xs font-bold tabular-nums text-baeruri-pink">{badges[item.label]}</span> : null}</span>
                   <Icon name="chevronRight" size={18} className="text-baeruri-muted" />
                 </button>
               ))}

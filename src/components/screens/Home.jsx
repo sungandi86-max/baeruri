@@ -125,6 +125,7 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
           <h1 id="mobile-home-title" className="font-baeruri-display mt-2 break-keep text-[20px] leading-[1.4] text-baeruri-text">서울 동북권 여자복식 배드민턴 모임</h1>
           <p className="mt-3 text-sm font-medium text-baeruri-secondary">매주 토요일 · 공릉로 265</p>
           <p className="mt-1 text-xs font-medium text-baeruri-muted">STROKUS와 함께합니다 🖤</p>
+          {!viewerMember && !adminMode ? <a href="/join" className="mt-5 inline-flex min-h-12 items-center justify-center rounded-2xl bg-baeruri-pink px-5 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink focus-visible:ring-offset-2">TEAM BAERURI 가입하기</a> : null}
         </section>
 
         <section className="border-t border-baeruri-border pt-6" aria-labelledby="weekly-meeting-title">

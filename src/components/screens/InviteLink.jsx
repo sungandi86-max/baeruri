@@ -6,14 +6,14 @@ import { useLocalStorageState } from "../../hooks/useLocalStorage";
 
 export function InviteLink() {
   const [requests] = useLocalStorageState("funcock-join-requests", []);
-  const inviteUrl = `${window.location.origin}/invite/fc2026`;
+  const inviteUrl = `${window.location.origin}/join`;
   const kakaoText = [
     "TEAM BAERURI 가입 안내",
     "",
     "아래 링크에서 가입 신청해주세요.",
     inviteUrl,
     "",
-    "신청 시 닉네임 / 실명 / 성별 / 출생연도 / 급수를 입력해주세요.",
+    "신청 시 실명 / 사진 / 출생연도 / 급수를 입력해주세요.",
     "운영진 승인 후 정모 참석 신청이 가능합니다.",
   ].join(String.fromCharCode(10));
 

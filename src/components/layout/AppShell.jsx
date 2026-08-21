@@ -98,7 +98,7 @@ export function AppShell() {
     if (activeTab === "가입링크") return <InviteLink />;
     if (activeTab === "예약현황" || activeTab === "일정등록") return <ScheduleView events={visibleEvents} setEvents={setEvents} votes={votes} onDeleteEvent={archiveEvent} />;
     if (activeTab === "참석투표") return <PollView members={members} events={visibleEvents} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} attendance={attendance} setAttendance={setAttendance} viewerMemberId={viewerMemberId} />;
-    if (activeTab === "게스트모집") return <GuestRecruitment events={visibleEvents} eventId={selectedGuestEventId} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} members={members} adminMode={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} />;
+    if (activeTab === "게스트모집") return <GuestRecruitment events={visibleEvents} eventId={selectedGuestEventId} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} members={members} viewerMemberId={viewerMemberId} adminMode={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} />;
     if (activeTab === "참석관리") return <AttendanceManage members={members} events={visibleEvents} votes={votes} setVotes={setVotes} attendance={attendance} setAttendance={setAttendance} />;
     if (activeTab === "현장모드" || activeTab === "자동대진") return <LiveCourt members={members} events={visibleEvents} votes={votes} attendance={attendance} />;
     if (activeTab === "회비관리") return <FeeManage members={members} payments={payments} events={events} />;

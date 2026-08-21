@@ -4,7 +4,8 @@ import { AppShell } from "./components/layout/AppShell";
 import { PublicInviteForm } from "./components/screens/PublicInviteForm";
 
 export default function BaeruriApp() {
-  if (window.location.pathname === "/invite/fc2026") {
+  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (["/join", "/invite/fc2026"].includes(pathname)) {
     return <PublicInviteForm />;
   }
   return <ToastProvider><AppShell /></ToastProvider>;

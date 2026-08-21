@@ -16,8 +16,8 @@ export function JoinRequests({ members, setMembers }) {
   const [requests, setRequests] = useLocalStorageState("funcock-join-requests", []);
 
   const approve = (request) => {
-    const memberType = approvalMemberTypes[request.id] || "게스트";
-    if (!hasRequiredMemberProfile({ ...request, memberType })) return showToast("실명·성별·출생연도·급수·회원 유형을 확인해주세요", "amber");
+    const memberType = approvalMemberTypes[request.id] || (MEMBER_TYPES.includes(request.memberType) ? request.memberType : "게스트");
+    if (!hasRequiredMemberProfile({ ...request, memberType })) return showToast("실명·출생연도·급수·회원 유형을 확인해주세요", "amber");
     const exists = members.some((m) =>
       (request.nick && String(m.nick).trim().toLowerCase() === String(request.nick).trim().toLowerCase()) ||
       String(m.name).trim().toLowerCase() === String(request.name).trim().toLowerCase()
@@ -29,9 +29,11 @@ export function JoinRequests({ members, setMembers }) {
         id: Date.now(),
         nick: String(request.nick || "").trim(),
         name: request.name.trim(),
-        gender: request.gender,
-        birth: request.birth,
+        gender: request.gender || "여",
+        birthYear: request.birthYear || request.birth,
+        birth: request.birth || request.birthYear,
         level: request.level,
+        profileImage: request.profileImage || request.avatarUrl || request.imageUrl || "",
         memberType,
         feeType: memberType,
         role: ["회원"],
@@ -40,7 +42,7 @@ export function JoinRequests({ members, setMembers }) {
       ...prev,
     ]);
 
-    setRequests((prev) => prev.map((item) => item.id === request.id ? { ...item, memberType, status: "승인" } : item));
+    setRequests((prev) => prev.map((item) => item.id === request.id ? { ...item, memberType, status: "승인", approvedAt: new Date().toISOString() } : item));
     showToast(`${getMemberDisplayName(request)} 승인 완료`, "green");
   };
 
@@ -59,7 +61,7 @@ export function JoinRequests({ members, setMembers }) {
       <section className="baeruri-panel p-5 sm:p-6">
         <p className="text-sm font-semibold text-baeruri-pink">회원 관리</p>
         <h1 className="font-baeruri-display mt-1 text-[24px]">가입 승인</h1>
-        <p className="mt-2 break-keep text-sm text-baeruri-secondary">실명과 필수 회원 정보를 확인한 뒤 승인합니다.</p>
+        <p className="mt-2 break-keep text-sm text-baeruri-secondary">사진, 실명, 출생연도와 급수를 확인하고 <span className="whitespace-nowrap">회원 유형을 지정합니다.</span></p>
         <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-2 rounded-2xl bg-baeruri-background px-4 py-3 text-sm"><RequestSummary label="전체 신청" value={requests.length} /><RequestSummary label="대기" value={requests.filter((request) => request.status === "대기").length} /><RequestSummary label="승인" value={requests.filter((request) => request.status === "승인").length} /><RequestSummary label="거절" value={requests.filter((request) => request.status === "거절").length} /></dl>
       </section>
 
@@ -99,19 +101,23 @@ export function JoinRequests({ members, setMembers }) {
               {filteredRequests.map((request) => {
                 const approvalMemberType = request.status === "승인" && MEMBER_TYPES.includes(request.memberType)
                   ? request.memberType
-                  : approvalMemberTypes[request.id] || "게스트";
+                  : approvalMemberTypes[request.id] || (MEMBER_TYPES.includes(request.memberType) ? request.memberType : "게스트");
                 const canApprove = hasRequiredMemberProfile({ ...request, memberType: approvalMemberType });
                 return (
                   <div key={request.id} className="rounded-2xl border border-baeruri-border p-5">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                      <div>
+                      <div className="flex min-w-0 items-start gap-4">
+                        <RequestPhoto request={request} />
+                        <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <b className="text-lg">{request.name || "실명 누락"}</b>
                           <Badge tone={request.status === "승인" ? "green" : request.status === "거절" ? "red" : "amber"}>{request.status}</Badge>
                           <Badge tone="blue">{request.level}</Badge>
                         </div>
-                        <p className="mt-2 break-keep text-sm text-baeruri-secondary">{request.nick ? `${request.nick} · ` : ""}{request.gender || "성별 미입력"} · {request.birth || "출생연도 미입력"}년생</p>
-                        <p className="mt-1 break-keep text-sm text-baeruri-muted">{request.memo}</p>
+                        <p className="mt-2 break-keep text-sm text-baeruri-secondary">출생연도 {request.birthYear || request.birth || "미입력"} · 급수 {request.level || "미입력"}</p>
+                        <p className="mt-1 break-keep text-xs text-baeruri-muted">신청일 {formatRequestDate(request.createdAt)}</p>
+                        {request.memo ? <p className="mt-1 break-keep text-sm text-baeruri-muted">{request.memo}</p> : null}
+                        </div>
                       </div>
 
                       <div className="grid gap-2 sm:grid-cols-[minmax(140px,1fr)_auto_auto] lg:w-auto">
@@ -156,3 +162,15 @@ export function JoinRequests({ members, setMembers }) {
 }
 
 function RequestSummary({ label, value }) { return <div className="flex items-center gap-1.5"><dt className="text-baeruri-secondary">{label}</dt><dd className="font-bold tabular-nums text-baeruri-text">{value}건</dd></div>; }
+
+function RequestPhoto({ request }) {
+  const image = request.profileImage || request.avatarUrl || request.imageUrl;
+  if (image) return <img src={image} alt={`${request.name || "가입 신청자"} 사진`} width="72" height="72" className="h-16 w-16 shrink-0 rounded-2xl object-cover" />;
+  return <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-baeruri-background text-xs font-semibold text-baeruri-muted">사진 없음</span>;
+}
+
+function formatRequestDate(value) {
+  if (!value) return "미기록";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("ko-KR", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}

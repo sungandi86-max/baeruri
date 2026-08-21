@@ -6,10 +6,11 @@ import { ATTENDANCE_VOTE, getGuestApplicationStatus } from "../../utils/attendan
 import { getMemberDisplayName } from "../../utils/identity";
 import { isEligibleGuestRecruitmentMember } from "../../utils/guest";
 
-export function GuestRecruitment({ events, eventId, votes, setVotes, payments, setPayments, members, adminMode, onNavigate }) {
+export function GuestRecruitment({ events, eventId, votes, setVotes, payments, setPayments, members, viewerMemberId = null, adminMode, onNavigate }) {
   const [guestDetails, setGuestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [feePolicy] = useLocalStorageState("baeruri-fee-policy", BAERURI_FEE_POLICY);
   const [selectedMemberId, setSelectedMemberId] = useState("");
+  const [sessionMemberId, setSessionMemberId] = useState(() => getSessionViewerMemberId(viewerMemberId) || "");
   const [feedback, setFeedback] = useState("");
   const event = events.find((item) => String(item.id) === String(eventId)) || pickEvent(events);
 
@@ -26,9 +27,20 @@ export function GuestRecruitment({ events, eventId, votes, setVotes, payments, s
   const phase = getRecruitmentPhase(event, summary.remaining);
   const guestFee = Number(feePolicy.guest || BAERURI_FEE_POLICY.guest);
   const eligibleGuestMembers = members.filter(isEligibleGuestRecruitmentMember);
+  const sessionViewerMemberId = viewerMemberId ?? sessionMemberId;
+  const viewerMember = members.find((member) => String(member.id) === String(sessionViewerMemberId)) || null;
+  const eligibleViewer = isEligibleGuestRecruitmentMember(viewerMember) ? viewerMember : null;
+  const selectSessionMember = (memberId) => {
+    setSessionMemberId(memberId);
+    try {
+      if (memberId) sessionStorage.setItem("baeruri-current-member-id", memberId);
+      else sessionStorage.removeItem("baeruri-current-member-id");
+    } catch {}
+  };
   const submitApplication = () => {
     if (!phase.canApply) { setFeedback("현재는 게스트 신청 기간이 아닙니다."); return; }
-    const member = eligibleGuestMembers.find((item) => String(item.id) === String(selectedMemberId));
+    const applicationMemberId = adminMode ? selectedMemberId : eligibleViewer?.id;
+    const member = eligibleGuestMembers.find((item) => String(item.id) === String(applicationMemberId));
     if (!member) { setFeedback("승인된 실명 게스트 회원을 선택해주세요."); return; }
     const id = String(member.id);
     if (votes[event.id]?.[id]) { setFeedback("이미 이 정모에 신청했어요."); return; }
@@ -85,7 +97,7 @@ export function GuestRecruitment({ events, eventId, votes, setVotes, payments, s
             <div className="flex items-start justify-between gap-4"><div><span className="rounded-full bg-baeruri-pink-soft px-3 py-1.5 text-xs font-semibold text-baeruri-pink">{phase.label}</span><h2 id="guest-status-title" className="font-baeruri-display mt-4 text-[23px]">잔여 {summary.remaining}자리</h2></div><Icon name="users" className="text-baeruri-pink" /></div>
             <dl className="mt-5 grid grid-cols-3 divide-x divide-baeruri-border text-center"><GuestMetric label="회원" value={summary.members} /><GuestMetric label="게스트" value={summary.guests} /><GuestMetric label="대기" value={summary.waiting} /></dl>
             <p className="mt-5 rounded-2xl bg-baeruri-background p-4 text-sm leading-6 text-baeruri-secondary"><span className="block break-keep">회원 신청 · 목요일 13:00 마감</span><span className="block break-keep">잔여석 확인 후 게스트 모집 시작</span><span className="block break-keep">게스트 신청 · 금요일 18:00 마감</span></p>
-            {phase.canApply ? <div className="mt-4 space-y-2"><select value={selectedMemberId} onChange={(event) => setSelectedMemberId(event.target.value)} aria-label="게스트 신청 회원" className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm outline-none focus:border-baeruri-pink"><option value="">승인된 실명 게스트 회원 선택</option>{eligibleGuestMembers.map((member) => <option key={member.id} value={member.id}>{getMemberDisplayName(member)} · {member.level || "급수 미입력"}</option>)}</select><button type="button" onClick={submitApplication} className="min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">이 정모에 게스트 신청</button><button type="button" onClick={() => window.location.assign("/invite/fc2026")} className="min-h-12 w-full text-sm font-semibold text-baeruri-secondary">가입 또는 게스트 회원 승인 신청</button></div> : <button type="button" disabled className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-border px-4 text-sm font-semibold text-baeruri-muted">{phase.actionLabel}</button>}
+            {phase.canApply ? <GuestApplicationActions adminMode={adminMode} eligibleGuestMembers={eligibleGuestMembers} selectedMemberId={selectedMemberId} setSelectedMemberId={setSelectedMemberId} eligibleViewer={eligibleViewer} viewerMember={viewerMember} sessionMemberId={sessionMemberId} onSelectSessionMember={selectSessionMember} onSubmit={submitApplication} /> : <button type="button" disabled className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-border px-4 text-sm font-semibold text-baeruri-muted">{phase.actionLabel}</button>}
             {feedback ? <p className="mt-3 break-keep text-center text-xs leading-5 text-baeruri-secondary" role="status">{feedback}</p> : null}
           </div>
 
@@ -111,6 +123,21 @@ export function GuestRecruitment({ events, eventId, votes, setVotes, payments, s
       </div>
     </div>
   );
+}
+
+function GuestApplicationActions({ adminMode, eligibleGuestMembers, selectedMemberId, setSelectedMemberId, eligibleViewer, viewerMember, sessionMemberId, onSelectSessionMember, onSubmit }) {
+  if (adminMode) {
+    return <div className="mt-4 space-y-2"><select value={selectedMemberId} onChange={(event) => setSelectedMemberId(event.target.value)} aria-label="게스트 신청 회원" className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm outline-none focus:border-baeruri-pink"><option value="">승인된 실명 게스트 회원 선택</option>{eligibleGuestMembers.map((member) => <option key={member.id} value={member.id}>{getMemberDisplayName(member)} · {member.level || "급수 미입력"}</option>)}</select><button type="button" onClick={onSubmit} className="min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">이 정모에 게스트 신청</button></div>;
+  }
+  if (eligibleViewer) return <button type="button" onClick={onSubmit} className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">이 정모에 게스트 신청</button>;
+  if (viewerMember) return <p className="mt-4 rounded-2xl bg-baeruri-background px-4 py-3 text-sm leading-6 text-baeruri-secondary">게스트 회원으로 승인된 사용자만 게스트 모집에 신청할 수 있어요.</p>;
+  return <div className="mt-4 rounded-2xl bg-baeruri-background p-4"><p className="break-keep text-sm font-semibold leading-6 text-baeruri-text">이미 승인된 게스트 회원인가요?</p><select aria-label="내 회원 정보" value={sessionMemberId} onChange={(event) => onSelectSessionMember(event.target.value)} className="mt-3 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm outline-none focus:border-baeruri-pink"><option value="">내 이름 선택</option>{eligibleGuestMembers.map((member) => <option key={member.id} value={member.id}>{getMemberDisplayName(member)} · {member.level || "급수 미입력"}</option>)}</select><p className="mt-4 break-keep text-sm leading-6 text-baeruri-secondary">게스트 신청을 하려면 먼저 <span className="whitespace-nowrap">TEAM BAERURI 앱 가입</span>과 운영진 승인이 필요해요.</p><a href="/join" className="mt-3 inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">가입하기</a></div>;
+}
+
+function getSessionViewerMemberId(viewerMemberId) {
+  if (viewerMemberId != null) return viewerMemberId;
+  try { return sessionStorage.getItem("baeruri-current-member-id") || null; }
+  catch { return null; }
 }
 
 function GuestRow({ row, onStatus, canApprove }) {
