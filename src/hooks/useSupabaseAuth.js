@@ -97,7 +97,10 @@ export function useSupabaseAuth() {
     }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "kakao",
-      options: { redirectTo: `${window.location.origin}/` },
+      options: {
+        redirectTo: `${window.location.origin}/`,
+        scopes: "profile_nickname profile_image",
+      },
     });
     if (error) setErrorMessage("카카오 로그인을 시작하지 못했어요. 잠시 후 다시 시도해주세요.");
   };
