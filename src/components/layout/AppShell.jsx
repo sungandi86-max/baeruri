@@ -144,7 +144,7 @@ export function AppShell() {
       </aside>
 
       <header className="z-30 shrink-0 border-b border-baeruri-border bg-white/95 min-[1200px]:hidden">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-4 sm:px-6">
           <button type="button" onClick={() => navigateTo("홈")} className="flex min-h-12 items-center rounded-2xl pr-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
             <BrandLogo />
           </button>

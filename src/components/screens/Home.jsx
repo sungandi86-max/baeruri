@@ -97,6 +97,7 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
   const homeEvents = getHomeEvents(events);
   const { weeklyEvent, nextEvent } = getMobileSchedule(events);
   const weeklySummary = weeklyEvent ? getEventSummary(weeklyEvent, votes, guestDetails) : null;
+  const nextSummary = nextEvent ? getEventSummary(nextEvent, votes, guestDetails) : null;
   const featuredSummary = homeEvents[0] ? getEventSummary(homeEvents[0], votes, guestDetails) : { joinedIds: [], waiting: 0, guests: 0 };
   const unpaid = payments.filter((payment) => !payment.paid);
   const activeMembers = members.filter((m) => m.status !== "탈퇴");
@@ -145,7 +146,7 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
           ) : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} />}
         </section>
 
-        <NextMeeting event={nextEvent} onOpenEvent={onOpenEvent} />
+        {nextEvent ? <NextMeeting event={nextEvent} summary={nextSummary} onOpenEvent={onOpenEvent} /> : null}
         {viewerMember ? (
           <MyStatus
             event={viewerStatusEvent}
@@ -247,16 +248,18 @@ function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOn
   );
 }
 
-function NextMeeting({ event, onOpenEvent }) {
+function NextMeeting({ event, summary, onOpenEvent }) {
   return (
     <section className="mt-7 border-t border-baeruri-border pt-5" aria-labelledby="next-meeting-title">
       <h2 id="next-meeting-title" className="font-baeruri-display px-1 text-[19px]">다음 일정</h2>
-      {event ? (
-        <button type="button" onClick={() => onOpenEvent(event.id, "참가자")} className="mt-3 flex min-h-16 w-full items-center justify-between gap-4 border-b border-baeruri-border px-1 pb-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
-          <span className="min-w-0"><strong className="block truncate text-sm">{formatMeetingDateLong(event)} · {event.start || "시간 확인 중"}</strong><span className="mt-1 block truncate text-xs text-baeruri-secondary">{event.place || "장소 확인 중"}</span></span>
-          <Icon name="chevronRight" size={18} className="shrink-0 text-baeruri-muted" />
-        </button>
-      ) : <p className="px-1 py-4 text-sm text-baeruri-secondary">다음 일정을 준비하고 있어요.</p>}
+      <button type="button" onClick={() => onOpenEvent(event.id, "참가자")} className="mt-3 flex min-h-16 w-full items-center justify-between gap-4 border-b border-baeruri-border px-1 pb-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
+        <span className="min-w-0">
+          <strong className="block truncate text-sm">{formatMeetingDateLong(event)} · {event.start || "시간 확인 중"}</strong>
+          <span className="mt-1 block truncate text-xs text-baeruri-secondary">{event.place || "장소 확인 중"}</span>
+          <span className="mt-1 block text-xs font-semibold tabular-nums text-baeruri-text">{summary.joinedIds.length}명 참석중{event.capacity ? ` / ${event.capacity}명` : ""}</span>
+        </span>
+        <Icon name="chevronRight" size={18} className="shrink-0 text-baeruri-muted" />
+      </button>
     </section>
   );
 }
