@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createMemberAvatarUrl } from "../lib/memberAvatars";
-import { adaptSupabaseMember } from "../lib/memberAdapter";
-import { fetchApprovedMembers } from "../services/members";
+import { adaptSupabaseMember, getDatabaseMemberType } from "../lib/memberAdapter";
+import { fetchApprovedMembers, updateApprovedMemberType } from "../services/members";
 
 export function useSupabaseMembers({ enabled, currentAuthUserId }) {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(Boolean(enabled));
   const [errorMessage, setErrorMessage] = useState("");
+  const [mutationErrorMessage, setMutationErrorMessage] = useState("");
+  const [savingMemberIds, setSavingMemberIds] = useState([]);
   const requestId = useRef(0);
 
   const refresh = useCallback(async () => {
@@ -15,6 +17,7 @@ export function useSupabaseMembers({ enabled, currentAuthUserId }) {
       setMembers([]);
       setLoading(false);
       setErrorMessage("");
+      setMutationErrorMessage("");
       return;
     }
     setLoading(true);
@@ -40,10 +43,24 @@ export function useSupabaseMembers({ enabled, currentAuthUserId }) {
     }
   }, [currentAuthUserId, enabled]);
 
+  const updateMemberType = useCallback(async (memberId, memberType) => {
+    const memberKey = String(memberId);
+    setSavingMemberIds((current) => current.includes(memberKey) ? current : [...current, memberKey]);
+    setMutationErrorMessage("");
+    try {
+      await updateApprovedMemberType(memberId, getDatabaseMemberType(memberType));
+      await refresh();
+    } catch {
+      setMutationErrorMessage("회원 유형을 변경하지 못했어요. 권한과 연결 상태를 확인해주세요.");
+    } finally {
+      setSavingMemberIds((current) => current.filter((id) => id !== memberKey));
+    }
+  }, [refresh]);
+
   useEffect(() => {
     void refresh();
     return () => { requestId.current += 1; };
   }, [refresh]);
 
-  return { members, loading, errorMessage, refresh };
+  return { members, loading, errorMessage, mutationErrorMessage, savingMemberIds, refresh, updateMemberType };
 }

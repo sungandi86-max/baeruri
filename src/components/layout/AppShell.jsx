@@ -64,7 +64,7 @@ export function AppShell({ authMember = null, onSignOut = null }) {
   const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember && isOperator), currentAuthUserId: authMember?.authUserId });
   const memberSource = authMember && isOperator && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
   const membersViewSource = authMember && isOperator ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
-  const members = mergeAuthenticatedMember(memberSource, authMember);
+  const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
   const meetingDirectory = useSaturdayMeetings({ enabled: Boolean(authMember) });
   const meetingSource = authMember ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const events = meetingSource === "supabase" ? meetingDirectory.events : storedEvents;
@@ -140,7 +140,7 @@ export function AppShell({ authMember = null, onSignOut = null }) {
     if (activeTab === "회비관리") return <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} />;
     if (activeTab === "정산관리") return authMember ? <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} /> : <Settlement payments={payments} setPayments={setPayments} />;
     if (activeTab === "카톡공유") return <KakaoShare events={visibleEvents} payments={payments} />;
-    if (activeTab === "회원") return <Members members={members} setMembers={setMembers} canCopyInviteLink={visibleTabs.some((tab) => tab.name === "가입링크")} onAddMember={() => setActiveTab("가입신청")} source={membersViewSource} loading={memberDirectory.loading} errorMessage={memberDirectory.errorMessage} onRefresh={authMember && isOperator ? memberDirectory.refresh : null} />;
+    if (activeTab === "회원") return <Members members={members} setMembers={setMembers} canCopyInviteLink={visibleTabs.some((tab) => tab.name === "가입링크")} onAddMember={() => setActiveTab("가입신청")} source={membersViewSource} loading={memberDirectory.loading} errorMessage={memberDirectory.errorMessage} mutationErrorMessage={memberDirectory.mutationErrorMessage} savingMemberIds={memberDirectory.savingMemberIds} onRefresh={authMember && isOperator ? memberDirectory.refresh : null} onUpdateMemberType={authMember && isOperator ? memberDirectory.updateMemberType : null} />;
     if (activeTab === "가입신청") return <JoinRequests members={members} setMembers={setMembers} supabaseRequests={authMember ? pendingMembers.requests : null} supabaseLoading={pendingMembers.loading} supabaseError={pendingMembers.errorMessage} onSupabaseRefresh={refreshMembershipData} />;
     if (activeTab === "탈퇴관리") return <LeaveManage members={members} setMembers={setMembers} />;
     if (activeTab === "통계") return <StatsView members={members} events={events} payments={payments} votes={votes} />;
@@ -252,9 +252,9 @@ function getPrimaryEvent(events) {
   return sorted.find((event) => event.date >= today) || sorted.at(-1);
 }
 
-function mergeAuthenticatedMember(members, authMember) {
+function mergeAuthenticatedMember(members, authMember, preferExisting = false) {
   if (!authMember) return members;
   const existingIndex = members.findIndex((member) => String(member.id) === String(authMember.id) || (member.authUserId && member.authUserId === authMember.authUserId));
   if (existingIndex < 0) return [authMember, ...members];
-  return members.map((member, index) => index === existingIndex ? { ...member, ...authMember } : member);
+  return members.map((member, index) => index === existingIndex ? (preferExisting ? { ...authMember, ...member } : { ...member, ...authMember }) : member);
 }

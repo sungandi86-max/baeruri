@@ -12,3 +12,13 @@ export async function fetchApprovedMembers() {
   if (error) throw error;
   return data || [];
 }
+
+export async function updateApprovedMemberType(memberId, memberType) {
+  if (!supabase) throw new Error("SUPABASE_NOT_CONFIGURED");
+  const { data, error } = await supabase.rpc("update_member_type", {
+    target_member_id: memberId,
+    target_member_type: memberType,
+  });
+  if (error) throw error;
+  return data;
+}
