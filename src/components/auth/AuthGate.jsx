@@ -7,7 +7,7 @@ import { AppShell } from "../layout/AppShell";
 export function AuthGate() {
   const auth = useSupabaseAuth();
 
-  if (auth.loading) return <AuthStatusScreen mode="loading" />;
+  if (auth.initialLoading) return <AuthStatusScreen mode="loading" />;
 
   if (!auth.session) {
     return (

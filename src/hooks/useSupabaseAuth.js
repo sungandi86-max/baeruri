@@ -7,9 +7,11 @@ export function useSupabaseAuth() {
   const [session, setSession] = useState(undefined);
   const [memberRow, setMemberRow] = useState(null);
   const [currentMember, setCurrentMember] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [refreshingMember, setRefreshingMember] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const memberLoadId = useRef(0);
+  const loadedAuthUserId = useRef(null);
 
   const loadMember = useCallback(async (authUser) => {
     const loadId = ++memberLoadId.current;
@@ -42,14 +44,16 @@ export function useSupabaseAuth() {
   const refreshMember = useCallback(async () => {
     if (!session?.user) return;
     setErrorMessage("");
+    setRefreshingMember(true);
     try { await loadMember(session.user); }
     catch { setErrorMessage("회원 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요."); }
+    finally { setRefreshingMember(false); }
   }, [loadMember, session]);
 
   useEffect(() => {
     if (!supabase) {
       setSession(null);
-      setLoading(false);
+      setInitialLoading(false);
       return undefined;
     }
     let active = true;
@@ -57,13 +61,21 @@ export function useSupabaseAuth() {
       if (!active) return;
       if (error) {
         setErrorMessage("로그인 상태를 확인하지 못했어요. 잠시 후 다시 시도해주세요.");
-        setLoading(false);
+        setInitialLoading(false);
         return;
       }
       setSession(data.session || null);
     });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (active) setSession(nextSession || null);
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (!active) return;
+      const nextAuthUserId = nextSession?.user?.id || null;
+      const isNewUser = Boolean(nextAuthUserId && loadedAuthUserId.current !== nextAuthUserId);
+      if (event === "SIGNED_OUT" || !nextAuthUserId) {
+        loadedAuthUserId.current = null;
+      } else if (isNewUser) {
+        setInitialLoading(true);
+      }
+      setSession(nextSession || null);
     });
     return () => {
       active = false;
@@ -77,15 +89,29 @@ export function useSupabaseAuth() {
     if (session === undefined) return () => { active = false; };
     if (!session?.user) {
       memberLoadId.current += 1;
+      loadedAuthUserId.current = null;
       setMemberRow(null);
       setCurrentMember(null);
-      setLoading(false);
+      setRefreshingMember(false);
+      setInitialLoading(false);
       return () => { active = false; };
     }
-    setLoading(true);
+    const isInitialUserLoad = loadedAuthUserId.current !== session.user.id;
+    if (isInitialUserLoad) {
+      setMemberRow(null);
+      setCurrentMember(null);
+      setInitialLoading(true);
+    } else {
+      setRefreshingMember(true);
+    }
     loadMember(session.user)
       .catch(() => { if (active) setErrorMessage("회원 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요."); })
-      .finally(() => { if (active) setLoading(false); });
+      .finally(() => {
+        if (!active) return;
+        loadedAuthUserId.current = session.user.id;
+        setInitialLoading(false);
+        setRefreshingMember(false);
+      });
     return () => { active = false; };
   }, [loadMember, session]);
 
@@ -114,9 +140,12 @@ export function useSupabaseAuth() {
       return;
     }
     memberLoadId.current += 1;
+    loadedAuthUserId.current = null;
     setSession(null);
     setMemberRow(null);
     setCurrentMember(null);
+    setRefreshingMember(false);
+    setInitialLoading(false);
   };
 
   return {
@@ -125,7 +154,8 @@ export function useSupabaseAuth() {
     authUser: session?.user || null,
     memberRow,
     currentMember,
-    loading,
+    initialLoading,
+    refreshingMember,
     errorMessage,
     setErrorMessage,
     signInWithKakao,
