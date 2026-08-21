@@ -7,8 +7,8 @@ import { GameHistory } from "./GameHistory";
 import { MemberGameStatus } from "./MemberGameStatus";
 import { OperatingSettings, PartnerRequestDetails, QueueDetails } from "./OperatorTools";
 
-export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, viewerMemberId = null }) {
-  const court = useCourt({ members, events, votes, attendance });
+export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, viewerMemberId = null, currentMember = null }) {
+  const court = useCourt({ members, events, votes, attendance, currentMember, canManage });
   const {
     selectedEventId, setSelectedEventId,
     matchType, setMatchType,
@@ -42,6 +42,12 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     deleteGameResult,
     addPartnerRequest,
     removePartnerRequest,
+    supabaseMode,
+    courtLoading,
+    courtSaving,
+    courtErrorMessage,
+    realtimeStatus,
+    hasCourtMatches,
   } = court;
   const drawRecommendProps = {
     next, activeQueue, currentCourtPlayers, partnerRequests,
@@ -68,6 +74,11 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         displayName={displayName}
         displayTeam={displayTeam}
         formatElapsed={formatElapsed}
+        loading={courtLoading}
+        errorMessage={courtErrorMessage}
+        realtimeStatus={realtimeStatus}
+        hasMatches={hasCourtMatches}
+        supabaseMode={supabaseMode}
       />
     );
   }
@@ -76,6 +87,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     return (
       <div className="grid min-w-0 gap-6 min-[1000px]:grid-cols-[minmax(0,1fr)_360px] min-[1000px]:items-start">
         <div className="min-w-0 space-y-6">
+          <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
           <section aria-labelledby="current-courts-title">
             <div className="mb-4 flex items-end justify-between gap-3">
               <div><p className="text-xs font-semibold text-baeruri-pink">경기 운영</p><h2 id="current-courts-title" className="font-baeruri-display mt-1 text-[24px]">현재 경기</h2></div>
@@ -88,7 +100,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         </div>
 
         {canManage ? <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
-          <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} />
+          <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
 
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
@@ -116,10 +128,11 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <div className="min-w-0 space-y-6">
+          <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
           <CourtBoard activeCourts={activeCourts} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} />
-          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} />
+          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
           <div className="space-y-3 xl:hidden">
-            <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} />
+            <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
             <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
             <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
             <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} />
@@ -129,7 +142,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
           </div>
         </div>
         <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
-          <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} />
+          <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} />
         </aside>
@@ -144,16 +157,25 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   );
 }
 
-function QuickMatchActions({ activeQueue, paused, next, startGame, partnerRequests }) {
+function QuickMatchActions({ activeQueue, paused, next, startGame, partnerRequests, saving = false }) {
   return (
     <section className="rounded-[20px] border border-baeruri-border bg-white p-4" aria-labelledby="quick-match-title">
       <div className="flex items-center justify-between gap-3"><h3 id="quick-match-title" className="font-baeruri-display text-[20px]">빠른 자동대진</h3><span className="text-xs text-baeruri-muted">요청 {partnerRequests.length}건 반영</span></div>
       <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">경기 중·휴식·제외 인원을 빼고 대기 {activeQueue.length}명으로 다음 경기를 추천합니다.</p>
       <p className="mt-2 break-keep rounded-xl bg-baeruri-background px-3 py-2 text-xs leading-5 text-baeruri-secondary xl:hidden">자동 조건 · 급수·게임 수·휴식 균형 · 연속 경기·파트너·상대 반복 최소화</p>
-      <button type="button" onClick={startGame} disabled={!next} className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-baeruri-border disabled:text-baeruri-muted">{next ? "자동 추천 경기 시작" : "대기 인원 4명 필요"}</button>
+      <button type="button" onClick={startGame} disabled={!next || saving} className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-baeruri-border disabled:text-baeruri-muted">{saving ? "경기 저장 중" : next ? "자동 추천 경기 시작" : "대기 인원 4명 필요"}</button>
       <p className="mt-2 text-center text-xs text-baeruri-muted">현재 휴식 {paused.length}명은 추천에서 제외됩니다.</p>
     </section>
   );
+}
+
+function CourtConnectionStatus({ supabaseMode, loading, errorMessage, realtimeStatus }) {
+  if (!supabaseMode) return null;
+  if (loading) return <p className="rounded-2xl bg-baeruri-background px-4 py-3 text-sm text-baeruri-secondary" role="status">코트 현황을 불러오고 있어요.</p>;
+  if (errorMessage) return <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{errorMessage}</p>;
+  if (realtimeStatus === "error") return <p className="rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm text-amber-800" role="status">실시간 연결이 잠시 끊겼어요. 화면을 새로고침하면 최신 상태를 확인할 수 있어요.</p>;
+  if (realtimeStatus === "unavailable") return <p className="rounded-2xl bg-baeruri-background px-4 py-3 text-sm text-baeruri-secondary" role="status">이 정모의 Supabase 연결을 준비하고 있어요.</p>;
+  return <p className="text-right text-xs text-baeruri-muted" role="status">실시간 업데이트 중</p>;
 }
 
 function NextMatchQueue({ next, displayTeam, startGame, canManage }) {

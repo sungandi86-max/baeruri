@@ -36,14 +36,13 @@ export async function fetchGuestApplications(meetingId) {
   return data || [];
 }
 
-export async function createGuestApplication({ meetingId, memberId, note = "" }) {
-  const { data, error } = await supabase
-    .from("guest_applications")
-    .insert({ meeting_id: meetingId, member_id: memberId, status: "pending", note: note.trim() || null })
-    .select(APPLICATION_SELECT)
-    .single();
+export async function submitGuestApplication({ meetingId, note = "" }) {
+  const { data, error } = await supabase.rpc("submit_guest_application", {
+    target_meeting_id: meetingId,
+    application_note: note.trim() || null,
+  });
   if (error) throw error;
-  return data;
+  return Array.isArray(data) ? data[0] : data;
 }
 
 export async function cancelGuestApplication({ applicationId, memberId }) {
@@ -70,7 +69,7 @@ export async function setGuestApplicationStatus(applicationId, status) {
 }
 
 export function isDuplicateApplicationError(error) {
-  return error?.code === "23505";
+  return error?.code === "23505" || String(error?.message || "").includes("application already exists");
 }
 
 function isUuid(value) {

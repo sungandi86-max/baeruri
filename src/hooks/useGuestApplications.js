@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createMemberAvatarUrl } from "../lib/memberAvatars";
 import {
   cancelGuestApplication,
-  createGuestApplication,
+  submitGuestApplication,
   fetchGuestApplications,
   GUEST_APPLICATION_LABELS,
   isDuplicateApplicationError,
@@ -66,11 +66,11 @@ export function useGuestApplications({ event, currentMember }) {
 
   const apply = async (note = "") => {
     if (!meeting || !currentMember?.id) return { ok: false, message: "신청할 정모 연결을 확인해주세요." };
-    if (ownApplication) return { ok: false, message: GUEST_APPLICATION_LABELS[ownApplication.status] || "이미 신청한 정모예요." };
+    if (ownApplication && ownApplication.status !== "cancelled") return { ok: false, message: GUEST_APPLICATION_LABELS[ownApplication.status] || "이미 신청한 정모예요." };
     setSaving(true);
     setErrorMessage("");
     try {
-      await createGuestApplication({ meetingId: meeting.id, memberId: currentMember.id, note });
+      await submitGuestApplication({ meetingId: meeting.id, note });
       await refresh();
       return { ok: true, message: "게스트 신청이 접수됐어요. 운영진 승인 후 참가가 확정됩니다." };
     } catch (error) {
