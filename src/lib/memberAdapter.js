@@ -1,7 +1,12 @@
 const ROLE_MAP = {
   member: ["회원"],
   operator: ["운영진"],
-  representative_operator: ["운영진"],
+  representative_operator: ["모임장"],
+};
+
+const ROLE_DB_MAP = {
+  회원: "member",
+  운영진: "operator",
 };
 
 const MEMBER_TYPE_MAP = {
@@ -18,6 +23,12 @@ const MEMBER_TYPE_DB_MAP = {
 
 export function getLegacyRoles(role) {
   return ROLE_MAP[role] || ROLE_MAP.member;
+}
+
+export function getDatabaseRole(role) {
+  const databaseRole = ROLE_DB_MAP[role];
+  if (!databaseRole) throw new Error("INVALID_MEMBER_ROLE");
+  return databaseRole;
 }
 
 export function getLegacyMemberType(memberType) {

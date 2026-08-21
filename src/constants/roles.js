@@ -1,9 +1,11 @@
 export const MEMBER_ROLE = "회원";
 export const OPERATOR_ROLE = "운영진";
-export const ALL_ROLES = [MEMBER_ROLE, OPERATOR_ROLE];
-export const STAFF_ROLES = [OPERATOR_ROLE];
+export const CLUB_LEADER_ROLE = "모임장";
+export const ALL_ROLES = [MEMBER_ROLE, OPERATOR_ROLE, CLUB_LEADER_ROLE];
+export const STAFF_ROLES = [OPERATOR_ROLE, CLUB_LEADER_ROLE];
 
-const LEGACY_OPERATOR_ROLES = new Set([OPERATOR_ROLE, "대표운영진", "일정담당", "회비담당", "operator", "representative_operator"]);
+const CLUB_LEADER_ROLES = new Set([CLUB_LEADER_ROLE, "대표운영진", "representative_operator"]);
+const LEGACY_OPERATOR_ROLES = new Set([OPERATOR_ROLE, "일정담당", "회비담당", "operator"]);
 
 export const allTabs = [
   { name: "홈", roles: ALL_ROLES },
@@ -31,18 +33,29 @@ export const allTabs = [
 
 export function normalizeUserRoles(userRoles) {
   const roles = Array.isArray(userRoles) ? userRoles : [userRoles];
+  if (roles.some((role) => CLUB_LEADER_ROLES.has(role))) return [CLUB_LEADER_ROLE];
   return roles.some((role) => LEGACY_OPERATOR_ROLES.has(role)) ? [OPERATOR_ROLE] : [MEMBER_ROLE];
+}
+
+export function isStaffRole(userRoles) {
+  return normalizeUserRoles(userRoles).some((role) => STAFF_ROLES.includes(role));
+}
+
+export function isClubLeaderRole(userRoles) {
+  return normalizeUserRoles(userRoles).includes(CLUB_LEADER_ROLE);
 }
 
 export function hasRoleAccess(tabRoles, userRoles) {
   const normalizedUserRoles = normalizeUserRoles(userRoles);
   return tabRoles.some((role) => {
     const normalizedRole = normalizeRequiredRole(role);
+    if (normalizedRole === OPERATOR_ROLE && normalizedUserRoles.includes(CLUB_LEADER_ROLE)) return true;
     return normalizedRole !== null && normalizedUserRoles.includes(normalizedRole);
   });
 }
 
 function normalizeRequiredRole(role) {
+  if (CLUB_LEADER_ROLES.has(role)) return CLUB_LEADER_ROLE;
   if (LEGACY_OPERATOR_ROLES.has(role)) return OPERATOR_ROLE;
   if (role === MEMBER_ROLE || role === "member") return MEMBER_ROLE;
   return null;

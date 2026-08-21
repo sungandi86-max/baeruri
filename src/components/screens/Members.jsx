@@ -5,17 +5,36 @@ import { EmptyState } from "../ui/EmptyState";
 import { Icon } from "../ui/Icon";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
 import { getMemberDisplayName } from "../../utils/identity";
-import { normalizeUserRoles } from "../../constants/roles";
+import { CLUB_LEADER_ROLE, MEMBER_ROLE, OPERATOR_ROLE, normalizeUserRoles } from "../../constants/roles";
 
 const LEVELS = ["전체", "S", "A", "B", "C", "D", "E"];
 const MEMBER_TYPES = ["전체", "스폰", "미스폰", "게스트"];
 
-export function Members({ members, setMembers, canCopyInviteLink = false, onAddMember, source = "legacy", loading = false, errorMessage = "", mutationErrorMessage = "", savingMemberIds = [], onRefresh = null, onUpdateMemberType = null }) {
+export function Members({
+  members,
+  setMembers,
+  canCopyInviteLink = false,
+  onAddMember,
+  source = "legacy",
+  loading = false,
+  errorMessage = "",
+  mutationErrorMessage = "",
+  savingMemberIds = [],
+  savingRoleMemberIds = [],
+  transferringLeaderMemberIds = [],
+  onRefresh = null,
+  onUpdateMemberType = null,
+  canManageRoles = false,
+  onUpdateMemberRole = null,
+  onTransferClubLeader = null,
+}) {
   const [keyword, setKeyword] = useState("");
   const [levelFilter, setLevelFilter] = useState("전체");
   const [memberTypeFilter, setMemberTypeFilter] = useState("전체");
   const [linkCopyStatus, setLinkCopyStatus] = useState("idle");
-  const savingMemberIdSet = new Set(savingMemberIds);
+  const savingMemberIdSet = new Set(savingMemberIds.map(String));
+  const savingRoleMemberIdSet = new Set(savingRoleMemberIds.map(String));
+  const transferringLeaderMemberIdSet = new Set(transferringLeaderMemberIds.map(String));
   const activeMembers = members.filter((member) => member.status !== "탈퇴");
   const sponsorCount = activeMembers.filter((member) => getBaeruriMemberType(member) === "스폰").length;
   const nonSponsorCount = activeMembers.filter((member) => getBaeruriMemberType(member) === "미스폰").length;
@@ -28,6 +47,16 @@ export function Members({ members, setMembers, canCopyInviteLink = false, onAddM
       return;
     }
     setMembers((previous) => previous.map((member) => String(member.id) === String(memberId) ? { ...member, memberType: type, feeType: type } : member));
+  };
+  const updateMemberRole = async (memberId, role) => {
+    if (!canManageRoles || !onUpdateMemberRole) return;
+    await onUpdateMemberRole(memberId, role);
+  };
+  const transferClubLeader = async (member) => {
+    if (!canManageRoles || !onTransferClubLeader) return;
+    const confirmed = window.confirm(`${getMemberDisplayName(member)}님에게 모임장 권한을 위임할까요? 현재 모임장은 운영진으로 변경됩니다.`);
+    if (!confirmed) return;
+    await onTransferClubLeader(member.id);
   };
   const copyInviteLink = async () => {
     const inviteUrl = `${window.location.origin}/join`;
@@ -70,7 +99,7 @@ export function Members({ members, setMembers, canCopyInviteLink = false, onAddM
       {loading ? <p className="mt-4 rounded-2xl bg-baeruri-background px-4 py-3 text-sm text-baeruri-secondary" role="status">승인 회원 목록을 불러오고 있어요.</p> : null}
       {errorMessage ? <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm text-amber-800 sm:flex-row sm:items-center sm:justify-between" role="alert"><span>{errorMessage}</span>{onRefresh ? <button type="button" onClick={onRefresh} className="min-h-12 rounded-2xl border border-amber-200 bg-white px-4 font-semibold">다시 불러오기</button> : null}</div> : null}
       {mutationErrorMessage ? <p className="mt-4 break-keep rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{mutationErrorMessage}</p> : null}
-      {source === "supabase" && !errorMessage ? <p className="mt-4 break-keep text-xs leading-5 text-baeruri-muted">Supabase 승인 회원 기준이며 회원 유형 변경은 즉시 저장됩니다.</p> : null}
+      {source === "supabase" && !errorMessage ? <p className="mt-4 break-keep text-xs leading-5 text-baeruri-muted">Supabase 승인 회원 기준이며 회원 유형 변경은 즉시 저장됩니다.{canManageRoles ? " 앱 권한 변경과 모임장 위임은 모임장에게만 표시됩니다." : " 앱 권한은 모임장만 변경할 수 있습니다."}</p> : null}
     </section>
     <section className="baeruri-panel overflow-hidden">
       <div className="border-b border-baeruri-border p-4 sm:p-5">
@@ -80,14 +109,34 @@ export function Members({ members, setMembers, canCopyInviteLink = false, onAddM
           <select aria-label="회원 유형 필터" value={memberTypeFilter} onChange={(event) => setMemberTypeFilter(event.target.value)} className="baeruri-input w-full bg-white">{MEMBER_TYPES.map((type) => <option key={type}>{type === "전체" ? "전체 유형" : type}</option>)}</select>
         </div><p className="mt-3 text-xs text-baeruri-secondary">검색 결과 {filtered.length}명</p>
       </div>
-      {members.length === 0 ? <div className="p-4 sm:p-6"><EmptyState title="아직 등록된 회원이 없어요" desc="회원 정보를 추가하면 회비와 정모 현황을 함께 관리할 수 있어요." /></div> : filtered.length === 0 ? <div className="p-4 sm:p-6"><EmptyState title="조건에 맞는 회원이 없어요" desc="검색어나 필터를 바꿔보세요." /></div> : <><div className="divide-y divide-baeruri-border min-[900px]:hidden">{filtered.map((member) => <MemberCard key={member.id} member={member} canEditMemberType={canEditMemberType} saving={savingMemberIdSet.has(String(member.id))} onTypeChange={(type) => { void updateMemberType(member.id, type); }} />)}</div><div className="hidden overflow-x-auto min-[900px]:block"><table className="min-w-full text-sm"><thead className="bg-baeruri-background text-left text-xs font-semibold text-baeruri-secondary"><tr><th className="px-5 py-3">실명</th><th className="px-5 py-3">급수</th><th className="px-5 py-3">회원 유형</th><th className="px-5 py-3">권한</th><th className="px-5 py-3">상태</th></tr></thead><tbody className="divide-y divide-baeruri-border">{filtered.map((member) => <MemberRow key={member.id} member={member} canEditMemberType={canEditMemberType} saving={savingMemberIdSet.has(String(member.id))} onTypeChange={(type) => { void updateMemberType(member.id, type); }} />)}</tbody></table></div></>}
+      {members.length === 0 ? <div className="p-4 sm:p-6"><EmptyState title="아직 등록된 회원이 없어요" desc="회원 정보를 추가하면 회비와 정모 현황을 함께 관리할 수 있어요." /></div> : filtered.length === 0 ? <div className="p-4 sm:p-6"><EmptyState title="조건에 맞는 회원이 없어요" desc="검색어나 필터를 바꿔보세요." /></div> : <><div className="divide-y divide-baeruri-border min-[900px]:hidden">{filtered.map((member) => <MemberCard key={member.id} member={member} canEditMemberType={canEditMemberType} canManageRoles={canManageRoles} savingType={savingMemberIdSet.has(String(member.id))} savingRole={savingRoleMemberIdSet.has(String(member.id))} transferringLeader={transferringLeaderMemberIdSet.has(String(member.id))} onTypeChange={(type) => { void updateMemberType(member.id, type); }} onRoleChange={(role) => { void updateMemberRole(member.id, role); }} onTransferLeader={() => { void transferClubLeader(member); }} />)}</div><div className="hidden overflow-x-auto min-[900px]:block"><table className="min-w-full text-sm"><thead className="bg-baeruri-background text-left text-xs font-semibold text-baeruri-secondary"><tr><th className="px-5 py-3">실명</th><th className="px-5 py-3">급수</th><th className="px-5 py-3">회원 유형</th><th className="px-5 py-3">권한</th><th className="px-5 py-3">상태</th></tr></thead><tbody className="divide-y divide-baeruri-border">{filtered.map((member) => <MemberRow key={member.id} member={member} canEditMemberType={canEditMemberType} canManageRoles={canManageRoles} savingType={savingMemberIdSet.has(String(member.id))} savingRole={savingRoleMemberIdSet.has(String(member.id))} transferringLeader={transferringLeaderMemberIdSet.has(String(member.id))} onTypeChange={(type) => { void updateMemberType(member.id, type); }} onRoleChange={(role) => { void updateMemberRole(member.id, role); }} onTransferLeader={() => { void transferClubLeader(member); }} />)}</tbody></table></div></>}
     </section>
   </div>;
 }
 
-function MemberCard({ member, canEditMemberType, saving, onTypeChange }) { const type = getBaeruriMemberType(member); return <article className="flex items-center gap-3 p-4"><Avatar member={member} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><strong className="truncate">{member.name || "실명 미입력"}</strong><MemberTypeBadge type={type} /></div><p className="mt-1 text-sm text-baeruri-secondary">{member.nick ? `${member.nick} · ` : ""}급수 {member.level || "미입력"}</p><p className="mt-1 text-xs text-baeruri-muted">{formatRoles(member.role)} · {member.status || "활동중"}</p>{canEditMemberType ? <MemberTypeSelect member={member} type={type} saving={saving} onTypeChange={onTypeChange} className="mt-3 w-full" /> : null}</div></article>; }
-function MemberRow({ member, canEditMemberType, saving, onTypeChange }) { const type = getBaeruriMemberType(member); return <tr><td className="px-5 py-4 font-semibold">{member.name || "실명 미입력"}</td><td className="px-5 py-4"><Badge tone="blue">{member.level || "—"}</Badge></td><td className="px-5 py-4">{canEditMemberType ? <MemberTypeSelect member={member} type={type} saving={saving} onTypeChange={onTypeChange} /> : <MemberTypeBadge type={type} />}</td><td className="px-5 py-4 text-baeruri-secondary">{formatRoles(member.role)}</td><td className="px-5 py-4"><Badge tone={member.status === "탈퇴" ? "red" : member.status === "휴회" ? "amber" : "green"}>{member.status || "활동중"}</Badge></td></tr>; }
-function MemberTypeSelect({ member, type, saving, onTypeChange, className = "" }) { return <div className={className}><select aria-label={`${getMemberDisplayName(member)} 회원 유형`} value={type} onChange={(event) => onTypeChange(event.target.value)} disabled={saving} className="min-h-12 w-full rounded-xl border border-baeruri-border bg-white px-3 disabled:cursor-wait disabled:bg-baeruri-background disabled:text-baeruri-muted"><option>스폰</option><option>미스폰</option><option>게스트</option></select>{saving ? <span className="mt-1 block text-xs text-baeruri-muted" role="status">변경 중</span> : null}</div>; }
+function MemberCard({ member, canEditMemberType, canManageRoles, savingType, savingRole, transferringLeader, onTypeChange, onRoleChange, onTransferLeader }) {
+  const type = getBaeruriMemberType(member);
+  const role = getMemberRole(member.role);
+  return <article className="flex items-start gap-3 p-4"><Avatar member={member} /><div className="min-w-0 flex-1"><div className="flex flex-wrap items-center gap-2"><strong className="truncate">{member.name || "실명 미입력"}</strong><MemberTypeBadge type={type} /></div><p className="mt-1 text-sm text-baeruri-secondary">{member.nick ? `${member.nick} · ` : ""}급수 {member.level || "미입력"}</p><p className="mt-1 text-xs text-baeruri-muted">{member.status || "활동중"}</p><div className="mt-3 grid gap-3 sm:grid-cols-2">{canEditMemberType ? <MemberTypeSelect member={member} type={type} saving={savingType} onTypeChange={onTypeChange} /> : null}<MemberRoleControl member={member} role={role} canManageRoles={canManageRoles} saving={savingRole} transferring={transferringLeader} onRoleChange={onRoleChange} onTransferLeader={onTransferLeader} /></div></div></article>;
+}
+
+function MemberRow({ member, canEditMemberType, canManageRoles, savingType, savingRole, transferringLeader, onTypeChange, onRoleChange, onTransferLeader }) {
+  const type = getBaeruriMemberType(member);
+  const role = getMemberRole(member.role);
+  return <tr><td className="px-5 py-4 font-semibold">{member.name || "실명 미입력"}</td><td className="px-5 py-4"><Badge tone="blue">{member.level || "—"}</Badge></td><td className="px-5 py-4">{canEditMemberType ? <MemberTypeSelect member={member} type={type} saving={savingType} onTypeChange={onTypeChange} /> : <MemberTypeBadge type={type} />}</td><td className="min-w-48 px-5 py-4"><MemberRoleControl member={member} role={role} canManageRoles={canManageRoles} saving={savingRole} transferring={transferringLeader} onRoleChange={onRoleChange} onTransferLeader={onTransferLeader} /></td><td className="px-5 py-4"><Badge tone={member.status === "탈퇴" ? "red" : member.status === "휴회" ? "amber" : "green"}>{member.status || "활동중"}</Badge></td></tr>;
+}
+
+function MemberTypeSelect({ member, type, saving, onTypeChange }) {
+  return <label className="block"><span className="mb-1 block text-xs font-semibold text-baeruri-secondary min-[900px]:sr-only">회원 유형</span><select aria-label={`${getMemberDisplayName(member)} 회원 유형`} value={type} onChange={(event) => onTypeChange(event.target.value)} disabled={saving} className="baeruri-input bg-white disabled:cursor-wait disabled:bg-baeruri-background disabled:text-baeruri-muted"><option>스폰</option><option>미스폰</option><option>게스트</option></select>{saving ? <span className="mt-1 block text-xs text-baeruri-muted" role="status">변경 중</span> : null}</label>;
+}
+
+function MemberRoleControl({ member, role, canManageRoles, saving, transferring, onRoleChange, onTransferLeader }) {
+  if (role === CLUB_LEADER_ROLE) return <div><span className="mb-1 block text-xs font-semibold text-baeruri-secondary min-[900px]:sr-only">앱 권한</span><MemberRoleBadge role={role} /></div>;
+  if (!canManageRoles) return <div><span className="mb-1 block text-xs font-semibold text-baeruri-secondary min-[900px]:sr-only">앱 권한</span><MemberRoleBadge role={role} /></div>;
+  const canTransfer = member.status === "활동중";
+  return <div className="min-[900px]:flex min-[900px]:items-start min-[900px]:gap-2"><label className="block min-[900px]:min-w-28 min-[900px]:flex-1"><span className="mb-1 block text-xs font-semibold text-baeruri-secondary min-[900px]:sr-only">앱 권한</span><select aria-label={`${getMemberDisplayName(member)} 앱 권한`} value={role} onChange={(event) => onRoleChange(event.target.value)} disabled={saving || transferring} className="baeruri-input bg-white disabled:cursor-wait disabled:bg-baeruri-background disabled:text-baeruri-muted"><option value={MEMBER_ROLE}>회원</option><option value={OPERATOR_ROLE}>운영진</option></select></label><button type="button" onClick={onTransferLeader} disabled={!canTransfer || saving || transferring} className="mt-2 min-h-12 w-full whitespace-nowrap rounded-xl border border-baeruri-border bg-white px-3 text-sm font-semibold text-baeruri-secondary transition-colors hover:border-baeruri-pink hover:text-baeruri-pink disabled:cursor-not-allowed disabled:bg-baeruri-background disabled:text-baeruri-muted min-[900px]:mt-0 min-[900px]:w-auto">{transferring ? "위임 중" : "모임장 위임"}</button>{saving ? <span className="mt-1 block text-xs text-baeruri-muted min-[900px]:sr-only" role="status">변경 중</span> : null}</div>;
+}
 function Avatar({ member }) { const image = member.profileImage || member.avatarUrl || member.imageUrl; const label = String(member.name || member.nick || "배").slice(0, 1); return image ? <img src={image} alt={`${member.name || "회원"} 사진`} width="44" height="44" className="h-11 w-11 shrink-0 rounded-2xl object-cover" /> : <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-baeruri-pink-soft font-semibold text-baeruri-pink">{label}</span>; }
 function MemberTypeBadge({ type }) { const tone = type === "스폰" ? "bg-baeruri-pink-soft text-baeruri-pink" : type === "게스트" ? "bg-baeruri-lavender text-violet-700" : "bg-baeruri-sky text-sky-700"; return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{type}</span>; }
-function formatRoles(role) { return normalizeUserRoles(role).join(" · "); }
+function MemberRoleBadge({ role }) { const tone = role === CLUB_LEADER_ROLE ? "bg-baeruri-pink-soft text-baeruri-pink" : role === OPERATOR_ROLE ? "bg-baeruri-yellow text-amber-800" : "bg-baeruri-background text-baeruri-secondary"; return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}>{role}</span>; }
+function getMemberRole(role) { return normalizeUserRoles(role)[0] || MEMBER_ROLE; }

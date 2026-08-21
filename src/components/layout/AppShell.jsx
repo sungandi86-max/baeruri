@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { BAERURI_STORAGE_KEYS, STORAGE_KEYS } from "../../constants/storage";
-import { MEMBER_ROLE, OPERATOR_ROLE, allTabs, hasRoleAccess, normalizeUserRoles } from "../../constants/roles";
+import { MEMBER_ROLE, OPERATOR_ROLE, allTabs, hasRoleAccess, isClubLeaderRole, isStaffRole, normalizeUserRoles } from "../../constants/roles";
 import { getMobileNavigationHubs, getVisibleNavigationHubs, isHubActive } from "../../constants/navigation";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
@@ -33,7 +33,7 @@ import { useSaturdayMeetings } from "../../hooks/useSaturdayMeetings";
 const initialMembers = [];
 const defaultEvents = [];
 
-export function AppShell({ authMember = null, onSignOut = null }) {
+export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null }) {
   const [activeTab, setActiveTab] = useState("홈");
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [selectedGuestEventId, setSelectedGuestEventId] = useState(null);
@@ -60,10 +60,9 @@ export function AppShell({ authMember = null, onSignOut = null }) {
     else setPwError(true);
   };
   const cancelPassword = () => { setPendingRole(null); setPendingTab("홈"); setPwInput(""); setPwError(false); };
-  const isOperator = currentRoles.includes(OPERATOR_ROLE);
-  const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember && isOperator), currentAuthUserId: authMember?.authUserId });
-  const memberSource = authMember && isOperator && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
-  const membersViewSource = authMember && isOperator ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
+  const isStaff = isStaffRole(currentRoles); const isClubLeader = isClubLeaderRole(currentRoles);
+  const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember && isStaff), currentAuthUserId: authMember?.authUserId, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && isStaff && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
+  const membersViewSource = authMember && isStaff ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
   const meetingDirectory = useSaturdayMeetings({ enabled: Boolean(authMember) });
   const meetingSource = authMember ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
@@ -72,8 +71,8 @@ export function AppShell({ authMember = null, onSignOut = null }) {
   const archivedIdSet = new Set(archivedEventIds.map(String));
   const visibleEvents = meetingSource === "supabase" ? events : events.filter((event) => !archivedIdSet.has(String(event.id)));
   const viewerMemberId = authMember?.id ?? members.find((member) => member?.isCurrentUser === true)?.id ?? null;
-  const isMemberMode = !isOperator;
-  const canReviewJoinRequests = isOperator;
+  const isMemberMode = !isStaff;
+  const canReviewJoinRequests = isStaff;
   const pendingMembers = usePendingMembers(Boolean(authMember && canReviewJoinRequests));
   const refreshMembershipData = async () => {
     await Promise.all([pendingMembers.refresh(), memberDirectory.refresh()]);
@@ -140,7 +139,7 @@ export function AppShell({ authMember = null, onSignOut = null }) {
     if (activeTab === "회비관리") return <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} />;
     if (activeTab === "정산관리") return authMember ? <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} /> : <Settlement payments={payments} setPayments={setPayments} />;
     if (activeTab === "카톡공유") return <KakaoShare events={visibleEvents} payments={payments} />;
-    if (activeTab === "회원") return <Members members={members} setMembers={setMembers} canCopyInviteLink={visibleTabs.some((tab) => tab.name === "가입링크")} onAddMember={() => setActiveTab("가입신청")} source={membersViewSource} loading={memberDirectory.loading} errorMessage={memberDirectory.errorMessage} mutationErrorMessage={memberDirectory.mutationErrorMessage} savingMemberIds={memberDirectory.savingMemberIds} onRefresh={authMember && isOperator ? memberDirectory.refresh : null} onUpdateMemberType={authMember && isOperator ? memberDirectory.updateMemberType : null} />;
+    if (activeTab === "회원") return <Members members={members} setMembers={setMembers} canCopyInviteLink={visibleTabs.some((tab) => tab.name === "가입링크")} onAddMember={() => setActiveTab("가입신청")} source={membersViewSource} loading={memberDirectory.loading} errorMessage={memberDirectory.errorMessage} mutationErrorMessage={memberDirectory.mutationErrorMessage} savingMemberIds={memberDirectory.savingMemberIds} savingRoleMemberIds={memberDirectory.savingRoleMemberIds} transferringLeaderMemberIds={memberDirectory.transferringLeaderMemberIds} onRefresh={authMember && isStaff ? memberDirectory.refresh : null} onUpdateMemberType={authMember && isStaff ? memberDirectory.updateMemberType : null} canManageRoles={Boolean(authMember && isClubLeader)} onUpdateMemberRole={authMember && isClubLeader ? memberDirectory.updateMemberRole : null} onTransferClubLeader={authMember && isClubLeader ? memberDirectory.transferClubLeader : null} />;
     if (activeTab === "가입신청") return <JoinRequests members={members} setMembers={setMembers} supabaseRequests={authMember ? pendingMembers.requests : null} supabaseLoading={pendingMembers.loading} supabaseError={pendingMembers.errorMessage} onSupabaseRefresh={refreshMembershipData} />;
     if (activeTab === "탈퇴관리") return <LeaveManage members={members} setMembers={setMembers} />;
     if (activeTab === "통계") return <StatsView members={members} events={events} payments={payments} votes={votes} />;

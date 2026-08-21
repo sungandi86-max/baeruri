@@ -40,5 +40,5 @@ export function AuthGate() {
     return <AuthStatusScreen mode="error" errorMessage="회원 승인 상태를 확인하지 못했어요." onSignOut={auth.signOut} />;
   }
 
-  return <AppShell authMember={auth.currentMember} onSignOut={auth.signOut} />;
+  return <AppShell authMember={auth.currentMember} onRefreshAuthMember={auth.refreshMember} onSignOut={auth.signOut} />;
 }

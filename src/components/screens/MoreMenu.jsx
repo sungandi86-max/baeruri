@@ -1,13 +1,13 @@
 import React from "react";
 import { OPERATIONS_MENU_GROUPS } from "../../constants/navigation";
-import { MEMBER_ROLE, OPERATOR_ROLE } from "../../constants/roles";
+import { MEMBER_ROLE, OPERATOR_ROLE, isStaffRole } from "../../constants/roles";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
 
 export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset, authenticated = false, onSignOut, pendingJoinCount: pendingJoinCountProp }) {
   const [joinRequests] = useLocalStorageState("funcock-join-requests", []);
   const visibleNames = visibleTabs.map((tab) => tab.name);
-  const isMemberMode = !currentRoles.includes(OPERATOR_ROLE);
+  const isMemberMode = !isStaffRole(currentRoles);
   const pendingJoinCount = pendingJoinCountProp ?? joinRequests.filter((request) => request.status === "대기").length;
   const mobileMenuGroups = isMemberMode ? MEMBER_MENU_GROUPS : STAFF_MOBILE_MENU_GROUPS;
 

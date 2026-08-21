@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createMemberAvatarUrl } from "../lib/memberAvatars";
-import { adaptSupabaseMember, getDatabaseMemberType } from "../lib/memberAdapter";
-import { fetchApprovedMembers, updateApprovedMemberType } from "../services/members";
+import { adaptSupabaseMember, getDatabaseMemberType, getDatabaseRole } from "../lib/memberAdapter";
+import { fetchApprovedMembers, transferClubLeader as transferClubLeaderRequest, updateApprovedMemberRole, updateApprovedMemberType } from "../services/members";
 
-export function useSupabaseMembers({ enabled, currentAuthUserId }) {
+export function useSupabaseMembers({ enabled, currentAuthUserId, onCurrentMemberRefresh = null }) {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(Boolean(enabled));
   const [errorMessage, setErrorMessage] = useState("");
   const [mutationErrorMessage, setMutationErrorMessage] = useState("");
   const [savingMemberIds, setSavingMemberIds] = useState([]);
+  const [savingRoleMemberIds, setSavingRoleMemberIds] = useState([]);
+  const [transferringLeaderMemberIds, setTransferringLeaderMemberIds] = useState([]);
   const requestId = useRef(0);
 
   const loadMembers = useCallback(async ({ preserveMembersOnError = false } = {}) => {
@@ -62,10 +64,58 @@ export function useSupabaseMembers({ enabled, currentAuthUserId }) {
     }
   }, [currentAuthUserId, loadMembers]);
 
+  const updateMemberRole = useCallback(async (memberId, role) => {
+    const memberKey = String(memberId);
+    setSavingRoleMemberIds((current) => current.includes(memberKey) ? current : [...current, memberKey]);
+    setMutationErrorMessage("");
+    try {
+      const updatedRow = await updateApprovedMemberRole(memberId, getDatabaseRole(role));
+      setMembers((current) => current.map((member) => String(member.id) === memberKey
+        ? adaptSupabaseMember(updatedRow, member.profileImage || member.avatarUrl || "", currentAuthUserId)
+        : member));
+      await loadMembers({ preserveMembersOnError: true });
+      return updatedRow;
+    } catch {
+      setMutationErrorMessage("앱 권한을 변경하지 못했어요. 모임장 권한과 연결 상태를 확인해주세요.");
+      return null;
+    } finally {
+      setSavingRoleMemberIds((current) => current.filter((id) => id !== memberKey));
+    }
+  }, [currentAuthUserId, loadMembers]);
+
+  const transferClubLeader = useCallback(async (memberId) => {
+    const memberKey = String(memberId);
+    setTransferringLeaderMemberIds((current) => current.includes(memberKey) ? current : [...current, memberKey]);
+    setMutationErrorMessage("");
+    try {
+      const updatedRow = await transferClubLeaderRequest(memberId);
+      await loadMembers({ preserveMembersOnError: true });
+      await onCurrentMemberRefresh?.();
+      return updatedRow;
+    } catch {
+      setMutationErrorMessage("모임장을 위임하지 못했어요. 대상 회원의 승인·활동 상태를 확인해주세요.");
+      return null;
+    } finally {
+      setTransferringLeaderMemberIds((current) => current.filter((id) => id !== memberKey));
+    }
+  }, [loadMembers, onCurrentMemberRefresh]);
+
   useEffect(() => {
     void refresh();
     return () => { requestId.current += 1; };
   }, [refresh]);
 
-  return { members, loading, errorMessage, mutationErrorMessage, savingMemberIds, refresh, updateMemberType };
+  return {
+    members,
+    loading,
+    errorMessage,
+    mutationErrorMessage,
+    savingMemberIds,
+    savingRoleMemberIds,
+    transferringLeaderMemberIds,
+    refresh,
+    updateMemberType,
+    updateMemberRole,
+    transferClubLeader,
+  };
 }
