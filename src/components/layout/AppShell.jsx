@@ -199,7 +199,8 @@ export function AppShell({ authMember = null, onSignOut = null }) {
       <nav aria-label="주요 메뉴" className="z-40 shrink-0 border-t border-baeruri-border bg-white/95 pb-[env(safe-area-inset-bottom)] min-[1200px]:hidden">
         <div className={`mx-auto grid max-w-lg gap-1 px-2 py-2 ${bottomNavigation.length === 4 ? "grid-cols-4" : "grid-cols-5"}`}>
           {bottomNavigation.map((item) => {
-            const selected = isHubActive(item, activeTab);
+            const selected = isHubActive(item, activeTab)
+              || (item.id === "all-menu" && !bottomNavigation.some((hub) => hub.id !== "all-menu" && isHubActive(hub, activeTab)));
             return (
               <button
                 key={item.label}
