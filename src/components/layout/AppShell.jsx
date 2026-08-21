@@ -88,6 +88,10 @@ export function AppShell() {
   const archiveEvent = (eventId) => setArchivedEventIds((current) => current.some((id) => String(id) === String(eventId)) ? current : [...current, eventId]);
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
   const render = () => {
+    const requestedTab = allTabs.find((tab) => tab.name === activeTab);
+    if (requestedTab && !hasRoleAccess(requestedTab.roles, currentRoles)) {
+      return <Home members={members} events={visibleEvents} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
+    }
     if (activeTab === "홈") return <Home members={members} events={visibleEvents} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
     if (activeTab === "정모상세") return <EventDetail event={visibleEvents.find((event) => String(event.id) === String(selectedEventId)) || visibleEvents[0]} members={members} votes={votes} attendance={attendance} onNavigate={navigateTo} onBack={() => setActiveTab("홈")} initialTab={eventDetailTab} canManage={currentRoles.some((role) => role !== "회원")} viewerMemberId={viewerMemberId} />;
     if (activeTab === "대회") return <TournamentComingSoon />;
@@ -108,7 +112,7 @@ export function AppShell() {
     if (activeTab === "사용가이드") return <Guide />;
     if (activeTab === "DB설계") return <DatabaseDesign />;
     if (activeTab === "Supabase연결") return <SupabaseConnect />;
-    if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} setActiveTab={setActiveTab} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} />;
+    if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} onNavigate={navigateTo} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} />;
     return <Home members={members} events={visibleEvents} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
   };
 

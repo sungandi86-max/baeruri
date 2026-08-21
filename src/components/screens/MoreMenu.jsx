@@ -2,10 +2,13 @@ import React from "react";
 import { OPERATIONS_MENU_GROUPS } from "../../constants/navigation";
 import { Icon } from "../ui/Icon";
 
-export function MoreMenu({ visibleTabs = [], setActiveTab, currentRoles, handleRoleSelect, onBackup, onRestore, onReset }) {
+export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset }) {
   const visibleNames = visibleTabs.map((tab) => tab.name);
   const isMemberMode = currentRoles.length === 1 && currentRoles[0] === "회원";
   const isLeadAdmin = currentRoles.includes("대표운영진");
+  let mobileMenuGroups = STAFF_MOBILE_MENU_GROUPS;
+  if (isMemberMode) mobileMenuGroups = MEMBER_MENU_GROUPS;
+  else if (isLeadAdmin) mobileMenuGroups = [...STAFF_MOBILE_MENU_GROUPS, LEAD_ADMIN_MOBILE_MENU_GROUP];
 
   return (
     <div className="space-y-6">
@@ -15,28 +18,9 @@ export function MoreMenu({ visibleTabs = [], setActiveTab, currentRoles, handleR
         <p className="mt-2 text-sm text-baeruri-secondary">현재 권한에서 사용할 수 있는 기능만 보여드립니다.</p>
       </section>
 
-      <div className="grid gap-4 min-[1200px]:grid-cols-3">
-        {(isMemberMode ? MEMBER_MENU_GROUPS : OPERATIONS_MENU_GROUPS).map((group) => {
-          const items = group.items.map((item) => ({ ...item, target: item.targets.find((name) => visibleNames.includes(name)) })).filter((item) => item.target);
-          if (items.length === 0) return null;
-          return (
-            <section key={group.title} className="baeruri-panel p-5 sm:p-6">
-              <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-baeruri-background text-baeruri-secondary"><Icon name={group.icon} size={20} /></span>
-                <div><h2 className="font-baeruri-display text-[18px]">{group.title}</h2><p className="mt-1 break-keep text-xs text-baeruri-muted">{group.description}</p></div>
-              </div>
-              <div className="mt-4 divide-y divide-baeruri-border">
-                {items.map((item) => (
-                  <button key={item.label} type="button" onClick={() => setActiveTab(item.target)} className="flex min-h-14 w-full items-center justify-between rounded-xl px-1 text-left text-sm font-medium text-baeruri-text transition-colors hover:text-baeruri-pink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
-                    <span>{item.label}</span>
-                    <Icon name="chevronRight" size={18} className="text-baeruri-muted" />
-                  </button>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div>
+      <MenuGroups groups={mobileMenuGroups} visibleNames={visibleNames} onNavigate={onNavigate} className="grid gap-4 min-[1200px]:hidden" />
+
+      <MenuGroups groups={isMemberMode ? MEMBER_MENU_GROUPS : OPERATIONS_MENU_GROUPS} visibleNames={visibleNames} onNavigate={onNavigate} className="hidden gap-4 min-[1200px]:grid min-[1200px]:grid-cols-3" />
 
       <section className="baeruri-panel p-5 sm:p-6" aria-labelledby="admin-mode-title">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -84,8 +68,8 @@ export function MoreMenu({ visibleTabs = [], setActiveTab, currentRoles, handleR
               <Icon name="upload" size={18} />복원
               <input type="file" accept="application/json" className="sr-only" onChange={(event) => onRestore(event.target.files?.[0])} />
             </label>
-            <AdminButton icon="database" label="DB 설계" onClick={() => setActiveTab("DB설계")} />
-            <AdminButton icon="settings" label="Supabase 연결" onClick={() => setActiveTab("Supabase연결")} />
+            <AdminButton icon="database" label="DB 설계" onClick={() => onNavigate("DB설계")} />
+            <AdminButton icon="settings" label="Supabase 연결" onClick={() => onNavigate("Supabase연결")} />
             <AdminButton icon="trash" label="초기화" onClick={onReset} destructive />
           </div>
         </section>
@@ -107,6 +91,70 @@ const MEMBER_MENU_GROUPS = [
     ],
   },
 ];
+
+const STAFF_MOBILE_MENU_GROUPS = [
+  {
+    id: "field-operations",
+    title: "현장 운영",
+    icon: "calendar",
+    description: "정모 당일 자주 쓰는 기능",
+    items: [
+      { label: "정모 일정", targets: ["일정등록", "예약현황"] },
+      { label: "참석자 관리", targets: ["참석관리"] },
+      { label: "게임 운영", targets: ["현장모드"] },
+      { label: "게스트 모집", targets: ["게스트모집"] },
+    ],
+  },
+  {
+    id: "staff-support",
+    title: "내 메뉴",
+    icon: "book",
+    description: "내 신청과 이용 안내",
+    items: [
+      { label: "내 정모 신청", targets: ["참석투표"] },
+      { label: "사용 가이드", targets: ["사용가이드"] },
+      { label: "문의 / 요청", targets: ["문의/요청"] },
+    ],
+  },
+];
+
+const LEAD_ADMIN_MOBILE_MENU_GROUP = {
+  id: "lead-admin",
+  title: "대표운영진",
+  icon: "shield",
+  description: "가입 승인과 상위 관리 기능",
+  items: [
+    { label: "가입 승인", targets: ["가입신청"] },
+    { label: "가입 링크", targets: ["가입링크"] },
+  ],
+};
+
+function MenuGroups({ groups, visibleNames, onNavigate, className }) {
+  return (
+    <div className={className}>
+      {groups.map((group) => {
+        const items = group.items.map((item) => ({ ...item, target: item.targets.find((name) => visibleNames.includes(name)) })).filter((item) => item.target);
+        if (items.length === 0) return null;
+        return (
+          <section key={group.id} className="baeruri-panel p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-baeruri-background text-baeruri-secondary"><Icon name={group.icon} size={20} /></span>
+              <div><h2 className="font-baeruri-display text-[18px]">{group.title}</h2><p className="mt-1 break-keep text-xs text-baeruri-muted">{group.description}</p></div>
+            </div>
+            <div className="mt-4 divide-y divide-baeruri-border">
+              {items.map((item) => (
+                <button key={item.label} type="button" onClick={() => onNavigate(item.target)} className="flex min-h-14 w-full items-center justify-between rounded-xl px-1 text-left text-sm font-medium text-baeruri-text transition-colors hover:text-baeruri-pink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
+                  <span>{item.label}</span>
+                  <Icon name="chevronRight" size={18} className="text-baeruri-muted" />
+                </button>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}
 
 function AdminButton({ icon, label, onClick, destructive = false }) {
   return (
