@@ -17,7 +17,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
   const [notes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
   const [filter, setFilter] = useState("전체");
   const [selectedEventId, setSelectedEventId] = useState(events[0]?.id || "");
-  const selectedEvent = events.find((event) => event.id === Number(selectedEventId)) || events[0];
+  const selectedEvent = events.find((event) => String(event.id) === String(selectedEventId)) || events[0];
   const eventVotes = votes[selectedEvent?.id] || {};
 
   const rows = Object.entries(eventVotes).map(([id, type]) => {

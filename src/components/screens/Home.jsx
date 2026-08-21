@@ -91,7 +91,7 @@ function getRecruitmentPhase(event, remaining) {
   return { label: "정모 종료", detail: "기록과 결과를 확인하세요", canApply: false };
 }
 
-export function Home({ members, events, votes, attendance, payments, onNavigate, onOpenEvent, onOpenGuest, adminMode, viewerMemberId = null, visibleTabs = [] }) {
+export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, payments, onNavigate, onOpenEvent, onOpenGuest, adminMode, viewerMemberId = null, visibleTabs = [] }) {
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [partnerRequests] = useLocalStorageState("funcock-partner-requests", []);
   const homeEvents = getHomeEvents(events);
@@ -125,6 +125,7 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
             <h2 id="weekly-meeting-title" className="font-baeruri-display text-[21px]">이번 주 정모</h2>
             {weeklyEvent ? <span className="rounded-full bg-baeruri-pink-soft px-3 py-1.5 text-xs font-bold tabular-nums text-baeruri-pink">{getDday(weeklyEvent.date)}</span> : null}
           </div>
+          {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
           {weeklyEvent ? (
             <MobileWeeklyMeeting
               event={weeklyEvent}
@@ -136,7 +137,7 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
               onOpenEvent={onOpenEvent}
               onOpenGuest={onOpenGuest}
             />
-          ) : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} />}
+          ) : eventsLoading ? <MeetingLoading /> : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} />}
         </section>
 
         {viewerMember ? (
@@ -168,9 +169,10 @@ export function Home({ members, events, votes, attendance, payments, onNavigate,
               <h2 id="desktop-events-title" className="font-baeruri-display text-[23px]">다가오는 모임</h2>
               {canManageSchedule ? <button type="button" onClick={() => onNavigate("일정등록")} className="min-h-12 px-2 text-sm font-semibold text-baeruri-pink">일정 관리</button> : null}
             </div>
+            {eventsErrorMessage ? <p className="mt-4 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
             {homeEvents.length ? homeEvents.map((event) => (
               <DesktopEventRow key={event.id} event={event} summary={getEventSummary(event, votes, guestDetails)} onOpenEvent={onOpenEvent} onOpenGuest={onOpenGuest} adminMode={adminMode} />
-            )) : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} desktop />}
+            )) : eventsLoading ? <MeetingLoading /> : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} desktop />}
           </section>
           <div className="space-y-8">
             <section aria-labelledby="check-title">
@@ -255,6 +257,10 @@ function NextMeeting({ event, summary, onOpenEvent }) {
       </button>
     </section>
   );
+}
+
+function MeetingLoading() {
+  return <p className="mt-3 rounded-[22px] border border-baeruri-border bg-white px-5 py-6 text-sm text-baeruri-secondary" role="status">Supabase 정모 일정을 불러오고 있어요.</p>;
 }
 
 function MyStatus({ event, member, vote, onsiteStatus, partnerRequestCount, guestDetail }) {

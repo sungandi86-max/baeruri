@@ -22,7 +22,7 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
     try { return sessionStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch { return ""; }
   });
   const [selectedEventId, setSelectedEventId] = useState(events[0]?.id || "");
-  const selectedEvent = events.find((event) => event.id === Number(selectedEventId)) || events[0];
+  const selectedEvent = events.find((event) => String(event.id) === String(selectedEventId)) || events[0];
   const eventVotes = votes[selectedEvent?.id] || {};
   const eligibleMembers = members.filter((member) => member.status !== "탈퇴" && getRealName(member) && getBaeruriMemberType(member) !== "게스트");
   const effectiveViewerMemberId = (viewerMemberId ?? sessionMemberId) || null;

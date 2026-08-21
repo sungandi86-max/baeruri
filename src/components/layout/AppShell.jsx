@@ -28,6 +28,7 @@ import { EventDetail } from "../screens/EventDetail";
 import { GuestRecruitment } from "../screens/GuestRecruitment";
 import { usePendingMembers } from "../../hooks/usePendingMembers";
 import { useSupabaseMembers } from "../../hooks/useSupabaseMembers";
+import { useSaturdayMeetings } from "../../hooks/useSaturdayMeetings";
 
 const initialMembers = [];
 const defaultEvents = [];
@@ -38,7 +39,7 @@ export function AppShell({ authMember = null, onSignOut = null }) {
   const [selectedGuestEventId, setSelectedGuestEventId] = useState(null);
   const [eventDetailTab, setEventDetailTab] = useState("참가자");
   const [storedMembers, setMembers] = useLocalStorageState("funcock-members", initialMembers);
-  const [events, setEvents] = useLocalStorageState("funcock-events", defaultEvents);
+  const [storedEvents, setStoredEvents] = useLocalStorageState("funcock-events", defaultEvents);
   const [votes, setVotes] = useLocalStorageState("funcock-votes", {});
   const [payments, setPayments] = useLocalStorageState("funcock-payments", []);
   const [attendance, setAttendance] = useLocalStorageState("funcock-attendance", {});
@@ -64,9 +65,12 @@ export function AppShell({ authMember = null, onSignOut = null }) {
   const memberSource = authMember && isOperator && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
   const membersViewSource = authMember && isOperator ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember);
+  const meetingDirectory = useSaturdayMeetings({ enabled: Boolean(authMember) });
+  const meetingSource = authMember ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
+  const events = meetingSource === "supabase" ? meetingDirectory.events : storedEvents;
   const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
   const archivedIdSet = new Set(archivedEventIds.map(String));
-  const visibleEvents = events.filter((event) => !archivedIdSet.has(String(event.id)));
+  const visibleEvents = meetingSource === "supabase" ? events : events.filter((event) => !archivedIdSet.has(String(event.id)));
   const viewerMemberId = authMember?.id ?? members.find((member) => member?.isCurrentUser === true)?.id ?? null;
   const isMemberMode = !isOperator;
   const canReviewJoinRequests = isOperator;
@@ -99,17 +103,36 @@ export function AppShell({ authMember = null, onSignOut = null }) {
     setActiveTab("게스트모집");
   };
   const archiveEvent = (eventId) => setArchivedEventIds((current) => current.some((id) => String(id) === String(eventId)) ? current : [...current, eventId]);
+  const createMeetingEvent = async (event) => {
+    if (meetingSource === "supabase") return meetingDirectory.createMeeting(event);
+    if (meetingSource === "fallback") throw new Error("MEETING_SOURCE_UNAVAILABLE");
+    const created = { ...event, id: Date.now() };
+    setStoredEvents((current) => [created, ...current]);
+    return created;
+  };
+  const updateMeetingEvent = async (meetingId, event) => {
+    if (meetingSource === "supabase") return meetingDirectory.updateMeeting(meetingId, event);
+    if (meetingSource === "fallback") throw new Error("MEETING_SOURCE_UNAVAILABLE");
+    setStoredEvents((current) => current.map((item) => String(item.id) === String(meetingId) ? { ...item, ...event } : item));
+    return event;
+  };
+  const deleteMeetingEvent = async (meetingId) => {
+    if (meetingSource === "supabase") return meetingDirectory.deleteMeeting(meetingId);
+    if (meetingSource === "fallback") throw new Error("MEETING_SOURCE_UNAVAILABLE");
+    archiveEvent(meetingId);
+    return meetingId;
+  };
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
   const render = () => {
     const requestedTab = allTabs.find((tab) => tab.name === activeTab);
     if (requestedTab && !hasRoleAccess(requestedTab.roles, currentRoles)) {
-      return <Home members={members} events={visibleEvents} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
+      return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
     }
-    if (activeTab === "홈") return <Home members={members} events={visibleEvents} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
+    if (activeTab === "홈") return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
     if (activeTab === "정모상세") return <EventDetail event={visibleEvents.find((event) => String(event.id) === String(selectedEventId)) || visibleEvents[0]} members={members} votes={votes} attendance={attendance} onNavigate={navigateTo} onBack={() => setActiveTab("홈")} initialTab={eventDetailTab} canManage={currentRoles.some((role) => role !== "회원")} viewerMemberId={viewerMemberId} currentMember={authMember} />;
     if (activeTab === "대회") return <TournamentComingSoon />;
     if (activeTab === "가입링크") return <InviteLink />;
-    if (activeTab === "예약현황" || activeTab === "일정등록") return <ScheduleView events={visibleEvents} setEvents={setEvents} votes={votes} onDeleteEvent={archiveEvent} />;
+    if (activeTab === "예약현황" || activeTab === "일정등록") return <ScheduleView events={visibleEvents} votes={votes} source={meetingSource} loading={meetingDirectory.loading} saving={meetingDirectory.saving} errorMessage={meetingDirectory.errorMessage} mutationErrorMessage={meetingDirectory.mutationErrorMessage} onRefresh={authMember ? meetingDirectory.refresh : null} onCreateEvent={createMeetingEvent} onUpdateEvent={updateMeetingEvent} onDeleteEvent={deleteMeetingEvent} />;
     if (activeTab === "참석투표") return <PollView members={members} events={visibleEvents} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} attendance={attendance} setAttendance={setAttendance} viewerMemberId={viewerMemberId} />;
     if (activeTab === "게스트모집") return <GuestRecruitment events={visibleEvents} eventId={selectedGuestEventId} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} members={members} currentMember={authMember} viewerMemberId={viewerMemberId} adminMode={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} />;
     if (activeTab === "참석관리") return <AttendanceManage members={members} events={visibleEvents} votes={votes} setVotes={setVotes} attendance={attendance} setAttendance={setAttendance} />;
@@ -126,7 +149,7 @@ export function AppShell({ authMember = null, onSignOut = null }) {
     if (activeTab === "DB설계") return <DatabaseDesign />;
     if (activeTab === "Supabase연결") return <SupabaseConnect />;
     if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} onNavigate={navigateTo} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} authenticated={Boolean(authMember)} onSignOut={onSignOut} pendingJoinCount={authMember ? pendingMembers.requests.length : undefined} />;
-    return <Home members={members} events={visibleEvents} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
+    return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
   };
 
   return (

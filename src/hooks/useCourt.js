@@ -59,7 +59,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   };
   const safeCourts = courts.map(normalizeCourt);
 
-  const selectedEvent = events.find((event) => event.id === Number(selectedEventId)) || events[0];
+  const selectedEvent = events.find((event) => String(event.id) === String(selectedEventId)) || events[0];
   const supabaseMode = Boolean(currentMember?.supabaseMember);
   const supabaseCourt = useCourtMatches({ event: selectedEvent, enabled: supabaseMode, canManage });
   const safePartnerRequests = Array.isArray(partnerRequests) ? partnerRequests : [];
