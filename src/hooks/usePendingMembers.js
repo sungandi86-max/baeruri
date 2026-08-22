@@ -19,7 +19,7 @@ export function usePendingMembers(enabled) {
     setErrorMessage("");
     const { data, error } = await supabase
       .from("members")
-      .select("id, auth_user_id, name, level, birth_year, avatar_path, member_type, approval_status, created_at")
+      .select("id, auth_user_id, name, level, birth_date, birth_year, gender, avatar_path, member_type, approval_status, created_at")
       .eq("approval_status", "pending")
       .order("created_at", { ascending: true });
     if (currentRequestId !== requestId.current) return;

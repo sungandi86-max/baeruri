@@ -14,7 +14,7 @@ import { getMemberDisplayName, getRealName } from "../../utils/identity";
 
 const MEMBER_SESSION_KEY = "baeruri-current-member-id";
 
-export function PollView({ members, events, votes, setVotes, setPayments, setAttendance, viewerMemberId = null }) {
+export function PollView({ members, events, votes, setVotes, setPayments, setAttendance, attendanceTypes = {}, viewerMemberId = null, currentMember = null, onSubmitAttendance = null, attendanceSaving = false, attendanceErrorMessage = "" }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [notes, setNotes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
@@ -22,10 +22,15 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
     try { return sessionStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch { return ""; }
   });
   const [selectedEventId, setSelectedEventId] = useState(events[0]?.id || "");
+  const [absenceOpen, setAbsenceOpen] = useState(false);
+  const [absenceReason, setAbsenceReason] = useState("");
+  const [actionError, setActionError] = useState("");
   const selectedEvent = events.find((event) => String(event.id) === String(selectedEventId)) || events[0];
   const eventVotes = votes[selectedEvent?.id] || {};
   const eligibleMembers = members.filter((member) => member.status !== "탈퇴" && getRealName(member) && getBaeruriMemberType(member) !== "게스트");
   const effectiveViewerMemberId = (viewerMemberId ?? sessionMemberId) || null;
+  const isGuestMember = Boolean(currentMember && getBaeruriMemberType(currentMember) === "게스트");
+  const displayedMembers = effectiveViewerMemberId == null ? [] : eligibleMembers.filter((member) => String(member.id) === String(effectiveViewerMemberId));
 
   const selectSessionMember = (memberId) => {
     setSessionMemberId(memberId);
@@ -72,8 +77,22 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
     });
   };
 
-  const vote = (member, type) => {
+  const vote = async (member, type, reason = null) => {
     if (!selectedEvent) return;
+    setActionError("");
+    if (onSubmitAttendance) {
+      const attendanceType = type === ATTENDANCE_VOTE.applied ? "attending" : type === "absent" ? "absent" : "cancelled";
+      const result = await onSubmitAttendance({ meetingId: selectedEvent.id, attendanceType, absenceReason: reason });
+      if (!result.ok) {
+        setActionError(result.message);
+        return;
+      }
+      const labels = { attending: result.row?.attendance_type === "waiting" ? "대기 신청" : "참석 신청", absent: "불참", cancelled: "참석 취소" };
+      setAbsenceOpen(false);
+      setAbsenceReason("");
+      showToast(`${getMemberDisplayName(member)} ${labels[attendanceType]} 처리`, result.row?.attendance_type === "waiting" ? "amber" : attendanceType === "attending" ? "green" : "blue");
+      return;
+    }
     const finalType = type === ATTENDANCE_VOTE.applied && getRemainingFor(member.id) <= 0 ? ATTENDANCE_VOTE.waiting : type;
     setVotes((prev) => ({
       ...prev,
@@ -84,6 +103,16 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
     }
     if (finalType === ATTENDANCE_VOTE.cancelled) removePayment(member.id);
     showToast(`${getMemberDisplayName(member)} ${getAttendanceLabel(finalType)} 처리`, finalType === ATTENDANCE_VOTE.applied ? "green" : finalType === ATTENDANCE_VOTE.waiting ? "amber" : "blue");
+  };
+
+  const submitAbsence = async (member) => {
+    const reason = absenceReason.trim();
+    if (!reason) {
+      setActionError("불참 사유를 입력해주세요.");
+      return;
+    }
+    if (!onSubmitAttendance) setNote(member.id, reason);
+    await vote(member, onSubmitAttendance ? "absent" : ATTENDANCE_VOTE.cancelled, reason);
   };
 
   const setNote = (memberId, value) => {
@@ -132,26 +161,32 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
         <Card className="rounded-[24px] border-baeruri-border">
           <CardContent className="p-4 md:p-6">
             <h3 className="font-baeruri-display mb-4 text-[22px]">회원 신청</h3>
+            {isGuestMember ? <div className="rounded-2xl bg-baeruri-yellow px-4 py-4 text-sm leading-6 text-amber-800">게스트 회원은 일반 정모 참석 신청 대신 게스트 모집에서 신청해주세요.</div> : null}
+            {attendanceErrorMessage ? <p className="mb-4 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm text-amber-800" role="alert">{attendanceErrorMessage}</p> : null}
             {viewerMemberId == null ? <div className="mb-4 grid gap-2 rounded-2xl bg-baeruri-background p-3 sm:grid-cols-[minmax(0,1fr)_minmax(220px,320px)] sm:items-center"><div><p className="text-sm font-semibold text-baeruri-text">내 회원 정보</p><p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">앱에 등록된 실명 회원 ID로 비고를 연결합니다.</p></div><select aria-label="내 회원 정보" value={sessionMemberId} onChange={(event) => selectSessionMember(event.target.value)} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold outline-none focus:border-baeruri-pink"><option value="">내 이름 선택</option>{eligibleMembers.map((member) => <option key={member.id} value={member.id}>{getMemberDisplayName(member)}</option>)}</select></div> : null}
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              {eligibleMembers.map((member) => {
+              {!isGuestMember && displayedMembers.map((member) => {
                 const current = eventVotes[member.id] || "미신청";
+                const canonicalType = attendanceTypes[selectedEvent?.id]?.[member.id];
                 const isViewer = effectiveViewerMemberId != null && String(member.id) === String(effectiveViewerMemberId);
+                const hasActiveApplication = [ATTENDANCE_VOTE.applied, ATTENDANCE_VOTE.confirmed, ATTENDANCE_VOTE.waiting].includes(current);
                 return (
                   <div key={member.id} className="rounded-2xl border border-baeruri-border p-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <b>{member.name || "실명 미입력"}</b>
                       <Badge tone="blue">{member.level}</Badge>
                       <Badge tone={member.feeType === "월비" ? "green" : "amber"}>{getFeeTypeLabel(member.feeType)}</Badge>
-                      <Badge tone={current === "참석" ? "green" : current === "대기신청" ? "amber" : current === "불참" ? "red" : "slate"}>{getAttendanceLabel(current)}</Badge>
+                      <Badge tone={current === "참석" ? "green" : current === "대기신청" ? "amber" : current === "불참" ? "red" : "slate"}>{canonicalType === "absent" ? "불참" : canonicalType === "cancelled" ? "참석 취소" : getAttendanceLabel(current)}</Badge>
                     </div>
-                    <p className="mt-2 text-sm text-baeruri-secondary">{member.nick ? `${member.nick} · ` : ""}{member.gender} · {member.birth}</p>
-                    {isViewer ? <label className="mt-3 block text-sm font-semibold text-baeruri-text">비고 <span className="font-medium text-baeruri-muted">(운영진 확인 · 선택)</span><textarea aria-label="비고 (운영진 확인)" value={notes[selectedEvent?.id]?.[member.id] || ""} onChange={(event) => setNote(member.id, event.target.value)} rows={2} maxLength={200} className="mt-2 w-full resize-none rounded-2xl border border-baeruri-border px-3 py-2 text-sm font-normal outline-none placeholder:text-baeruri-muted focus:border-baeruri-pink" placeholder="파트너 요청이나 전달할 내용을 적어주세요." /></label> : null}
+                    <p className="mt-2 text-sm text-baeruri-secondary">{[member.nick, member.gender, member.birth].filter(Boolean).join(" · ")}</p>
+                    {isViewer ? <label className="mt-3 block text-sm font-semibold text-baeruri-text">비고 <span className="font-medium text-baeruri-muted">(운영진 확인 · 선택)</span><textarea aria-label="비고 (운영진 확인)" value={notes[selectedEvent?.id]?.[member.id] || ""} onChange={(event) => setNote(member.id, event.target.value)} rows={2} maxLength={200} className="mt-2 w-full resize-none rounded-2xl border border-baeruri-border px-3 py-2 text-sm font-normal outline-none placeholder:text-baeruri-muted focus:border-baeruri-pink" placeholder="파트너 요청·전달사항을 적어주세요." /></label> : null}
                     <div className="mt-4 flex flex-wrap gap-2">
-                      <Button onClick={() => vote(member, ATTENDANCE_VOTE.applied)} className="rounded-full bg-baeruri-pink text-white">참석 신청</Button>
-                      <Button onClick={() => vote(member, ATTENDANCE_VOTE.waiting)} variant="outline" className="rounded-full">대기</Button>
-                      <Button onClick={() => vote(member, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">취소</Button>
+                      {!hasActiveApplication ? <Button disabled={attendanceSaving} onClick={() => vote(member, ATTENDANCE_VOTE.applied)} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : "참석 신청"}</Button> : null}
+                      <Button disabled={attendanceSaving} onClick={() => { setAbsenceOpen((open) => !open); setActionError(""); }} variant="outline" className="rounded-full">불참</Button>
+                      {hasActiveApplication ? <Button disabled={attendanceSaving} onClick={() => vote(member, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">참석 취소</Button> : null}
                     </div>
+                    {absenceOpen ? <div className="mt-3 rounded-2xl bg-baeruri-background p-3"><label className="block text-sm font-semibold text-baeruri-text">불참 사유 <span className="text-baeruri-pink-strong">*</span><textarea value={absenceReason} onChange={(event) => setAbsenceReason(event.target.value)} rows={2} maxLength={300} className="mt-2 w-full resize-none rounded-2xl border border-baeruri-border bg-white px-3 py-2 text-sm font-normal outline-none focus:border-baeruri-pink" placeholder="불참 사유를 입력해주세요." /></label><button type="button" disabled={attendanceSaving} onClick={() => submitAbsence(member)} className="mt-2 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-text outline-none focus-visible:border-baeruri-pink focus-visible:ring-2 focus-visible:ring-baeruri-pink-soft disabled:opacity-50">불참 저장</button></div> : null}
+                    {actionError ? <p className="mt-3 text-sm font-semibold text-rose-700" role="alert">{actionError}</p> : null}
                   </div>
                 );
               })}

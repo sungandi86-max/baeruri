@@ -3,6 +3,7 @@ import { useSupabaseAuth } from "../../hooks/useSupabaseAuth";
 import { MemberProfileForm } from "./MemberProfileForm";
 import { AuthStatusScreen } from "./AuthStatusScreen";
 import { AppShell } from "../layout/AppShell";
+import { hasRequiredMemberProfile } from "../../utils/identity";
 
 export function AuthGate() {
   const auth = useSupabaseAuth();
@@ -29,6 +30,9 @@ export function AuthGate() {
   }
 
   if (auth.memberRow.approval_status === "pending") {
+    if (!hasRequiredMemberProfile(auth.currentMember, { requireExtended: true }) || !auth.currentMember?.avatarPath) {
+      return <MemberProfileForm authUser={auth.authUser} existingMember={auth.currentMember} onSubmitted={auth.refreshMember} onSignOut={auth.signOut} />;
+    }
     return <AuthStatusScreen mode="pending" onSignOut={auth.signOut} />;
   }
 

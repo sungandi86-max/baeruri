@@ -3,25 +3,25 @@ import { Card, CardContent } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { ToastProvider, useToast } from "../../hooks/useToast";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
-import { isValidBirthYear } from "../../utils/identity";
+import { isValidBirthDate } from "../../utils/identity";
 
 function PublicInviteFormInner() {
   const showToast = useToast();
   const [requests, setRequests] = useLocalStorageState("funcock-join-requests", []);
   const [members] = useLocalStorageState("funcock-members", []);
-  const [form, setForm] = useState({ name: "", birthYear: "", level: "", profileImage: "" });
+  const [form, setForm] = useState({ name: "", birthDate: "", gender: "", level: "", profileImage: "" });
   const [photoName, setPhotoName] = useState("");
   const [photoPending, setPhotoPending] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const submit = () => {
     const name = form.name.trim();
-    if (!name || !form.profileImage || !form.birthYear || !form.level) {
+    if (!name || !form.profileImage || !form.birthDate || !form.gender || !form.level) {
       showToast("필수 정보를 모두 입력해주세요", "amber");
       return;
     }
-    if (!isValidBirthYear(form.birthYear)) {
-      showToast(`출생연도는 1900년부터 ${new Date().getFullYear()}년 사이의 4자리 숫자로 입력해주세요`, "amber");
+    if (!isValidBirthDate(form.birthDate)) {
+      showToast("생년월일을 정확히 입력해주세요", "amber");
       return;
     }
     const normalizedName = normalizeName(name);
@@ -35,8 +35,11 @@ function PublicInviteFormInner() {
       id: `join-${Date.now()}`,
       name,
       nick: "",
-      birthYear: form.birthYear,
-      birth: form.birthYear,
+      birthDate: form.birthDate,
+      birthYear: form.birthDate.slice(0, 4),
+      birth: form.birthDate,
+      gender: form.gender === "female" ? "여" : "남",
+      genderCode: form.gender,
       level: form.level,
       profileImage: form.profileImage,
       status: "대기",
@@ -114,7 +117,8 @@ function PublicInviteFormInner() {
                 </div>
                 {photoName ? <span className="mt-2 block truncate text-xs text-baeruri-muted">{photoName}</span> : null}
               </InviteField>
-              <InviteField label="출생연도" required><input inputMode="numeric" maxLength={4} value={form.birthYear} onChange={(e) => setForm((p) => ({ ...p, birthYear: e.target.value.replace(/\D/g, "").slice(0, 4) }))} className="baeruri-input w-full bg-white tabular-nums" placeholder="예: 1992" /></InviteField>
+              <InviteField label="생년월일" required><input type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={form.birthDate} onChange={(e) => setForm((p) => ({ ...p, birthDate: e.target.value }))} className="baeruri-input w-full bg-white tabular-nums" /></InviteField>
+              <InviteField label="성별" required><select value={form.gender} onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))} className="baeruri-input w-full bg-white"><option value="">성별 선택 *</option><option value="female">여성</option><option value="male">남성</option></select></InviteField>
               <InviteField label="급수" required><select value={form.level} onChange={(e) => setForm((p) => ({ ...p, level: e.target.value }))} className="baeruri-input w-full bg-white">
                 <option value="">급수 선택 *</option><option>S</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option>
               </select></InviteField>

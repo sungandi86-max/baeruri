@@ -7,13 +7,14 @@ import { getMemberDisplayName } from "../../utils/identity";
 import { isEligibleGuestRecruitmentMember } from "../../utils/guest";
 import { useGuestApplications } from "../../hooks/useGuestApplications";
 import { GUEST_APPLICATION_LABELS } from "../../services/guestApplications";
+import { getGuestRecruitmentPhase } from "../../utils/guestRecruitmentPhase";
 
 export function GuestRecruitment(props) {
   if (props.currentMember?.supabaseMember) return <SupabaseGuestRecruitment {...props} />;
   return <LegacyGuestRecruitment {...props} />;
 }
 
-function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, members, currentMember, adminMode }) {
+function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, members, currentMember, adminMode, onGuestApplicationsChanged }) {
   const [guestDetails, setGuestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [feePolicy] = useLocalStorageState("baeruri-fee-policy", BAERURI_FEE_POLICY);
   const [feedback, setFeedback] = useState("");
@@ -70,7 +71,7 @@ function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, 
   if (!event) return <GuestNoMeeting />;
 
   const summary = getGuestSummary(event, votes, guestDetails, payments, members);
-  const phase = getRecruitmentPhase(event, summary.remaining);
+  const phase = getGuestRecruitmentPhase(event, summary.remaining);
   const guestFee = Number(guestData.feeSetting?.guest_fee ?? feePolicy.guest ?? BAERURI_FEE_POLICY.guest);
   const rowCounts = getSupabaseApplicationCounts(guestData.applications);
   const canApplyAsGuest = currentMember.approvalStatus === "approved"
@@ -92,6 +93,7 @@ function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, 
       return;
     }
     const result = await guestData.changeStatus(application.id, status);
+    if (result.ok) await onGuestApplicationsChanged?.();
     setFeedback(result.message);
   };
 
@@ -137,7 +139,7 @@ function LegacyGuestRecruitment({ events, eventId, votes, setVotes, payments, se
   }
 
   const summary = getGuestSummary(event, votes, guestDetails, payments, members);
-  const phase = getRecruitmentPhase(event, summary.remaining);
+  const phase = getGuestRecruitmentPhase(event, summary.remaining);
   const guestFee = Number(feePolicy.guest || BAERURI_FEE_POLICY.guest);
   const eligibleGuestMembers = members.filter(isEligibleGuestRecruitmentMember);
   const sessionViewerMemberId = viewerMemberId ?? sessionMemberId;
@@ -270,7 +272,7 @@ function GuestListMessage({ children }) {
 function SupabaseGuestAction({ phase, application, saving, onApply, onCancel }) {
   if (application) {
     const cancellable = ["pending", "waiting"].includes(application.status);
-    const canReapply = application.status === "cancelled" && phase.canApply;
+    const canReapply = ["cancelled", "rejected"].includes(application.status) && phase.canApply;
     return <div className="mt-4 rounded-2xl bg-baeruri-background p-4"><div className="flex items-center justify-between gap-3"><span className="text-sm text-baeruri-secondary">내 신청 상태</span><strong className="text-sm text-baeruri-text">{GUEST_APPLICATION_LABELS[application.status] || application.status}</strong></div>{cancellable ? <button type="button" disabled={saving} onClick={onCancel} className="mt-3 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-secondary disabled:opacity-50">신청 취소</button> : null}{canReapply ? <button type="button" disabled={saving} onClick={onApply} className="mt-3 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? "다시 신청 중" : "다시 신청하기"}</button> : null}</div>;
   }
   return <button type="button" disabled={!phase.canApply || saving} onClick={onApply} className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:bg-baeruri-border disabled:text-baeruri-muted">{saving ? "신청 저장 중" : phase.actionLabel}</button>;
@@ -279,7 +281,7 @@ function SupabaseGuestAction({ phase, application, saving, onApply, onCancel }) 
 function SupabaseGuestRow({ application, saving, canApprove, onStatus }) {
   const member = application.member || {};
   const appliedAt = application.applied_at ? new Date(application.applied_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "신청일 미기록";
-  return <article className="py-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3">{application.avatarUrl ? <img src={application.avatarUrl} alt={`${member.name || "게스트"} 프로필`} className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-baeruri-pink-soft text-sm font-semibold text-baeruri-pink">{String(member.name || "게").slice(0, 1)}</span>}<div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{member.name || "게스트 회원"}</strong><span className="rounded-full bg-baeruri-lavender px-2 py-1 text-[10px] font-semibold text-baeruri-secondary">{GUEST_APPLICATION_LABELS[application.status] || application.status}</span></div><p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">{member.birth_year || "출생연도 미입력"} · {member.level || "급수 미입력"} · {appliedAt}</p>{application.note ? <p className="mt-1 break-keep text-xs leading-5 text-baeruri-muted">{application.note}</p> : null}</div></div><div className="flex flex-wrap gap-2"><button type="button" disabled={saving || !canApprove} onClick={() => onStatus("approved")} className="min-h-12 rounded-full bg-baeruri-pink-soft px-4 text-xs font-semibold text-baeruri-pink disabled:opacity-40">승인</button><button type="button" disabled={saving} onClick={() => onStatus("waiting")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold disabled:opacity-40">대기</button><button type="button" disabled={saving} onClick={() => onStatus("rejected")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">거절</button></div></div></article>;
+  return <article className="py-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3">{application.avatarUrl ? <img src={application.avatarUrl} alt={`${member.name || "게스트"} 프로필`} className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-baeruri-pink-soft text-sm font-semibold text-baeruri-pink">{String(member.name || "게").slice(0, 1)}</span>}<div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{member.name || "게스트 회원"}</strong><span className="rounded-full bg-baeruri-lavender px-2 py-1 text-[10px] font-semibold text-baeruri-secondary">{GUEST_APPLICATION_LABELS[application.status] || application.status}</span></div><p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">{member.birth_date || member.birth_year || "생년월일 미입력"} · {member.gender === "female" ? "여성" : member.gender === "male" ? "남성" : "성별 미입력"} · {member.level || "급수 미입력"} · {appliedAt}</p>{application.note ? <p className="mt-1 break-keep text-xs leading-5 text-baeruri-muted">{application.note}</p> : null}</div></div><div className="flex flex-wrap gap-2"><button type="button" disabled={saving || !canApprove} onClick={() => onStatus("approved")} className="min-h-12 rounded-full bg-baeruri-pink-soft px-4 text-xs font-semibold text-baeruri-pink disabled:opacity-40">승인</button><button type="button" disabled={saving} onClick={() => onStatus("waiting")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold disabled:opacity-40">대기</button><button type="button" disabled={saving} onClick={() => onStatus("rejected")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">거절</button></div></div></article>;
 }
 
 function getSupabaseApplicationCounts(applications) {
@@ -326,20 +328,6 @@ function getGuestSummary(event, votes, guestDetails, payments, members) {
   const guestIds = new Set(rows.filter((row) => row.vote === ATTENDANCE_VOTE.confirmed).map((row) => String(row.id)));
   const memberCount = joined.filter(([id]) => !guestIds.has(String(id))).length;
   return { members: memberCount, guests: guestIds.size, waiting: entries.filter(([, vote]) => vote === "대기신청").length, remaining: Math.max((event.capacity || 0) - occupied.length, 0), rows };
-}
-
-function getRecruitmentPhase(event, remaining) {
-  const eventDate = new Date(`${event.date}T00:00:00`);
-  const memberClose = new Date(eventDate); memberClose.setDate(memberClose.getDate() - 2); memberClose.setHours(13, 0, 0, 0);
-  const guestClose = new Date(eventDate); guestClose.setDate(guestClose.getDate() - 1); guestClose.setHours(18, 0, 0, 0);
-  const eventEnd = new Date(eventDate); eventEnd.setHours(23, 59, 59, 999);
-  const now = new Date();
-  if (now < memberClose) return { label: "회원 신청 중", canApply: false, actionLabel: "회원 신청 마감 후 오픈" };
-  if (remaining <= 0) return { label: "신청 마감", canApply: false, actionLabel: "잔여 자리가 없어요" };
-  if (now < guestClose) return { label: "게스트 모집 중", canApply: true, actionLabel: "게스트 신청" };
-  if (now < eventDate) return { label: "신청 마감", canApply: false, actionLabel: "게스트 신청 마감" };
-  if (now <= eventEnd) return { label: "정모 진행", canApply: false, actionLabel: "정모가 진행 중이에요" };
-  return { label: "정모 종료", canApply: false, actionLabel: "종료된 정모예요" };
 }
 
 function formatEvent(event) {

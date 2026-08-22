@@ -96,7 +96,7 @@ export const NAVIGATION_HUBS = [
     mobileLabel: "전체",
     icon: "menu",
     tab: "더보기",
-    routes: ["더보기", "사용가이드", "문의/요청", "DB설계", "Supabase연결"],
+    routes: ["더보기", "내정보", "팀원", "사용가이드", "문의/요청", "DB설계", "Supabase연결"],
     roles: ALL_ROLES,
     mobile: true,
     desktop: true,

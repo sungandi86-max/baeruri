@@ -1,10 +1,5 @@
 import { supabase } from "../lib/supabase";
 
-const APPLICATION_SELECT = `
-  id, meeting_id, member_id, status, note, applied_at, decided_at, created_at, updated_at,
-  member:members!guest_applications_member_id_fkey(id, name, level, birth_year, avatar_path, member_type, approval_status, status)
-`;
-
 export const GUEST_APPLICATION_LABELS = Object.freeze({
   pending: "신청 확인 중",
   waiting: "대기",
@@ -27,13 +22,11 @@ export async function resolveSupabaseMeeting(event) {
 
 export async function fetchGuestApplications(meetingId) {
   if (!supabase || !meetingId) return [];
-  const { data, error } = await supabase
-    .from("guest_applications")
-    .select(APPLICATION_SELECT)
-    .eq("meeting_id", meetingId)
-    .order("applied_at", { ascending: true });
+  const { data, error } = await supabase.rpc("get_guest_applications", {
+    target_meeting_id: meetingId,
+  });
   if (error) throw error;
-  return data || [];
+  return (data || []).map(adaptGuestApplication);
 }
 
 export async function submitGuestApplication({ meetingId, note = "" }) {
@@ -46,17 +39,12 @@ export async function submitGuestApplication({ meetingId, note = "" }) {
 }
 
 export async function cancelGuestApplication({ applicationId, memberId }) {
-  const { data, error } = await supabase
-    .from("guest_applications")
-    .update({ status: "cancelled" })
-    .eq("id", applicationId)
-    .eq("member_id", memberId)
-    .in("status", ["pending", "waiting"])
-    .select(APPLICATION_SELECT)
-    .maybeSingle();
+  const { data, error } = await supabase.rpc("cancel_guest_application", {
+    target_application_id: applicationId,
+    target_member_id: memberId,
+  });
   if (error) throw error;
-  if (!data) throw new Error("APPLICATION_NOT_CANCELLABLE");
-  return data;
+  return Array.isArray(data) ? data[0] : data;
 }
 
 export async function setGuestApplicationStatus(applicationId, status) {
@@ -74,4 +62,30 @@ export function isDuplicateApplicationError(error) {
 
 function isUuid(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ""));
+}
+
+function adaptGuestApplication(row) {
+  return {
+    id: row.id,
+    meeting_id: row.meeting_id,
+    member_id: row.member_id,
+    status: row.status,
+    note: row.note,
+    applied_at: row.applied_at,
+    decided_at: row.decided_at,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    member: {
+      id: row.member_id,
+      name: row.member_name,
+      level: row.member_level,
+      birth_date: row.member_birth_date,
+      birth_year: row.member_birth_year,
+      gender: row.member_gender,
+      avatar_path: row.member_avatar_path,
+      member_type: row.member_type,
+      approval_status: row.member_approval_status,
+      status: row.member_status,
+    },
+  };
 }

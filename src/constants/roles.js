@@ -9,6 +9,8 @@ const LEGACY_OPERATOR_ROLES = new Set([OPERATOR_ROLE, "일정담당", "회비담
 
 export const allTabs = [
   { name: "홈", roles: ALL_ROLES },
+  { name: "내정보", roles: ALL_ROLES },
+  { name: "팀원", roles: ALL_ROLES },
   { name: "참석투표", roles: ALL_ROLES },
   { name: "게스트모집", roles: ALL_ROLES },
   { name: "가입링크", roles: STAFF_ROLES },

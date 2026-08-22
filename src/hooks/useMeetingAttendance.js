@@ -1,0 +1,112 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { fetchMeetingAttendance, manageMemberAttendance, submitMemberAttendance } from "../services/attendance";
+
+const ATTENDANCE_VOTE_MAP = Object.freeze({
+  attending: "참석",
+  waiting: "대기신청",
+  absent: "불참",
+  cancelled: "불참",
+});
+
+export function useMeetingAttendance({ enabled, events }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(Boolean(enabled));
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const loadId = useRef(0);
+  const meetingIds = useMemo(() => events.map((event) => String(event.id)).filter(isUuid), [events]);
+  const meetingKey = meetingIds.join("|");
+
+  const refresh = useCallback(async () => {
+    const requestId = ++loadId.current;
+    if (!enabled || !meetingIds.length) {
+      setRows([]);
+      setLoading(false);
+      setErrorMessage("");
+      return;
+    }
+    setLoading(true);
+    setErrorMessage("");
+    try {
+      const nextRows = await fetchMeetingAttendance(meetingIds);
+      if (requestId === loadId.current) setRows(nextRows);
+    } catch {
+      if (requestId === loadId.current) setErrorMessage("참석 정보를 불러오지 못했어요. 기존 저장 정보를 표시합니다.");
+    } finally {
+      if (requestId === loadId.current) setLoading(false);
+    }
+  }, [enabled, meetingKey]);
+
+  useEffect(() => {
+    refresh();
+    return () => { loadId.current += 1; };
+  }, [refresh]);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const onFocus = () => refresh();
+    const onVisibility = () => { if (document.visibilityState === "visible") refresh(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [enabled, refresh]);
+
+  const submit = useCallback(async ({ meetingId, attendanceType, absenceReason = null }) => {
+    setSaving(true);
+    setErrorMessage("");
+    try {
+      const row = await submitMemberAttendance({ meetingId, attendanceType, absenceReason });
+      setRows((current) => [...current.filter((item) => String(item.id) !== String(row.id)), row]);
+      return { ok: true, row };
+    } catch (error) {
+      const message = String(error?.message || "");
+      if (message.includes("absence reason required")) return { ok: false, message: "불참 사유를 입력해주세요." };
+      if (message.includes("formal member required")) return { ok: false, message: "스폰·미스폰 회원만 정모 참석을 신청할 수 있어요." };
+      return { ok: false, message: "참석 상태를 저장하지 못했어요. 잠시 후 다시 시도해주세요." };
+    } finally {
+      setSaving(false);
+    }
+  }, []);
+
+  const manage = useCallback(async ({ meetingId, memberId, attendanceType, checkedIn = false }) => {
+    setSaving(true);
+    setErrorMessage("");
+    try {
+      const row = await manageMemberAttendance({ meetingId, memberId, attendanceType, checkedIn });
+      setRows((current) => [...current.filter((item) => String(item.id) !== String(row.id)), row]);
+      return { ok: true, row };
+    } catch {
+      return { ok: false, message: "참석 상태를 변경하지 못했어요. 운영진 권한과 연결 상태를 확인해주세요." };
+    } finally {
+      setSaving(false);
+    }
+  }, []);
+
+  return { rows, ...buildAttendanceMaps(rows), loading, saving, errorMessage, refresh, submit, manage };
+}
+
+function buildAttendanceMaps(rows) {
+  const voteMap = {};
+  const onsiteMap = {};
+  const absenceReasons = {};
+  const attendanceTypes = {};
+  rows.forEach((row) => {
+    if (!row.member_id) return;
+    const meetingId = String(row.meeting_id);
+    const memberId = String(row.member_id);
+    voteMap[meetingId] = { ...(voteMap[meetingId] || {}), [memberId]: ATTENDANCE_VOTE_MAP[row.attendance_type] || "미신청" };
+    attendanceTypes[meetingId] = { ...(attendanceTypes[meetingId] || {}), [memberId]: row.attendance_type };
+    onsiteMap[`${meetingId}-${memberId}`] = row.checked_in ? "출석" : null;
+    if (row.attendance_type === "absent" && row.absence_reason) {
+      absenceReasons[meetingId] = { ...(absenceReasons[meetingId] || {}), [memberId]: row.absence_reason };
+    }
+  });
+  return { voteMap, onsiteMap, absenceReasons, attendanceTypes };
+}
+
+function isUuid(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ""));
+}

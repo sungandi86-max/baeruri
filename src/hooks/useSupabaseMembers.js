@@ -3,7 +3,7 @@ import { createMemberAvatarUrl } from "../lib/memberAvatars";
 import { adaptSupabaseMember, getDatabaseMemberType, getDatabaseRole } from "../lib/memberAdapter";
 import { fetchApprovedMembers, transferClubLeader as transferClubLeaderRequest, updateApprovedMemberRole, updateApprovedMemberType } from "../services/members";
 
-export function useSupabaseMembers({ enabled, currentAuthUserId, onCurrentMemberRefresh = null }) {
+export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode = false, onCurrentMemberRefresh = null }) {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(Boolean(enabled));
   const [errorMessage, setErrorMessage] = useState("");
@@ -25,7 +25,7 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, onCurrentMember
     setLoading(true);
     setErrorMessage("");
     try {
-      const rows = await fetchApprovedMembers();
+      const rows = await fetchApprovedMembers({ managementMode });
       const adapted = await Promise.all(rows.map(async (row) => {
         let avatarUrl = "";
         if (row.avatar_path) {
@@ -43,7 +43,7 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, onCurrentMember
     } finally {
       if (currentRequestId === requestId.current) setLoading(false);
     }
-  }, [currentAuthUserId, enabled]);
+  }, [currentAuthUserId, enabled, managementMode]);
 
   const refresh = useCallback(() => loadMembers(), [loadMembers]);
 

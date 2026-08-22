@@ -4,10 +4,10 @@ const COURT_MATCH_SELECT = `
   id, meeting_id, match_number, court_number,
   player1_member_id, player2_member_id, player3_member_id, player4_member_id,
   status, started_at, finished_at, created_at, updated_at,
-  player1:members!court_matches_player1_member_id_fkey(id, name, level),
-  player2:members!court_matches_player2_member_id_fkey(id, name, level),
-  player3:members!court_matches_player3_member_id_fkey(id, name, level),
-  player4:members!court_matches_player4_member_id_fkey(id, name, level)
+  player1:members!court_matches_player1_member_id_fkey(id, name, level, gender),
+  player2:members!court_matches_player2_member_id_fkey(id, name, level, gender),
+  player3:members!court_matches_player3_member_id_fkey(id, name, level, gender),
+  player4:members!court_matches_player4_member_id_fkey(id, name, level, gender)
 `;
 
 export const COURT_MATCH_STATUS = Object.freeze({
@@ -33,7 +33,7 @@ export async function fetchCourtMatches(meetingId) {
 export async function fetchApprovedCourtMembers() {
   const { data, error } = await supabase
     .from("members")
-    .select("id, name, level")
+    .select("id, name, level, gender")
     .eq("approval_status", "approved")
     .eq("status", "active")
     .order("name");

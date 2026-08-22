@@ -3,13 +3,15 @@ import { OPERATIONS_MENU_GROUPS } from "../../constants/navigation";
 import { MEMBER_ROLE, OPERATOR_ROLE, isStaffRole } from "../../constants/roles";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
+import { getBaeruriMemberType } from "../../utils/baeruriFees";
 
-export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset, authenticated = false, onSignOut, pendingJoinCount: pendingJoinCountProp }) {
+export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset, authenticated = false, currentMember = null, onSignOut, pendingJoinCount: pendingJoinCountProp }) {
   const [joinRequests] = useLocalStorageState("funcock-join-requests", []);
   const visibleNames = visibleTabs.map((tab) => tab.name);
   const isMemberMode = !isStaffRole(currentRoles);
   const pendingJoinCount = pendingJoinCountProp ?? joinRequests.filter((request) => request.status === "대기").length;
-  const mobileMenuGroups = isMemberMode ? MEMBER_MENU_GROUPS : STAFF_MOBILE_MENU_GROUPS;
+  const isGuestAccount = Boolean(currentMember && getBaeruriMemberType(currentMember) === "게스트");
+  const mobileMenuGroups = filterAttendanceMenu(isMemberMode ? MEMBER_MENU_GROUPS : STAFF_MOBILE_MENU_GROUPS, isGuestAccount);
 
   return (
     <div className="space-y-6">
@@ -21,7 +23,7 @@ export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRol
 
       <MenuGroups groups={mobileMenuGroups} visibleNames={visibleNames} onNavigate={onNavigate} badges={{ "가입 승인": pendingJoinCount }} className="grid gap-4 min-[1200px]:hidden" />
 
-      <MenuGroups groups={isMemberMode ? MEMBER_MENU_GROUPS : OPERATIONS_MENU_GROUPS} visibleNames={visibleNames} onNavigate={onNavigate} className="hidden gap-4 min-[1200px]:grid min-[1200px]:grid-cols-3" />
+      <MenuGroups groups={filterAttendanceMenu(isMemberMode ? MEMBER_MENU_GROUPS : OPERATIONS_MENU_GROUPS, isGuestAccount)} visibleNames={visibleNames} onNavigate={onNavigate} className="hidden gap-4 min-[1200px]:grid min-[1200px]:grid-cols-3" />
 
       <section className="baeruri-panel p-5 sm:p-6" aria-labelledby="admin-mode-title">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -74,6 +76,8 @@ const MEMBER_MENU_GROUPS = [
     icon: "heart",
     description: "내 신청과 이용에 필요한 안내",
     items: [
+      { label: "내 프로필", targets: ["내정보"] },
+      { label: "팀원 프로필", targets: ["팀원"] },
       { label: "정모 신청", targets: ["참석투표"] },
       { label: "사용 가이드", targets: ["사용가이드"] },
       { label: "문의 / 요청", targets: ["문의/요청"] },
@@ -110,6 +114,8 @@ const STAFF_MOBILE_MENU_GROUPS = [
     icon: "book",
     description: "내 신청과 이용 안내",
     items: [
+      { label: "내 프로필", targets: ["내정보"] },
+      { label: "팀원 프로필", targets: ["팀원"] },
       { label: "정모 신청", targets: ["참석투표"] },
       { label: "사용 가이드", targets: ["사용가이드"] },
       { label: "문의 / 요청", targets: ["문의/요청"] },
@@ -162,4 +168,9 @@ function AdminButton({ icon, label, onClick, destructive = false }) {
       <Icon name={icon} size={18} />{label}
     </button>
   );
+}
+
+function filterAttendanceMenu(groups, isGuestAccount) {
+  if (!isGuestAccount) return groups;
+  return groups.map((group) => ({ ...group, items: group.items.filter((item) => item.label !== "정모 신청") }));
 }

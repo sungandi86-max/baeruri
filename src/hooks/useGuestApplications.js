@@ -11,7 +11,7 @@ import {
 } from "../services/guestApplications";
 import { fetchFeeSetting } from "../services/fees";
 
-export function useGuestApplications({ event, currentMember }) {
+export function useGuestApplications({ event, currentMember, enabled = true }) {
   const [meeting, setMeeting] = useState(null);
   const [applications, setApplications] = useState([]);
   const [feeSetting, setFeeSetting] = useState(null);
@@ -22,6 +22,14 @@ export function useGuestApplications({ event, currentMember }) {
 
   const refresh = useCallback(async () => {
     const requestId = ++loadId.current;
+    if (!enabled) {
+      setMeeting(null);
+      setApplications([]);
+      setFeeSetting(null);
+      setLoading(false);
+      setErrorMessage("");
+      return;
+    }
     setLoading(true);
     setErrorMessage("");
     try {
@@ -52,7 +60,7 @@ export function useGuestApplications({ event, currentMember }) {
     } finally {
       if (requestId === loadId.current) setLoading(false);
     }
-  }, [event]);
+  }, [enabled, event]);
 
   useEffect(() => {
     refresh();
@@ -66,7 +74,7 @@ export function useGuestApplications({ event, currentMember }) {
 
   const apply = async (note = "") => {
     if (!meeting || !currentMember?.id) return { ok: false, message: "신청할 정모 연결을 확인해주세요." };
-    if (ownApplication && ownApplication.status !== "cancelled") return { ok: false, message: GUEST_APPLICATION_LABELS[ownApplication.status] || "이미 신청한 정모예요." };
+    if (ownApplication && !["cancelled", "rejected"].includes(ownApplication.status)) return { ok: false, message: GUEST_APPLICATION_LABELS[ownApplication.status] || "이미 신청한 정모예요." };
     setSaving(true);
     setErrorMessage("");
     try {
@@ -78,6 +86,9 @@ export function useGuestApplications({ event, currentMember }) {
         await refresh();
         return { ok: false, message: "이미 이 정모에 신청 내역이 있어요." };
       }
+      const message = String(error?.message || "");
+      if (message.includes("guest recruitment closed")) return { ok: false, message: "현재는 게스트 신청 기간이 아니에요." };
+      if (message.includes("meeting capacity reached")) return { ok: false, message: "잔여 자리가 없어 신청할 수 없어요." };
       return { ok: false, message: "게스트 신청을 저장하지 못했어요. 잠시 후 다시 시도해주세요." };
     } finally {
       setSaving(false);
@@ -104,7 +115,8 @@ export function useGuestApplications({ event, currentMember }) {
       await setGuestApplicationStatus(applicationId, status);
       await refresh();
       return { ok: true, message: `게스트 신청을 ${GUEST_APPLICATION_LABELS[status]} 상태로 변경했어요.` };
-    } catch {
+    } catch (error) {
+      if (String(error?.message || "").includes("meeting capacity reached")) return { ok: false, message: "잔여 자리가 없어 승인할 수 없어요." };
       return { ok: false, message: "신청 상태를 변경하지 못했어요. 권한과 현재 상태를 확인해주세요." };
     } finally {
       setSaving(false);

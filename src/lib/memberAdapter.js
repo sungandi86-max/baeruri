@@ -21,6 +21,11 @@ const MEMBER_TYPE_DB_MAP = {
   미스폰: "non_sponsor",
 };
 
+const GENDER_MAP = {
+  female: "여",
+  male: "남",
+};
+
 export function getLegacyRoles(role) {
   return ROLE_MAP[role] || ROLE_MAP.member;
 }
@@ -48,8 +53,11 @@ export function adaptSupabaseMember(member, avatarUrl = "", currentAuthUserId = 
     name: member.name,
     nick: member.nickname || "",
     level: member.level || "",
-    birthYear: member.birth_year ? String(member.birth_year) : "",
-    birth: member.birth_year ? String(member.birth_year) : "",
+    birthDate: member.birth_date || "",
+    birthYear: member.birth_date ? String(member.birth_date).slice(0, 4) : member.birth_year ? String(member.birth_year) : "",
+    birth: member.birth_date ? formatBirthDate(member.birth_date) : member.birth_year ? String(member.birth_year) : "",
+    gender: GENDER_MAP[member.gender] || "",
+    genderCode: member.gender || "",
     avatarPath: member.avatar_path || "",
     profileImage: avatarUrl,
     memberType,
@@ -60,4 +68,9 @@ export function adaptSupabaseMember(member, avatarUrl = "", currentAuthUserId = 
     isCurrentUser: Boolean(currentAuthUserId && member.auth_user_id === currentAuthUserId),
     supabaseMember: member,
   };
+}
+
+function formatBirthDate(value) {
+  const [year, month, day] = String(value).split("-");
+  return year && month && day ? `${year}.${month}.${day}` : String(value || "");
 }

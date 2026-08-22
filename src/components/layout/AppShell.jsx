@@ -29,6 +29,10 @@ import { GuestRecruitment } from "../screens/GuestRecruitment";
 import { usePendingMembers } from "../../hooks/usePendingMembers";
 import { useSupabaseMembers } from "../../hooks/useSupabaseMembers";
 import { useSaturdayMeetings } from "../../hooks/useSaturdayMeetings";
+import { useMeetingAttendance } from "../../hooks/useMeetingAttendance";
+import { MyProfile } from "../screens/MyProfile";
+import { BrandLogo } from "../ui/BrandLogo";
+import { getPrimaryEvent, mergeAttendanceStatus, mergeAttendanceVotes, mergeAuthenticatedMember } from "../../utils/appShellData";
 
 const initialMembers = [];
 const defaultEvents = [];
@@ -61,8 +65,8 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   };
   const cancelPassword = () => { setPendingRole(null); setPendingTab("홈"); setPwInput(""); setPwError(false); };
   const isStaff = isStaffRole(currentRoles); const isClubLeader = isClubLeaderRole(currentRoles);
-  const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember && isStaff), currentAuthUserId: authMember?.authUserId, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && isStaff && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
-  const membersViewSource = authMember && isStaff ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
+  const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember), currentAuthUserId: authMember?.authUserId, managementMode: isStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
+  const membersViewSource = authMember ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
   const meetingDirectory = useSaturdayMeetings({ enabled: Boolean(authMember) });
   const meetingSource = authMember ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
@@ -70,12 +74,18 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
   const archivedIdSet = new Set(archivedEventIds.map(String));
   const visibleEvents = meetingSource === "supabase" ? events : events.filter((event) => !archivedIdSet.has(String(event.id)));
+  const attendanceDirectory = useMeetingAttendance({ enabled: Boolean(authMember && meetingSource === "supabase"), events: visibleEvents });
+  const effectiveVotes = mergeAttendanceVotes(votes, attendanceDirectory.voteMap);
+  const effectiveAttendance = mergeAttendanceStatus(attendance, attendanceDirectory.onsiteMap);
   const viewerMemberId = authMember?.id ?? members.find((member) => member?.isCurrentUser === true)?.id ?? null;
   const isMemberMode = !isStaff;
   const canReviewJoinRequests = isStaff;
   const pendingMembers = usePendingMembers(Boolean(authMember && canReviewJoinRequests));
   const refreshMembershipData = async () => {
     await Promise.all([pendingMembers.refresh(), memberDirectory.refresh()]);
+  };
+  const refreshOwnProfile = async () => {
+    await Promise.all([onRefreshAuthMember?.(), memberDirectory.refresh()]);
   };
   const desktopNavigation = getVisibleNavigationHubs(currentRoles, "desktop");
   const bottomNavigation = getMobileNavigationHubs(currentRoles);
@@ -125,17 +135,19 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const render = () => {
     const requestedTab = allTabs.find((tab) => tab.name === activeTab);
     if (requestedTab && !hasRoleAccess(requestedTab.roles, currentRoles)) {
-      return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
+      return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={effectiveVotes} attendance={effectiveAttendance} attendanceTypes={attendanceDirectory.attendanceTypes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} currentMember={authMember} visibleTabs={visibleTabs} />;
     }
-    if (activeTab === "홈") return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
-    if (activeTab === "정모상세") return <EventDetail event={visibleEvents.find((event) => String(event.id) === String(selectedEventId)) || visibleEvents[0]} members={members} votes={votes} attendance={attendance} onNavigate={navigateTo} onBack={() => setActiveTab("홈")} initialTab={eventDetailTab} canManage={currentRoles.some((role) => role !== "회원")} viewerMemberId={viewerMemberId} currentMember={authMember} />;
+    if (activeTab === "홈") return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={effectiveVotes} attendance={effectiveAttendance} attendanceTypes={attendanceDirectory.attendanceTypes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} currentMember={authMember} visibleTabs={visibleTabs} />;
+    if (activeTab === "내정보") return <MyProfile member={authMember} onSaved={refreshOwnProfile} onBack={() => setActiveTab("더보기")} />;
+    if (activeTab === "팀원") return <Members members={members} setMembers={setMembers} source={membersViewSource} loading={memberDirectory.loading} errorMessage={memberDirectory.errorMessage} onRefresh={authMember ? memberDirectory.refresh : null} directoryMode />;
+    if (activeTab === "정모상세") return <EventDetail event={visibleEvents.find((event) => String(event.id) === String(selectedEventId)) || visibleEvents[0]} members={members} votes={effectiveVotes} attendance={effectiveAttendance} onNavigate={navigateTo} onBack={() => setActiveTab("홈")} initialTab={eventDetailTab} canManage={currentRoles.some((role) => role !== "회원")} viewerMemberId={viewerMemberId} currentMember={authMember} />;
     if (activeTab === "대회") return <TournamentComingSoon />;
     if (activeTab === "가입링크") return <InviteLink />;
     if (activeTab === "예약현황" || activeTab === "일정등록") return <ScheduleView events={visibleEvents} votes={votes} source={meetingSource} loading={meetingDirectory.loading} saving={meetingDirectory.saving} errorMessage={meetingDirectory.errorMessage} mutationErrorMessage={meetingDirectory.mutationErrorMessage} onRefresh={authMember ? meetingDirectory.refresh : null} onCreateEvent={createMeetingEvent} onUpdateEvent={updateMeetingEvent} onDeleteEvent={deleteMeetingEvent} />;
-    if (activeTab === "참석투표") return <PollView members={members} events={visibleEvents} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} attendance={attendance} setAttendance={setAttendance} viewerMemberId={viewerMemberId} />;
-    if (activeTab === "게스트모집") return <GuestRecruitment events={visibleEvents} eventId={selectedGuestEventId} votes={votes} setVotes={setVotes} payments={payments} setPayments={setPayments} members={members} currentMember={authMember} viewerMemberId={viewerMemberId} adminMode={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} />;
-    if (activeTab === "참석관리") return <AttendanceManage members={members} events={visibleEvents} votes={votes} setVotes={setVotes} attendance={attendance} setAttendance={setAttendance} />;
-    if (activeTab === "현장모드" || activeTab === "자동대진") return <LiveCourt members={members} events={visibleEvents} votes={votes} attendance={attendance} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} />;
+    if (activeTab === "참석투표") return <PollView members={members} events={visibleEvents} votes={effectiveVotes} setVotes={setVotes} payments={payments} setPayments={setPayments} attendance={effectiveAttendance} setAttendance={setAttendance} attendanceTypes={attendanceDirectory.attendanceTypes} viewerMemberId={viewerMemberId} currentMember={authMember} onSubmitAttendance={authMember && meetingSource === "supabase" ? attendanceDirectory.submit : null} attendanceSaving={attendanceDirectory.saving} attendanceErrorMessage={attendanceDirectory.errorMessage} />;
+    if (activeTab === "게스트모집") return <GuestRecruitment events={visibleEvents} eventId={selectedGuestEventId} votes={effectiveVotes} setVotes={setVotes} payments={payments} setPayments={setPayments} members={members} currentMember={authMember} viewerMemberId={viewerMemberId} adminMode={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} onGuestApplicationsChanged={attendanceDirectory.refresh} />;
+    if (activeTab === "참석관리") return <AttendanceManage members={members} events={visibleEvents} votes={effectiveVotes} setVotes={setVotes} attendance={effectiveAttendance} setAttendance={setAttendance} absenceReasons={attendanceDirectory.absenceReasons} attendanceTypes={attendanceDirectory.attendanceTypes} onManageAttendance={authMember && meetingSource === "supabase" ? attendanceDirectory.manage : null} attendanceSaving={attendanceDirectory.saving} />;
+    if (activeTab === "현장모드" || activeTab === "자동대진") return <LiveCourt members={members} events={visibleEvents} votes={effectiveVotes} attendance={effectiveAttendance} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} />;
     if (activeTab === "회비관리") return <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} />;
     if (activeTab === "정산관리") return authMember ? <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} /> : <Settlement payments={payments} setPayments={setPayments} />;
     if (activeTab === "카톡공유") return <KakaoShare events={visibleEvents} payments={payments} />;
@@ -147,8 +159,8 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     if (activeTab === "사용가이드") return <Guide />;
     if (activeTab === "DB설계") return <DatabaseDesign />;
     if (activeTab === "Supabase연결") return <SupabaseConnect />;
-    if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} onNavigate={navigateTo} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} authenticated={Boolean(authMember)} onSignOut={onSignOut} pendingJoinCount={authMember ? pendingMembers.requests.length : undefined} />;
-    return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={votes} attendance={attendance} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} visibleTabs={visibleTabs} />;
+    if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} onNavigate={navigateTo} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} authenticated={Boolean(authMember)} currentMember={authMember} onSignOut={onSignOut} pendingJoinCount={authMember ? pendingMembers.requests.length : undefined} />;
+    return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={effectiveVotes} attendance={effectiveAttendance} attendanceTypes={attendanceDirectory.attendanceTypes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} currentMember={authMember} visibleTabs={visibleTabs} />;
   };
 
   return (
@@ -183,11 +195,14 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
           <button type="button" onClick={() => navigateTo("홈")} className="flex min-h-12 items-center rounded-2xl pr-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
             <BrandLogo />
           </button>
+          <div className="flex items-center gap-1">
+            {authMember ? <button type="button" onClick={() => navigateTo("내정보")} aria-label="내 프로필 설정" className="flex h-12 w-12 items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">{authMember.profileImage ? <img src={authMember.profileImage} alt="" width="40" height="40" className="h-10 w-10 rounded-2xl object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-sm font-bold text-baeruri-pink">{String(authMember.name || "배").slice(0, 1)}</span>}</button> : null}
           {!isMemberMode && (
             <button type="button" onClick={() => navigateTo("더보기")} aria-label="전체 메뉴 열기" className="flex h-12 w-12 items-center justify-center rounded-2xl text-baeruri-text transition-colors hover:bg-baeruri-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink active:scale-[0.98]">
               <Icon name="menu" />
             </button>
           )}
+          </div>
         </div>
       </header>
 
@@ -235,26 +250,4 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
       )}
     </div>
   );
-}
-
-function BrandLogo({ size = "mobile" }) {
-  return (
-    <span className={`baeruri-logo-crop ${size === "desktop" ? "baeruri-logo-crop-desktop" : ""}`}>
-      <img src="/brand/baeruri-logo.png" alt="TEAM BAERURI" width="800" height="800" />
-    </span>
-  );
-}
-
-function getPrimaryEvent(events) {
-  const sorted = [...events].sort((a, b) => String(a.date).localeCompare(String(b.date)));
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  return sorted.find((event) => event.date >= today) || sorted.at(-1);
-}
-
-function mergeAuthenticatedMember(members, authMember, preferExisting = false) {
-  if (!authMember) return members;
-  const existingIndex = members.findIndex((member) => String(member.id) === String(authMember.id) || (member.authUserId && member.authUserId === authMember.authUserId));
-  if (existingIndex < 0) return [authMember, ...members];
-  return members.map((member, index) => index === existingIndex ? (preferExisting ? { ...authMember, ...member } : { ...member, ...authMember }) : member);
 }

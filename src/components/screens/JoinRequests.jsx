@@ -21,7 +21,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
 
   const approve = async (request) => {
     const memberType = approvalMemberTypes[request.id] || (MEMBER_TYPES.includes(request.memberType) ? request.memberType : "게스트");
-    if (!hasRequiredMemberProfile({ ...request, memberType }) || (isSupabaseMode && !request.avatar_path)) return showToast("사진·실명·출생연도·급수·회원 유형을 확인해주세요", "amber");
+    if (!hasRequiredMemberProfile({ ...request, memberType }, { requireExtended: isSupabaseMode }) || (isSupabaseMode && !request.avatar_path)) return showToast("사진·실명·생년월일·성별·급수·회원 유형을 확인해주세요", "amber");
     if (isSupabaseMode) {
       const { error } = await supabase.rpc("approve_member", { target_member_id: request.id, target_member_type: getDatabaseMemberType(memberType) });
       if (error) return showToast("가입 승인을 완료하지 못했어요. 권한과 연결 상태를 확인해주세요", "amber");
@@ -79,7 +79,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
       <section className="baeruri-panel p-5 sm:p-6">
         <p className="text-sm font-semibold text-baeruri-pink">회원 관리</p>
         <h1 className="font-baeruri-display mt-1 text-[24px]">가입 승인</h1>
-        <p className="mt-2 break-keep text-sm text-baeruri-secondary">사진, 실명, 출생연도와 급수를 확인하고 <span className="whitespace-nowrap">회원 유형을 지정합니다.</span></p>
+        <p className="mt-2 break-keep text-sm text-baeruri-secondary">사진, 실명, 생년월일, 성별과 급수를 확인하고 <span className="whitespace-nowrap">회원 유형을 지정합니다.</span></p>
         <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-2 rounded-2xl bg-baeruri-background px-4 py-3 text-sm"><RequestSummary label="전체 신청" value={requests.length} /><RequestSummary label="대기" value={requests.filter((request) => request.status === "대기").length} /><RequestSummary label="승인" value={requests.filter((request) => request.status === "승인").length} /><RequestSummary label="거절" value={requests.filter((request) => request.status === "거절").length} /></dl>
       </section>
 
@@ -120,7 +120,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
                 const approvalMemberType = request.status === "승인" && MEMBER_TYPES.includes(request.memberType)
                   ? request.memberType
                   : approvalMemberTypes[request.id] || (MEMBER_TYPES.includes(request.memberType) ? request.memberType : "게스트");
-                const canApprove = hasRequiredMemberProfile({ ...request, memberType: approvalMemberType }) && (!isSupabaseMode || Boolean(request.avatar_path));
+                const canApprove = hasRequiredMemberProfile({ ...request, memberType: approvalMemberType }, { requireExtended: isSupabaseMode }) && (!isSupabaseMode || Boolean(request.avatar_path));
                 return (
                   <div key={request.id} className="rounded-2xl border border-baeruri-border p-5">
                     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -132,7 +132,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
                           <Badge tone={request.status === "승인" ? "green" : request.status === "거절" ? "red" : "amber"}>{request.status}</Badge>
                           <Badge tone="blue">{request.level}</Badge>
                         </div>
-                        <p className="mt-2 break-keep text-sm text-baeruri-secondary">출생연도 {request.birthYear || request.birth || "미입력"} · 급수 {request.level || "미입력"}</p>
+                        <p className="mt-2 break-keep text-sm text-baeruri-secondary">{request.birthDate || request.birthYear || request.birth || "생년월일 미입력"} · {request.gender === "female" || request.gender === "여" ? "여성" : request.gender === "male" || request.gender === "남" ? "남성" : "성별 미입력"} · 급수 {request.level || "미입력"}</p>
                         <p className="mt-1 break-keep text-xs text-baeruri-muted">신청일 {formatRequestDate(request.createdAt)}</p>
                         {request.memo ? <p className="mt-1 break-keep text-sm text-baeruri-muted">{request.memo}</p> : null}
                         </div>
@@ -190,7 +190,9 @@ function RequestPhoto({ request }) {
 function mapSupabaseRequest(request) {
   return {
     ...request,
-    birthYear: request.birth_year ? String(request.birth_year) : "",
+    birthDate: request.birth_date || "",
+    birthYear: request.birth_date ? String(request.birth_date).slice(0, 4) : request.birth_year ? String(request.birth_year) : "",
+    gender: request.gender || "",
     profileImage: request.avatarUrl || "",
     memberType: request.member_type ? getLegacyMemberType(request.member_type) : "",
     status: request.approval_status === "pending" ? "대기" : request.approval_status === "approved" ? "승인" : "거절",
