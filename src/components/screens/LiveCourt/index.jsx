@@ -110,14 +110,14 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
         </div>
 
-        {canManage ? <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
+        <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
           <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
           <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
 
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
           <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} showCriteria />
-        </aside> : <aside className="rounded-[20px] border border-baeruri-border bg-white p-5"><h3 className="font-baeruri-display text-xl">운영진이 경기를 준비하고 있어요</h3><p className="mt-2 text-sm leading-6 text-baeruri-secondary">회원은 현재 경기와 다음 경기를 실시간으로 확인할 수 있습니다.</p></aside>}
+        </aside>
       </div>
     );
   }
