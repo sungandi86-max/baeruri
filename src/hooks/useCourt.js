@@ -28,6 +28,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const [partnerA, setPartnerA] = useState("");
   const [partnerB, setPartnerB] = useState("");
   const [partnerRequestType, setPartnerRequestType] = useState("normal");
+  const [manualPlayers, setManualPlayers] = useState(["", "", "", ""]);
   const [matchType, setMatchType] = useState("여복");
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [nowTick, setNowTick] = useState(Date.now());
@@ -36,6 +37,14 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     const timer = window.setInterval(() => setNowTick(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!events.length) {
+      if (selectedEventId) setSelectedEventId("");
+      return;
+    }
+    if (!events.some((event) => String(event.id) === String(selectedEventId))) setSelectedEventId(events[0].id);
+  }, [events, selectedEventId]);
 
   const courtNames = ["직코", "1코트", "2코트", "3코트"];
   const normalizeCourt = (court, index) => {
@@ -69,13 +78,30 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     setMatchType(selectedEvent.matchType === "혼복데이" ? "혼복" : "여복");
   }, [selectedEvent?.id, selectedEvent?.matchType]);
   const queue = queueByEvent[selectedEvent?.id] || [];
-  const courtCount = selectedEvent?.courtCount || 3;
+  const courtCount = Math.min(Math.max(Number(selectedEvent?.courtCount) || 3, 1), 6);
   const sourceCourts = supabaseMode ? buildSupabaseCourts(supabaseCourt.matches, courtCount) : safeCourts;
   const meetingCourts = sourceCourts.filter((court) => court.name !== "직코");
-  const activeCourts = meetingCourts.slice(0, selectedEvent?.courtCount || 3);
+  const activeCourts = meetingCourts.slice(0, courtCount);
   const activeQueue = queue.filter((name) => !paused.includes(name));
   const currentCourtPlayers = activeCourts.flatMap((court) => [...(court.a || []), ...(court.b || [])]);
   const scores = LEVEL_SCORES;
+
+  useEffect(() => {
+    if (supabaseMode) return;
+    setCourts((current) => {
+      const normalized = current.map(normalizeCourt);
+      const existingMeetingCourts = normalized.filter((court) => court.name !== "직코");
+      if (existingMeetingCourts.length >= courtCount) return current;
+      const additions = Array.from({ length: courtCount - existingMeetingCourts.length }, (_, index) => ({
+        name: `${existingMeetingCourts.length + index + 1}코트`,
+        status: "대기",
+        a: [],
+        b: [],
+        startedAt: null,
+      }));
+      return [...current, ...additions];
+    });
+  }, [courtCount, supabaseMode, setCourts]);
 
   const setQueue = (next) => {
     if (!selectedEvent?.id) return;
@@ -245,6 +271,64 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     showToast(`${displayName(name)} 추가 완료`, "green");
   };
 
+  const moveQueue = (name, direction) => {
+    setQueue((prev) => {
+      const index = prev.indexOf(name);
+      const target = index + direction;
+      if (index < 0 || target < 0 || target >= prev.length) return prev;
+      const nextQueue = [...prev];
+      [nextQueue[index], nextQueue[target]] = [nextQueue[target], nextQueue[index]];
+      return nextQueue;
+    });
+  };
+
+  const startManualGame = async () => {
+    if (!canManage) return showToast("운영진만 자유대진을 시작할 수 있어요", "amber");
+    if (!selectedEvent?.id) return showToast("먼저 정모를 선택해주세요", "amber");
+    const players = manualPlayers.filter(Boolean);
+    if (players.length !== 4 || new Set(players).size !== 4) return showToast("서로 다른 선수 4명을 선택해주세요", "amber");
+    if (players.some((player) => !activeQueue.includes(player))) return showToast("현재 대기 중인 선수만 자유대진에 배정할 수 있어요", "amber");
+    if (players.some((player) => currentCourtPlayers.includes(player))) return showToast("이미 경기 중인 선수는 자유대진에 배정할 수 없어요", "amber");
+    const openCourt = activeCourts.find((court) => court.status !== "경기중");
+    if (!openCourt) return showToast("비어 있는 코트가 없습니다", "amber");
+    let startedAt = Date.now();
+    let gameId = `${selectedEvent.id}-${openCourt.name}-${startedAt}`;
+    if (supabaseMode) {
+      if (!canManage) return;
+      const playerIds = players.map(resolveSupabaseMemberId);
+      if (playerIds.some((id) => !id)) return showToast("Supabase 회원 ID가 연결되지 않은 참가자가 있어 경기를 만들 수 없습니다", "amber");
+      const result = await supabaseCourt.createAndStart({ courtNumber: parseCourtNumber(openCourt.name), playerIds });
+      if (!result.ok) return showToast(result.message, "amber");
+      gameId = result.match.id;
+      startedAt = result.match.started_at ? new Date(result.match.started_at).getTime() : startedAt;
+    }
+    setCourts((prev) => prev.map((court) => court.name === openCourt.name ? { ...court, status: "경기중", a: players.slice(0, 2), b: players.slice(2, 4), startedAt, gameId } : court));
+    setQueue((prev) => prev.filter((name) => !players.includes(name)));
+    clearQueueJoined(players);
+    setManualPlayers(["", "", "", ""]);
+    showToast(`${openCourt.name} 자유대진을 시작했어요`, "green");
+  };
+
+  const replaceCourtPlayer = async (courtName, currentPlayer, replacementPlayer) => {
+    if (!canManage) return showToast("운영진만 선수를 교체할 수 있어요", "amber");
+    if (!replacementPlayer || currentPlayer === replacementPlayer) return;
+    const court = activeCourts.find((item) => item.name === courtName);
+    if (!court || court.status !== "경기중" || !activeQueue.includes(replacementPlayer)) return showToast("현재 대기 중인 선수만 교체할 수 있어요", "amber");
+    const nextA = court.a.map((player) => player === currentPlayer ? replacementPlayer : player);
+    const nextB = court.b.map((player) => player === currentPlayer ? replacementPlayer : player);
+    if (supabaseMode) {
+      const playerIds = [...nextA, ...nextB].map(resolveSupabaseMemberId);
+      if (playerIds.some((id) => !id)) return showToast("Supabase 회원 ID 연결을 확인해주세요", "amber");
+      const result = await supabaseCourt.replacePlayers(court.gameId, [...court.a, ...court.b], playerIds);
+      if (!result.ok) return showToast(result.message, "amber");
+    }
+    setCourts((prev) => prev.map((item) => item.name === courtName ? { ...item, a: nextA, b: nextB } : item));
+    setQueue((prev) => [currentPlayer, ...prev.filter((player) => player !== replacementPlayer && player !== currentPlayer)]);
+    markQueueJoined([currentPlayer]);
+    clearQueueJoined([replacementPlayer]);
+    showToast(`${displayName(currentPlayer)} → ${displayName(replacementPlayer)} 교체 완료`, "green");
+  };
+
   const startGame = async () => {
     if (!selectedEvent?.id) return showToast("먼저 정모를 선택해주세요", "amber");
     if (!next) return showToast("대기열에 4명 이상 필요합니다", "amber");
@@ -362,6 +446,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     partnerA, setPartnerA,
     partnerB, setPartnerB,
     partnerRequestType, setPartnerRequestType,
+    manualPlayers, setManualPlayers,
     matchType, setMatchType,
     queue, setQueue,
     activeQueue,
@@ -384,8 +469,11 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     formatElapsed,
     syncFromAttendance,
     addQueue,
+    moveQueue,
     startGame,
+    startManualGame,
     endGame,
+    replaceCourtPlayer,
     removeQueue,
     deleteGameResult,
     addPartnerRequest,

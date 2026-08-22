@@ -1,4 +1,4 @@
-import { ALL_ROLES, STAFF_ROLES, hasRoleAccess } from "./roles";
+import { ALL_ROLES, STAFF_ROLES, hasRoleAccess, isStaffRole } from "./roles";
 
 // Visible TEAM BAERURI business hubs. Legacy route ids stay in `routes`
 // only so saved links and internal dispatch keep working.
@@ -21,12 +21,25 @@ export const NAVIGATION_HUBS = [
     mobileLabel: "정모",
     icon: "calendar",
     tab: "현장모드",
-    routes: ["현장모드", "정모상세", "참석투표", "일정등록", "참석관리", "예약현황", "자동대진", "카톡공유"],
+    routes: ["현장모드", "자동대진", "정모상세", "참석투표", "일정등록", "참석관리", "예약현황", "카톡공유"],
     roles: ALL_ROLES,
     mobile: true,
     desktop: true,
     moreMenu: true,
     description: "일정, 참석, 게임과 기록",
+  },
+  {
+    id: "game",
+    label: "게임 운영",
+    mobileLabel: "게임",
+    icon: "activity",
+    tab: "현장모드",
+    routes: ["현장모드", "자동대진"],
+    roles: STAFF_ROLES,
+    mobile: true,
+    desktop: false,
+    moreMenu: false,
+    description: "현재 코트와 현장 대진 운영",
   },
   {
     id: "guest",
@@ -195,8 +208,14 @@ export function getVisibleNavigationHubs(userRoles, surface) {
 
 export function getMobileNavigationHubs(userRoles) {
   const visible = getVisibleNavigationHubs(userRoles, "mobile");
-  const preferredIds = ["home", "meeting", "guest", "all-menu"];
-  return preferredIds.map((id) => visible.find((hub) => hub.id === id)).filter(Boolean);
+  const preferredIds = isStaffRole(userRoles)
+    ? ["home", "meeting", "guest", "game", "all-menu"]
+    : ["home", "meeting", "guest", "all-menu"];
+  return preferredIds.map((id) => {
+    const hub = visible.find((item) => item.id === id);
+    if (id === "meeting" && hub && isStaffRole(userRoles)) return { ...hub, tab: "일정등록" };
+    return hub;
+  }).filter(Boolean);
 }
 
 export function isHubActive(hub, activeRoute) {

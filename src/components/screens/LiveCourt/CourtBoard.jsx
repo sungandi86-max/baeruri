@@ -3,7 +3,7 @@ import { Card, CardContent } from "../../ui/Card";
 import { Button } from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 
-export function CourtBoard({ activeCourts, formatElapsed, displayName, displayTeam, endGame, canManage = true }) {
+export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, displayName, displayTeam, endGame, replaceCourtPlayer, saving = false, canManage = true }) {
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-2 min-[1500px]:grid-cols-3">
       {activeCourts.map((court) => (
@@ -27,6 +27,7 @@ export function CourtBoard({ activeCourts, formatElapsed, displayName, displayTe
                   <Button onClick={() => endGame(court.name, "B팀 승")} variant="outline" className="w-full min-h-[52px] rounded-full text-sm whitespace-nowrap">B승</Button>
                   <Button onClick={() => endGame(court.name, "무기록")} variant="outline" className="w-full min-h-[52px] rounded-full text-sm whitespace-nowrap">종료</Button>
                 </div> : null}
+                {canManage && activeQueue.length ? <PlayerSwapDetails court={court} activeQueue={activeQueue} displayName={displayName} saving={saving} onReplace={replaceCourtPlayer} /> : null}
                 </div>
               </div>
             ) : (
@@ -36,6 +37,18 @@ export function CourtBoard({ activeCourts, formatElapsed, displayName, displayTe
         </Card>
       ))}
     </div>
+  );
+}
+
+function PlayerSwapDetails({ court, activeQueue, displayName, saving, onReplace }) {
+  const players = [...court.a, ...court.b];
+  return (
+    <details className="mt-3 rounded-2xl border border-baeruri-border bg-white">
+      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-3 text-xs font-semibold outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">선수 교체 <span className="text-baeruri-muted">대기 선수 선택</span></summary>
+      <div className="space-y-2 border-t border-baeruri-border p-3">
+        {players.map((player, index) => <label key={`${court.name}-${player}-${index}`} className="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-2"><span className="truncate text-xs font-semibold text-baeruri-secondary">{displayName(player)}</span><select aria-label={`${displayName(player)} 교체 선수`} value={player} disabled={saving} onChange={(event) => onReplace(court.name, player, event.target.value)} className="min-h-12 min-w-0 rounded-xl border border-baeruri-border bg-white px-3 text-xs outline-none focus:border-baeruri-pink"><option value={player}>유지</option>{activeQueue.map((name) => <option key={name} value={name}>{displayName(name)}</option>)}</select></label>)}
+      </div>
+    </details>
   );
 }
 

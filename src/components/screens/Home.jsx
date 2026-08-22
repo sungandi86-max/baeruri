@@ -7,6 +7,7 @@ import { useGuestApplications } from "../../hooks/useGuestApplications";
 import { GUEST_APPLICATION_LABELS } from "../../services/guestApplications";
 import { Icon } from "../ui/Icon";
 import { getGuestRecruitmentPhase } from "../../utils/guestRecruitmentPhase";
+import { useMeetingGuestPayments } from "../../hooks/useMeetingGuestPayments";
 
 const quickMenus = [
   { title: "정모", tab: "현장모드", icon: "calendar" },
@@ -63,15 +64,19 @@ function getDday(dateValue) {
   return diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
 }
 
-function getEventSummary(event, votes, guestDetails) {
+function getEventSummary(event, votes, guestDetails, members = []) {
   const entries = Object.entries(votes[event?.id] || {});
   const joinedIds = entries.filter(([, type]) => type === ATTENDANCE_VOTE.confirmed).map(([id]) => id);
   const occupiedIds = entries.filter(([, type]) => [ATTENDANCE_VOTE.applied, ATTENDANCE_VOTE.confirmed].includes(type)).map(([id]) => id);
   const applicationIds = entries.filter(([, type]) => [ATTENDANCE_VOTE.applied, ATTENDANCE_VOTE.confirmed, ATTENDANCE_VOTE.waiting].includes(type)).map(([id]) => id);
   const waiting = entries.filter(([, type]) => type === ATTENDANCE_VOTE.waiting).length;
-  const guests = joinedIds.filter((id) => String(id).startsWith("guest-") || guestDetails[id]).length;
+  const waitingIds = entries.filter(([, type]) => type === ATTENDANCE_VOTE.waiting).map(([id]) => id);
+  const guests = joinedIds.filter((id) => {
+    const member = members.find((item) => String(item.id) === String(id));
+    return getBaeruriMemberType(member) === "게스트" || String(id).startsWith("guest-") || guestDetails[id];
+  }).length;
   const remaining = Math.max((event?.capacity || 0) - occupiedIds.length, 0);
-  return { joinedIds, applicationIds, waiting, guests, remaining, recruitment: getGuestRecruitmentPhase(event, remaining) };
+  return { joinedIds, applicationIds, waiting, waitingIds, guests, remaining, recruitment: getGuestRecruitmentPhase(event, remaining) };
 }
 
 export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, payments, onNavigate, onOpenEvent, onOpenGuest, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
@@ -79,9 +84,9 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
   const [partnerRequests] = useLocalStorageState("funcock-partner-requests", []);
   const homeEvents = getHomeEvents(events);
   const { weeklyEvent, nextEvent } = getMobileSchedule(events);
-  const weeklySummary = weeklyEvent ? getEventSummary(weeklyEvent, votes, guestDetails) : null;
-  const nextSummary = nextEvent ? getEventSummary(nextEvent, votes, guestDetails) : null;
-  const featuredSummary = homeEvents[0] ? getEventSummary(homeEvents[0], votes, guestDetails) : { joinedIds: [], waiting: 0, guests: 0 };
+  const weeklySummary = weeklyEvent ? getEventSummary(weeklyEvent, votes, guestDetails, members) : null;
+  const nextSummary = nextEvent ? getEventSummary(nextEvent, votes, guestDetails, members) : null;
+  const featuredSummary = homeEvents[0] ? getEventSummary(homeEvents[0], votes, guestDetails, members) : { joinedIds: [], waiting: 0, guests: 0 };
   const unpaid = payments.filter((payment) => !payment.paid);
   const activeMembers = members.filter((member) => !member.status || member.status === "활동중");
   const effectiveViewerMemberId = getSessionViewerMemberId(viewerMemberId);
@@ -90,7 +95,8 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
     : members.find((member) => String(member.id) === String(effectiveViewerMemberId)) || null;
   const viewerStatusEvent = weeklyEvent || nextEvent;
   const isSupabaseGuest = Boolean(currentMember?.supabaseMember && getBaeruriMemberType(currentMember) === "게스트");
-  const homeGuestApplications = useGuestApplications({ event: viewerStatusEvent, currentMember, enabled: isSupabaseGuest });
+  const homeGuestApplications = useGuestApplications({ event: viewerStatusEvent, currentMember, enabled: Boolean(currentMember?.supabaseMember && (isSupabaseGuest || adminMode)) });
+  const meetingGuestPayments = useMeetingGuestPayments({ meetingId: weeklyEvent?.id, enabled: Boolean(adminMode && currentMember?.supabaseMember && weeklyEvent) });
   const viewerVote = viewerStatusEvent && viewerMember ? votes[viewerStatusEvent.id]?.[viewerMember.id] : null;
   const viewerOnsiteStatus = viewerStatusEvent && viewerMember ? attendance?.[`${viewerStatusEvent.id}-${viewerMember.id}`] : null;
   const viewerAttendanceType = viewerStatusEvent && viewerMember ? attendanceTypes?.[viewerStatusEvent.id]?.[viewerMember.id] : null;
@@ -101,6 +107,19 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
     : 0;
   const visibleTabNames = visibleTabs.map((tab) => tab.name);
   const canManageSchedule = visibleTabNames.includes("일정등록");
+  const supabaseGuestApplications = adminMode && currentMember?.supabaseMember ? homeGuestApplications.applications : [];
+  const operatorWeeklySummary = weeklySummary && adminMode && currentMember?.supabaseMember ? {
+    ...weeklySummary,
+    guests: supabaseGuestApplications.filter((application) => application.status === "approved").length,
+    waiting: weeklySummary.waitingIds.filter((id) => getBaeruriMemberType(members.find((member) => String(member.id) === String(id))) !== "게스트").length
+      + supabaseGuestApplications.filter((application) => ["pending", "waiting"].includes(application.status)).length,
+  } : weeklySummary;
+  const legacyWeeklyPayments = weeklyEvent ? payments.filter((payment) => String(payment.eventId || payment.meetingId || payment.meeting_id || "") === String(weeklyEvent.id)) : [];
+  const weeklyPaymentRows = adminMode && currentMember?.supabaseMember && !meetingGuestPayments.errorMessage ? meetingGuestPayments.payments : legacyWeeklyPayments;
+  const weeklyUnpaid = adminMode && currentMember?.supabaseMember && !meetingGuestPayments.errorMessage
+    ? supabaseGuestApplications.filter((application) => application.status === "approved"
+      && !weeklyPaymentRows.some((payment) => String(payment.member_id) === String(application.member_id) && payment.paid)).length
+    : weeklyPaymentRows.filter((payment) => !payment.paid).length;
   const desktopMenus = quickMenus.filter((menu) => visibleTabNames.includes(menu.tab) || (!adminMode && menu.title === "정모"));
 
   return (
@@ -127,6 +146,16 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
             />
           ) : eventsLoading ? <MeetingLoading /> : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} />}
         </section>
+
+        {adminMode && weeklyEvent ? (
+          <MobileOperatorSummary
+            event={weeklyEvent}
+            summary={operatorWeeklySummary}
+            unpaidCount={weeklyUnpaid}
+            onNavigate={onNavigate}
+            onOpenGuest={onOpenGuest}
+          />
+        ) : null}
 
         {currentMember && (!currentMember.birthDate || !currentMember.genderCode) ? <ProfileCompletionNotice onNavigate={onNavigate} /> : null}
 
@@ -164,7 +193,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
             </div>
             {eventsErrorMessage ? <p className="mt-4 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
             {homeEvents.length ? homeEvents.map((event) => (
-              <DesktopEventRow key={event.id} event={event} summary={getEventSummary(event, votes, guestDetails)} onOpenEvent={onOpenEvent} onOpenGuest={onOpenGuest} adminMode={adminMode} viewerMember={viewerMember} />
+              <DesktopEventRow key={event.id} event={event} summary={getEventSummary(event, votes, guestDetails, members)} onOpenEvent={onOpenEvent} onOpenGuest={onOpenGuest} adminMode={adminMode} viewerMember={viewerMember} />
             )) : eventsLoading ? <MeetingLoading /> : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} desktop />}
           </section>
           <div className="space-y-8">
@@ -252,6 +281,35 @@ function NextMeeting({ event, summary, onOpenEvent }) {
       </button>
     </section>
   );
+}
+
+function MobileOperatorSummary({ event, summary, unpaidCount, onNavigate, onOpenGuest }) {
+  const metrics = [
+    ["참석", `${summary.joinedIds.length}명`],
+    ["게스트", `${summary.guests}명`],
+    ["대기", `${summary.waiting}명`],
+    ["미입금", `${unpaidCount}건`],
+  ];
+  return (
+    <section className="mt-6 border-t border-baeruri-border pt-5" aria-labelledby="mobile-operator-summary-title">
+      <div className="flex items-center justify-between gap-3 px-1">
+        <div><p className="text-xs font-semibold text-baeruri-pink">오늘의 운영</p><h2 id="mobile-operator-summary-title" className="font-baeruri-display mt-1 text-[20px]">정모 운영 요약</h2></div>
+        <button type="button" onClick={() => onNavigate("일정등록")} className="min-h-12 px-2 text-sm font-semibold text-baeruri-secondary">일정 수정</button>
+      </div>
+      <dl className="mt-3 grid grid-cols-4 divide-x divide-baeruri-border rounded-[18px] bg-baeruri-background px-2 py-3 text-center">
+        {metrics.map(([label, value]) => <div key={label} className="min-w-0 px-1"><dt className="text-[11px] text-baeruri-muted">{label}</dt><dd className="mt-1 text-sm font-bold tabular-nums text-baeruri-text">{value}</dd></div>)}
+      </dl>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <OperatorAction icon="users" label="참가자 관리" onClick={() => onNavigate("참석관리")} />
+        <OperatorAction icon="check" label="게스트 승인" onClick={() => onOpenGuest(event.id)} />
+        <OperatorAction icon="activity" label="게임 운영" primary onClick={() => onNavigate("현장모드")} />
+      </div>
+    </section>
+  );
+}
+
+function OperatorAction({ icon, label, onClick, primary = false }) {
+  return <button type="button" onClick={onClick} className={`flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border px-1 text-[11px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${primary ? "border-baeruri-pink-soft bg-baeruri-pink-soft text-baeruri-pink" : "border-baeruri-border bg-white text-baeruri-secondary"}`}><Icon name={icon} size={18} /><span className="whitespace-nowrap">{label}</span></button>;
 }
 
 function MeetingLoading() {

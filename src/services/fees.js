@@ -18,6 +18,18 @@ export async function fetchFeeSetting(year, month) {
   return data || null;
 }
 
+export async function fetchMeetingGuestPayments(meetingId) {
+  if (!supabase || !meetingId) return [];
+  const { data, error } = await supabase
+    .from("fee_payments")
+    .select("id, member_id, meeting_id, payment_type, amount, paid, paid_at, note, created_at, updated_at")
+    .eq("meeting_id", meetingId)
+    .eq("payment_type", "guest")
+    .order("created_at");
+  if (error) throw error;
+  return data || [];
+}
+
 export async function fetchFeeWorkspace({ year, month, currentMember, canManage }) {
   const settingsPromise = fetchFeeSetting(year, month).then((data) => ({ data, error: null })).catch((error) => ({ data: null, error }));
 

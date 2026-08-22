@@ -147,7 +147,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     if (activeTab === "참석투표") return <PollView members={members} events={visibleEvents} votes={effectiveVotes} setVotes={setVotes} payments={payments} setPayments={setPayments} attendance={effectiveAttendance} setAttendance={setAttendance} attendanceTypes={attendanceDirectory.attendanceTypes} viewerMemberId={viewerMemberId} currentMember={authMember} onSubmitAttendance={authMember && meetingSource === "supabase" ? attendanceDirectory.submit : null} attendanceSaving={attendanceDirectory.saving} attendanceErrorMessage={attendanceDirectory.errorMessage} />;
     if (activeTab === "게스트모집") return <GuestRecruitment events={visibleEvents} eventId={selectedGuestEventId} votes={effectiveVotes} setVotes={setVotes} payments={payments} setPayments={setPayments} members={members} currentMember={authMember} viewerMemberId={viewerMemberId} adminMode={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} onGuestApplicationsChanged={attendanceDirectory.refresh} />;
     if (activeTab === "참석관리") return <AttendanceManage members={members} events={visibleEvents} votes={effectiveVotes} setVotes={setVotes} attendance={effectiveAttendance} setAttendance={setAttendance} absenceReasons={attendanceDirectory.absenceReasons} attendanceTypes={attendanceDirectory.attendanceTypes} onManageAttendance={authMember && meetingSource === "supabase" ? attendanceDirectory.manage : null} attendanceSaving={attendanceDirectory.saving} />;
-    if (activeTab === "현장모드" || activeTab === "자동대진") return <LiveCourt members={members} events={visibleEvents} votes={effectiveVotes} attendance={effectiveAttendance} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} />;
+    if (activeTab === "현장모드" || activeTab === "자동대진") return <LiveCourt members={members} events={visibleEvents} votes={effectiveVotes} attendance={effectiveAttendance} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} />;
     if (activeTab === "회비관리") return <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} />;
     if (activeTab === "정산관리") return authMember ? <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} /> : <Settlement payments={payments} setPayments={setPayments} />;
     if (activeTab === "카톡공유") return <KakaoShare events={visibleEvents} payments={payments} />;
@@ -213,7 +213,8 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
       <nav aria-label="주요 메뉴" className="z-40 shrink-0 border-t border-baeruri-border bg-white/95 pb-[env(safe-area-inset-bottom)] min-[1200px]:hidden">
         <div className={`mx-auto grid max-w-lg gap-1 px-2 py-2 ${bottomNavigation.length === 4 ? "grid-cols-4" : "grid-cols-5"}`}>
           {bottomNavigation.map((item) => {
-            const selected = isHubActive(item, activeTab)
+            const gameHubActive = bottomNavigation.some((hub) => hub.id === "game" && isHubActive(hub, activeTab));
+            const selected = (item.id !== "meeting" || !gameHubActive) && isHubActive(item, activeTab)
               || (item.id === "all-menu" && !bottomNavigation.some((hub) => hub.id !== "all-menu" && isHubActive(hub, activeTab)));
             return (
               <button

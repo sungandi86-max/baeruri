@@ -87,6 +87,25 @@ export async function finishCourtMatch(matchId) {
   return data || null;
 }
 
+export async function updateCourtMatchPlayers(matchId, expectedPlayerIds, playerIds) {
+  let query = supabase
+    .from("court_matches")
+    .update({
+      player1_member_id: playerIds[0],
+      player2_member_id: playerIds[1],
+      player3_member_id: playerIds[2],
+      player4_member_id: playerIds[3],
+    })
+    .eq("id", matchId)
+    .eq("status", COURT_MATCH_STATUS.playing);
+  expectedPlayerIds.forEach((playerId, index) => {
+    query = query.eq(`player${index + 1}_member_id`, playerId);
+  });
+  const { data, error } = await query.select(COURT_MATCH_SELECT).maybeSingle();
+  if (error) throw error;
+  return data || null;
+}
+
 export function subscribeToCourtMatches({ meetingId, onChange, onStatus }) {
   if (!supabase || !meetingId) return null;
   return supabase

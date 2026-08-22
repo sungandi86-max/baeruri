@@ -10,6 +10,7 @@ import {
   sortCourtMatches,
   startCourtMatch,
   subscribeToCourtMatches,
+  updateCourtMatchPlayers,
 } from "../services/courtMatches";
 
 export function useCourtMatches({ event, enabled, canManage = false }) {
@@ -145,8 +146,23 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
     }
   };
 
+  const replacePlayers = async (matchId, expectedPlayerIds, playerIds) => {
+    if (!canManage) return { ok: false, message: "운영진만 선수를 교체할 수 있어요." };
+    setSaving(true);
+    try {
+      const updated = await updateCourtMatchPlayers(matchId, expectedPlayerIds, playerIds);
+      if (!updated) return { ok: false, message: "다른 운영진이 먼저 경기 선수를 변경했어요. 최신 상태에서 다시 시도해주세요." };
+      setMatches((current) => upsertMatch(current, updated));
+      return { ok: true, match: updated };
+    } catch {
+      return { ok: false, message: "선수를 교체하지 못했어요. 운영진 권한과 참가자 상태를 확인해주세요." };
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const memberMap = useMemo(() => buildMatchMemberMap(matches), [matches]);
-  return { meeting, matches, approvedMembers, memberMap, loading, saving, errorMessage, realtimeStatus, refresh, createAndStart, start, finish };
+  return { meeting, matches, approvedMembers, memberMap, loading, saving, errorMessage, realtimeStatus, refresh, createAndStart, start, finish, replacePlayers };
 }
 
 function applyRealtimeChange(current, payload) {

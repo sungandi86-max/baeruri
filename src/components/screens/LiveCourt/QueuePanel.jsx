@@ -4,7 +4,7 @@ import { Button } from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 import { EmptyState } from "../../ui/EmptyState";
 
-export function QueuePanel({ members, queue, paused, setPaused, setQueue, removeQueue, addQueue, manualName, setManualName, displayName, getGender, getScore, getWaitMinutes }) {
+export function QueuePanel({ members, queue, paused, setPaused, moveQueue, removeQueue, addQueue, manualName, setManualName, displayName, getGender, getScore, getWaitMinutes }) {
   return (
     <Card className="min-w-0 rounded-[24px] border-baeruri-border">
       <CardContent className="p-4 sm:p-6">
@@ -31,9 +31,10 @@ export function QueuePanel({ members, queue, paused, setPaused, setQueue, remove
                     {!isPaused && getWaitMinutes(name) >= 10 ? <Badge tone="amber">우선</Badge> : null}
                   </div>
                   <p className="mt-1 text-xs leading-5 text-baeruri-muted">점수 {getScore(name)} · {getWaitMinutes(name)}분{isPaused ? " · 휴식" : ""}</p>
-                  <div className="mt-2 grid grid-cols-3 gap-1">
+                  <div className="mt-2 grid grid-cols-2 gap-1">
                     <button onClick={() => setPaused((prev) => prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name])} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink">{isPaused ? "복귀" : "휴식"}</button>
-                    <button onClick={() => setQueue((prev) => [name, ...prev.filter((x) => x !== name)])} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink">우선</button>
+                    <button onClick={() => moveQueue(name, -1)} disabled={idx === 0} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">앞으로</button>
+                    <button onClick={() => moveQueue(name, 1)} disabled={idx === queue.length - 1} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">뒤로</button>
                     <button onClick={() => removeQueue(name)} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink">제외</button>
                   </div>
                 </div>

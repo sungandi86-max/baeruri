@@ -24,6 +24,24 @@ export function PartnerRequestDetails({ partnerRequests, drawRecommendProps }) {
   );
 }
 
+export function ManualMatchDetails({ activeQueue, manualPlayers, setManualPlayers, startManualGame, displayName, saving = false }) {
+  const labels = ["A팀 선수 1", "A팀 선수 2", "B팀 선수 1", "B팀 선수 2"];
+  return (
+    <details className="rounded-[20px] border border-baeruri-border bg-white">
+      <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">자유대진 <span className="shrink-0 text-xs text-baeruri-pink">선수 4명 선택</span></summary>
+      <div className="space-y-3 border-t border-baeruri-border p-4">
+        <p className="break-keep text-xs leading-5 text-baeruri-secondary">현재 대기 중인 선수 4명을 선택하면 비어 있는 첫 코트에서 바로 시작합니다.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {manualPlayers.map((player, index) => (
+            <label key={labels[index]} className="block"><span className="mb-1 block text-xs font-semibold text-baeruri-secondary">{labels[index]}</span><select value={player} onChange={(event) => setManualPlayers((current) => current.map((value, playerIndex) => playerIndex === index ? event.target.value : value))} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-3 text-sm outline-none focus:border-baeruri-pink"><option value="">선수 선택</option>{activeQueue.map((name) => <option key={name} value={name} disabled={manualPlayers.some((selected, playerIndex) => playerIndex !== index && selected === name)}>{displayName(name)}</option>)}</select></label>
+          ))}
+        </div>
+        <Button onClick={startManualGame} disabled={saving || activeQueue.length < 4} className="w-full">{saving ? "경기 저장 중" : "자유대진 시작"}</Button>
+      </div>
+    </details>
+  );
+}
+
 export function OperatingSettings({ matchType, setMatchType, syncFromAttendance, showCriteria = false }) {
   return (
     <details className="rounded-[20px] border border-baeruri-border bg-white">

@@ -14,7 +14,7 @@ export function GuestRecruitment(props) {
   return <LegacyGuestRecruitment {...props} />;
 }
 
-function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, members, currentMember, adminMode, onGuestApplicationsChanged }) {
+function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, members, currentMember, adminMode, onNavigate, onGuestApplicationsChanged }) {
   const [guestDetails, setGuestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [feePolicy] = useLocalStorageState("baeruri-fee-policy", BAERURI_FEE_POLICY);
   const [feedback, setFeedback] = useState("");
@@ -114,7 +114,7 @@ function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, 
 
         <section aria-labelledby="guest-list-title">
           <div className="flex min-h-12 items-center justify-between border-b border-baeruri-text pb-3"><h2 id="guest-list-title" className="font-baeruri-display text-[22px]">게스트 신청 현황</h2>{adminMode ? <button type="button" onClick={guestData.refresh} disabled={guestData.loading} className="min-h-12 px-2 text-sm font-semibold text-baeruri-pink disabled:opacity-50">새로고침</button> : null}</div>
-          {adminMode ? (guestData.loading ? <GuestListMessage>신청자 목록을 불러오고 있어요.</GuestListMessage> : guestData.applications.length ? <div className="divide-y divide-baeruri-border">{guestData.applications.map((application) => <SupabaseGuestRow key={application.id} application={application} saving={guestData.saving} canApprove={["pending", "approved"].includes(application.status) || summary.remaining > 0} onStatus={(status) => changeStatus(application, status)} />)}</div> : <GuestEmpty />) : <GuestListMessage>내 신청 상태만 확인할 수 있어요. 신청자 정보는 운영진에게만 표시됩니다.</GuestListMessage>}
+          {adminMode ? (guestData.loading ? <GuestListMessage>신청자 목록을 불러오고 있어요.</GuestListMessage> : guestData.applications.length ? <div className="divide-y divide-baeruri-border">{guestData.applications.map((application) => <SupabaseGuestRow key={application.id} application={application} saving={guestData.saving} canApprove={["pending", "approved"].includes(application.status) || summary.remaining > 0} onStatus={(status) => changeStatus(application, status)} onOpenFees={() => onNavigate("회비관리")} />)}</div> : <GuestEmpty />) : <GuestListMessage>내 신청 상태만 확인할 수 있어요. 신청자 정보는 운영진에게만 표시됩니다.</GuestListMessage>}
         </section>
       </div>
     </div>
@@ -133,7 +133,7 @@ function LegacyGuestRecruitment({ events, eventId, votes, setVotes, payments, se
     return (
       <section className="flex items-center gap-5 py-10">
         <img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-24 w-24 object-contain" />
-        <div><h1 className="font-baeruri-display text-[24px]">모집할 정모가 없어요</h1><p className="mt-2 text-sm text-baeruri-secondary">정모 일정이 등록되면 회원 신청 마감 후 게스트 모집 상태를 확인할 수 있어요.</p></div>
+        <div className="min-w-0"><h1 className="font-baeruri-display break-keep text-[24px]">모집할 정모가 없어요</h1><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">정모 일정이 등록되면 회원 신청 마감 후 게스트 모집 상태를 확인할 수 있어요.</p></div>
       </section>
     );
   }
@@ -250,7 +250,7 @@ function GuestApplicationActions({ adminMode, eligibleGuestMembers, selectedMemb
 }
 
 function GuestNoMeeting() {
-  return <section className="flex items-center gap-5 py-10"><img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-24 w-24 object-contain" /><div><h1 className="font-baeruri-display text-[24px]">모집할 정모가 없어요</h1><p className="mt-2 text-sm text-baeruri-secondary">정모 일정이 등록되면 회원 신청 마감 후 게스트 모집 상태를 확인할 수 있어요.</p></div></section>;
+  return <section className="flex items-center gap-5 py-10"><img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-24 w-24 object-contain" /><div className="min-w-0"><h1 className="font-baeruri-display break-keep text-[24px]">모집할 정모가 없어요</h1><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">정모 일정이 등록되면 회원 신청 마감 후 게스트 모집 상태를 확인할 수 있어요.</p></div></section>;
 }
 
 function GuestHeader({ event }) {
@@ -278,10 +278,10 @@ function SupabaseGuestAction({ phase, application, saving, onApply, onCancel }) 
   return <button type="button" disabled={!phase.canApply || saving} onClick={onApply} className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:bg-baeruri-border disabled:text-baeruri-muted">{saving ? "신청 저장 중" : phase.actionLabel}</button>;
 }
 
-function SupabaseGuestRow({ application, saving, canApprove, onStatus }) {
+function SupabaseGuestRow({ application, saving, canApprove, onStatus, onOpenFees }) {
   const member = application.member || {};
   const appliedAt = application.applied_at ? new Date(application.applied_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "신청일 미기록";
-  return <article className="py-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3">{application.avatarUrl ? <img src={application.avatarUrl} alt={`${member.name || "게스트"} 프로필`} className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-baeruri-pink-soft text-sm font-semibold text-baeruri-pink">{String(member.name || "게").slice(0, 1)}</span>}<div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{member.name || "게스트 회원"}</strong><span className="rounded-full bg-baeruri-lavender px-2 py-1 text-[10px] font-semibold text-baeruri-secondary">{GUEST_APPLICATION_LABELS[application.status] || application.status}</span></div><p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">{member.birth_date || member.birth_year || "생년월일 미입력"} · {member.gender === "female" ? "여성" : member.gender === "male" ? "남성" : "성별 미입력"} · {member.level || "급수 미입력"} · {appliedAt}</p>{application.note ? <p className="mt-1 break-keep text-xs leading-5 text-baeruri-muted">{application.note}</p> : null}</div></div><div className="flex flex-wrap gap-2"><button type="button" disabled={saving || !canApprove} onClick={() => onStatus("approved")} className="min-h-12 rounded-full bg-baeruri-pink-soft px-4 text-xs font-semibold text-baeruri-pink disabled:opacity-40">승인</button><button type="button" disabled={saving} onClick={() => onStatus("waiting")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold disabled:opacity-40">대기</button><button type="button" disabled={saving} onClick={() => onStatus("rejected")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">거절</button></div></div></article>;
+  return <article className="py-4"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div className="flex min-w-0 items-start gap-3">{application.avatarUrl ? <img src={application.avatarUrl} alt={`${member.name || "게스트"} 프로필`} className="h-12 w-12 shrink-0 rounded-full object-cover" /> : <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-baeruri-pink-soft text-sm font-semibold text-baeruri-pink">{String(member.name || "게").slice(0, 1)}</span>}<div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{member.name || "게스트 회원"}</strong><span className="rounded-full bg-baeruri-lavender px-2 py-1 text-[10px] font-semibold text-baeruri-secondary">{GUEST_APPLICATION_LABELS[application.status] || application.status}</span></div><p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">{member.birth_date || member.birth_year || "생년월일 미입력"} · {member.gender === "female" ? "여성" : member.gender === "male" ? "남성" : "성별 미입력"} · {member.level || "급수 미입력"} · {appliedAt}</p>{application.note ? <p className="mt-1 break-keep text-xs leading-5 text-baeruri-muted">{application.note}</p> : null}</div></div><div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"><button type="button" disabled={saving || !canApprove} onClick={() => onStatus("approved")} className="min-h-12 rounded-full bg-baeruri-pink-soft px-4 text-xs font-semibold text-baeruri-pink disabled:opacity-40">승인</button><button type="button" disabled={saving} onClick={() => onStatus("waiting")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold disabled:opacity-40">대기</button><button type="button" disabled={saving} onClick={() => onStatus("rejected")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">거절</button>{application.status === "approved" ? <button type="button" onClick={onOpenFees} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-baeruri-secondary">입금 확인</button> : null}</div></div></article>;
 }
 
 function getSupabaseApplicationCounts(applications) {

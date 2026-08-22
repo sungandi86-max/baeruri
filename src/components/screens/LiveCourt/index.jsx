@@ -5,9 +5,9 @@ import { DrawRecommend } from "./DrawRecommend";
 import { CourtBoard } from "./CourtBoard";
 import { GameHistory } from "./GameHistory";
 import { MemberGameStatus } from "./MemberGameStatus";
-import { OperatingSettings, PartnerRequestDetails, QueueDetails } from "./OperatorTools";
+import { ManualMatchDetails, OperatingSettings, PartnerRequestDetails, QueueDetails } from "./OperatorTools";
 
-export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, viewerMemberId = null, currentMember = null }) {
+export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, viewerMemberId = null, currentMember = null, onNavigate = null }) {
   const court = useCourt({ members, events, votes, attendance, currentMember, canManage });
   const {
     selectedEventId, setSelectedEventId,
@@ -24,6 +24,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     partnerA, setPartnerA,
     partnerB, setPartnerB,
     partnerRequestType, setPartnerRequestType,
+    manualPlayers, setManualPlayers,
     selectedEvent,
     manualQueueMembers,
     manualName, setManualName,
@@ -36,8 +37,11 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     formatElapsed,
     syncFromAttendance,
     addQueue,
+    moveQueue,
     startGame,
+    startManualGame,
     endGame,
+    replaceCourtPlayer,
     removeQueue,
     deleteGameResult,
     addPartnerRequest,
@@ -58,10 +62,15 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     matchType, nextHasUnknownGuestGender,
   };
   const queuePanelProps = {
-    members: manualQueueMembers, queue, paused, setPaused, setQueue,
+    members: manualQueueMembers, queue, paused, setPaused, moveQueue,
     removeQueue, addQueue, manualName, setManualName,
     displayName, getGender, getScore, getWaitMinutes,
   };
+  const availableQueue = activeQueue.filter((player) => !currentCourtPlayers.includes(player));
+
+  if (!selectedEvent) {
+    return <NoMeetingForGame onNavigate={onNavigate} />;
+  }
 
   if (embedded && !canManage) {
     return (
@@ -93,7 +102,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
               <div><p className="text-xs font-semibold text-baeruri-pink">경기 운영</p><h2 id="current-courts-title" className="font-baeruri-display mt-1 text-[24px]">현재 경기</h2></div>
               <span className="text-xs font-semibold text-baeruri-secondary">{activeCourts.length}개 코트</span>
             </div>
-            <CourtBoard activeCourts={activeCourts} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} canManage={canManage} />
+            <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} />
           </section>
 
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
@@ -101,6 +110,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 
         {canManage ? <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
           <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
+          <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
 
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
@@ -129,23 +139,25 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <div className="min-w-0 space-y-6">
           <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
-          <CourtBoard activeCourts={activeCourts} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} />
+          <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} />
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
-          <div className="space-y-3 xl:hidden">
+          {canManage ? <div className="space-y-3 xl:hidden">
             <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
+            <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
             <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
             <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
             <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} />
-          </div>
+          </div> : null}
           <div className="hidden xl:block">
             <DrawRecommend {...drawRecommendProps} />
           </div>
         </div>
-        <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
+        {canManage ? <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
           <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
+          <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} />
-        </aside>
+        </aside> : null}
       </div>
 
       <GameHistory
@@ -175,7 +187,12 @@ function CourtConnectionStatus({ supabaseMode, loading, errorMessage, realtimeSt
   if (errorMessage) return <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{errorMessage}</p>;
   if (realtimeStatus === "error") return <p className="rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm text-amber-800" role="status">실시간 연결이 잠시 끊겼어요. 화면을 새로고침하면 최신 상태를 확인할 수 있어요.</p>;
   if (realtimeStatus === "unavailable") return <p className="rounded-2xl bg-baeruri-background px-4 py-3 text-sm text-baeruri-secondary" role="status">이 정모의 Supabase 연결을 준비하고 있어요.</p>;
-  return <p className="text-right text-xs text-baeruri-muted" role="status">실시간 업데이트 중</p>;
+  if (realtimeStatus === "connected") return <p className="text-right text-xs text-baeruri-muted" role="status">실시간 업데이트 중</p>;
+  return <p className="text-right text-xs text-baeruri-muted" role="status">실시간 연결 중</p>;
+}
+
+function NoMeetingForGame({ onNavigate }) {
+  return <section className="flex items-center gap-5 py-10"><img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-24 w-24 shrink-0 object-contain" /><div className="min-w-0"><p className="text-sm font-semibold text-baeruri-pink">게임 운영</p><h1 className="font-baeruri-display mt-1 break-keep text-[24px]">정모를 먼저 만들어주세요</h1><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">정모 일정과 코트 수가 등록되면 현장 대진을 시작할 수 있어요.</p>{onNavigate ? <button type="button" onClick={() => onNavigate("일정등록")} className="mt-3 min-h-12 rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">정모 일정 열기</button> : null}</div></section>;
 }
 
 function NextMatchQueue({ next, displayTeam, startGame, canManage }) {
