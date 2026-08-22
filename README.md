@@ -202,7 +202,7 @@ npm run preview
 
 ## 현재 범위
 
-현재 프로젝트는 Kakao OAuth와 Supabase Auth를 통해 로그인 사용자를 식별하고, `public.members.auth_user_id` 기준으로 가입 정보 작성·승인 대기·승인 회원 진입을 처리합니다. 승인 팀원 프로필은 민감한 인증·연락처 필드를 제외한 전용 RPC로 공유하며, 본인 프로필 수정도 허용 필드만 갱신하는 RPC를 사용합니다. 인증된 환경의 정모 일정은 `public.saturday_meetings`, 정식 회원의 참석·불참은 `public.attendance`를 기준으로 기기 간 공유합니다. 기존 `funcock-events`, `funcock-votes`, `funcock-attendance`는 비인증 prototype 또는 조회 실패 시의 호환 fallback으로 유지하고 production DB로 자동 migration하지 않습니다. 회비와 대회 등 나머지 운영 데이터는 localStorage 호환 흐름을 유지하며 단계적으로 이전합니다.
+현재 프로젝트는 Kakao OAuth와 Supabase Auth를 통해 로그인 사용자를 식별하고, `public.members.auth_user_id` 기준으로 가입 정보 작성·승인 대기·승인 회원 진입을 처리합니다. 승인 팀원 프로필은 민감한 인증·연락처 필드를 제외한 전용 RPC로 공유하며, 본인 프로필 수정도 허용 필드만 갱신하는 RPC를 사용합니다. 인증된 환경의 정모 일정은 `public.saturday_meetings`, 정식 회원의 참석·불참은 `public.attendance`를 기준으로 기기 간 공유합니다. 기존 `funcock-events`, `funcock-votes`, `funcock-attendance`는 비인증 prototype 또는 조회 실패 시의 호환 fallback으로 유지하고 production DB로 자동 migration하지 않습니다. Supabase 정모 삭제 UX는 연결된 신청·출석·경기 기록을 지우지 않도록 `status = 'cancelled'`로 보관하고 활성 일정 조회에서 제외합니다. 회비와 대회 등 나머지 운영 데이터는 localStorage 호환 흐름을 유지하며 단계적으로 이전합니다.
 
 프론트 실사용 권한은 `회원`·`운영진` 두 단계입니다. DB의 `member`는 회원, `operator`와 legacy `representative_operator`는 운영진으로 normalize하며, `representative_operator`는 기능 권한이 아닌 `모임장` 대표 badge로만 표시합니다. 모든 운영진은 회원 관리에서 다른 회원의 회원↔운영진 권한을 Supabase RPC로 변경할 수 있고, 자기 권한 변경은 금지해 최소 한 명의 운영진을 유지합니다. 대표 모임장 변경도 권한 승격과 분리하여 기존 운영진 사이에서만 허용합니다. 인증된 운영진의 회원 관리 목록은 Supabase의 승인 회원을 우선 사용하고, legacy `funcock-members`는 연결 실패 또는 비인증 prototype의 호환 fallback으로만 유지합니다.
 

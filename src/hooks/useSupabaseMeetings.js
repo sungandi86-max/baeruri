@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createSaturdayMeeting,
-  deleteSaturdayMeeting,
+  archiveSaturdayMeeting,
   fetchSaturdayMeetings,
   updateSaturdayMeeting,
 } from "../services/meetings";
 
-export function useSaturdayMeetings({ enabled }) {
+export function useSupabaseMeetings({ enabled }) {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(Boolean(enabled));
   const [saving, setSaving] = useState(false);
@@ -71,7 +71,7 @@ export function useSaturdayMeetings({ enabled }) {
     [runMutation],
   );
   const deleteMeeting = useCallback(
-    (meetingId) => runMutation(() => deleteSaturdayMeeting(meetingId)),
+    (meetingId) => runMutation(() => archiveSaturdayMeeting(meetingId)),
     [runMutation],
   );
 

@@ -59,13 +59,13 @@ export function ScheduleView({ events, votes, source = "legacy", loading = false
 
   const deleteEvent = async (event) => {
     const title = event.title || getMeetingTitle(event.date) || "이 정모";
-    if (!window.confirm(`${title} 일정을 삭제할까요?\n신청·출석·경기·결제 기록은 보존됩니다.`)) return;
+    if (!window.confirm(`${title} 일정을 숨길까요?\n신청·출석·경기·결제 기록은 보존됩니다.`)) return;
     try {
       await onDeleteEvent(event.id);
       if (String(editingId) === String(event.id)) resetForm(null);
-      showToast("정모 일정을 삭제했어요", "amber");
+      showToast("정모 일정을 숨겼어요", "amber");
     } catch {
-      showToast("정모 일정을 삭제하지 못했어요", "amber");
+      showToast("정모 일정을 숨기지 못했어요", "amber");
     }
   };
 
@@ -134,7 +134,7 @@ function MeetingCard({ event, votes, editing, disabled, onEdit, onDelete, onClon
     <article className={`rounded-[24px] border bg-white p-5 sm:p-6 ${editing ? "border-baeruri-pink ring-2 ring-baeruri-pink-soft" : "border-baeruri-border"}`}>
       <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold text-baeruri-pink">{event.date || "날짜 미정"}{event.day ? ` (${event.day})` : ""}</p><h3 className="font-baeruri-display mt-1 break-keep text-[20px]">{event.title || getMeetingTitle(event.date) || "TEAM BAERURI 정모"}</h3></div><span className="shrink-0 rounded-full bg-baeruri-pink-soft px-3 py-2 text-xs font-semibold tabular-nums text-baeruri-pink">{summary.applications}명 신청</span></div>
       <dl className="mt-4 grid grid-cols-[44px_minmax(0,1fr)] gap-y-2 text-sm"><dt className="text-baeruri-muted">시간</dt><dd className="font-medium text-baeruri-text">{event.start || "미정"}{event.end ? `~${event.end}` : ""}</dd><dt className="text-baeruri-muted">위치</dt><dd className="break-keep font-medium text-baeruri-text">{event.place || "미정"}</dd><dt className="text-baeruri-muted">현황</dt><dd className="font-medium tabular-nums text-baeruri-text">{summary.joined}명 확정{summary.waiting ? ` · ${summary.waiting}명 대기` : ""}{summary.capacity ? ` / ${summary.capacity}명 · ${summary.remaining}자리 남음` : " / 정원 미정"}</dd></dl>
-      <div className="mt-5 grid grid-cols-3 gap-2 border-t border-baeruri-border pt-4"><CardAction onClick={onEdit} disabled={disabled}>수정</CardAction><CardAction onClick={onClone} disabled={disabled}>다음 토요일</CardAction><CardAction onClick={onDelete} disabled={disabled} destructive>삭제</CardAction></div>
+      <div className="mt-5 grid grid-cols-3 gap-2 border-t border-baeruri-border pt-4"><CardAction onClick={onEdit} disabled={disabled}>수정</CardAction><CardAction onClick={onClone} disabled={disabled}>다음 토요일</CardAction><CardAction onClick={onDelete} disabled={disabled} destructive>숨기기</CardAction></div>
     </article>
   );
 }

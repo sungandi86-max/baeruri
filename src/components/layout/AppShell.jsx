@@ -28,7 +28,7 @@ import { EventDetail } from "../screens/EventDetail";
 import { GuestRecruitment } from "../screens/GuestRecruitment";
 import { usePendingMembers } from "../../hooks/usePendingMembers";
 import { useSupabaseMembers } from "../../hooks/useSupabaseMembers";
-import { useSaturdayMeetings } from "../../hooks/useSaturdayMeetings";
+import { useSupabaseMeetings } from "../../hooks/useSupabaseMeetings";
 import { useMeetingAttendance } from "../../hooks/useMeetingAttendance";
 import { MyProfile } from "../screens/MyProfile";
 import { BrandLogo } from "../ui/BrandLogo";
@@ -68,7 +68,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember), currentAuthUserId: authMember?.authUserId, managementMode: isStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
   const membersViewSource = authMember ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
-  const meetingDirectory = useSaturdayMeetings({ enabled: Boolean(authMember) });
+  const meetingDirectory = useSupabaseMeetings({ enabled: Boolean(authMember) });
   const meetingSource = authMember ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const events = meetingSource === "supabase" ? meetingDirectory.events : storedEvents;
   const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
