@@ -74,7 +74,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     return <NoMeetingForGame onNavigate={onNavigate} />;
   }
 
-  if (embedded && !canManage) {
+  if (!canManage) {
     return (
       <MemberGameStatus
         activeCourts={activeCourts}

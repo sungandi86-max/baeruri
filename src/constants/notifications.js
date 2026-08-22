@@ -39,6 +39,7 @@ const CATEGORY_BY_TYPE = Object.freeze({
 });
 
 const ROUTE_ALIASES = Object.freeze({
+  "홈": "홈",
   "가입신청": "가입신청",
   "가입 신청 관리": "가입신청",
   join_requests: "가입신청",
@@ -63,9 +64,9 @@ const FALLBACK_ROUTE_BY_TYPE = Object.freeze({
   [NOTIFICATION_TYPES.guestFeeDue]: "게스트모집",
   [NOTIFICATION_TYPES.guestFeeConfirmationNeeded]: "게스트모집",
   [NOTIFICATION_TYPES.guestFeeConfirmed]: "게스트모집",
-  [NOTIFICATION_TYPES.membershipFeeDue]: "홈",
-  [NOTIFICATION_TYPES.membershipFeeOverdue]: "홈",
-  [NOTIFICATION_TYPES.membershipFeeConfirmed]: "홈",
+  [NOTIFICATION_TYPES.membershipFeeDue]: "회비관리",
+  [NOTIFICATION_TYPES.membershipFeeOverdue]: "회비관리",
+  [NOTIFICATION_TYPES.membershipFeeConfirmed]: "회비관리",
   [NOTIFICATION_TYPES.courtQueueTop4]: "현장모드",
   [NOTIFICATION_TYPES.courtMatchAssigned]: "현장모드",
   [NOTIFICATION_TYPES.courtMatchPlayerAdded]: "현장모드",
