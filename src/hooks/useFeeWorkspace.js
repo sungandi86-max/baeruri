@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BAERURI_FEE_POLICY } from "../utils/baeruriFees";
-import { fetchFeeWorkspace, saveFeePayment, saveFeeSettings } from "../services/fees";
+import {
+  ensureMonthlyFeePayment,
+  fetchFeeWorkspace,
+  saveFeeSettings,
+  sendMonthlyFeeNotification,
+  setMonthlyFeePaid,
+} from "../services/fees";
 
 export function useFeeWorkspace({ billingMonth, currentMember, canManage }) {
   const [data, setData] = useState({ settings: null, members: [], payments: [] });
@@ -8,6 +14,7 @@ export function useFeeWorkspace({ billingMonth, currentMember, canManage }) {
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const loadId = useRef(0);
+  const mutationInFlight = useRef(false);
   const [year, month] = String(billingMonth).split("-").map(Number);
 
   const refresh = useCallback(async () => {
@@ -38,6 +45,8 @@ export function useFeeWorkspace({ billingMonth, currentMember, canManage }) {
   }), [data.settings]);
 
   const updateSettings = async (nextPolicy) => {
+    if (mutationInFlight.current) return { ok: false, message: "다른 회비 작업을 처리하고 있어요." };
+    mutationInFlight.current = true;
     setSaving(true);
     try {
       await saveFeeSettings({ id: policy.id, year, month, ...nextPolicy });
@@ -46,22 +55,71 @@ export function useFeeWorkspace({ billingMonth, currentMember, canManage }) {
     } catch {
       return { ok: false, message: "회비 기준을 저장하지 못했어요. 운영진 권한을 확인해주세요." };
     } finally {
+      mutationInFlight.current = false;
       setSaving(false);
     }
   };
 
-  const updatePayment = async ({ member, payment, amount, paid, note }) => {
+  const replacePayment = (payment) => {
+    if (!payment) return;
+    setData((current) => ({
+      ...current,
+      payments: [payment, ...current.payments.filter((row) => String(row.id) !== String(payment.id))],
+    }));
+  };
+
+  const ensurePayment = async (memberId) => {
+    if (mutationInFlight.current) return { ok: false, payment: null, message: "다른 회비 작업을 처리하고 있어요." };
+    mutationInFlight.current = true;
     setSaving(true);
     try {
-      await saveFeePayment({ member, payment, year, month, amount, paid, note });
-      await refresh();
-      return { ok: true, message: paid ? "입금 완료로 저장했어요." : "미입금으로 변경했어요." };
+      const payment = await ensureMonthlyFeePayment({ memberId, year, month });
+      replacePayment(payment);
+      return { ok: true, payment, message: "월회비 내역을 준비했어요." };
     } catch {
-      return { ok: false, message: "납부 상태를 저장하지 못했어요. 운영진 권한을 확인해주세요." };
+      return { ok: false, payment: null, message: "월회비 내역을 준비하지 못했어요. 운영진 권한을 확인해주세요." };
     } finally {
+      mutationInFlight.current = false;
       setSaving(false);
     }
   };
 
-  return { ...data, policy, loading, saving, errorMessage, refresh, updateSettings, updatePayment };
+  const updatePayment = async ({ memberId, paid }) => {
+    if (mutationInFlight.current) return { ok: false, payment: null, message: "다른 회비 작업을 처리하고 있어요." };
+    mutationInFlight.current = true;
+    setSaving(true);
+    try {
+      const payment = await setMonthlyFeePaid({ memberId, year, month, paid });
+      replacePayment(payment);
+      return { ok: true, payment, message: paid ? "입금 확인을 완료했어요." : "미입금으로 변경했어요." };
+    } catch {
+      return { ok: false, payment: null, message: "납부 상태를 저장하지 못했어요. 운영진 권한을 확인해주세요." };
+    } finally {
+      mutationInFlight.current = false;
+      setSaving(false);
+    }
+  };
+
+  const sendPaymentNotice = async ({ memberId, kind }) => {
+    if (mutationInFlight.current) return { ok: false, notificationId: null, message: "다른 회비 작업을 처리하고 있어요." };
+    mutationInFlight.current = true;
+    setSaving(true);
+    try {
+      const notificationId = await sendMonthlyFeeNotification({ memberId, year, month, kind });
+      return {
+        ok: true,
+        notificationId,
+        message: notificationId
+          ? kind === "overdue" ? "미입금 안내를 보냈어요." : "납부 안내를 보냈어요."
+          : "같은 안내가 이미 발송되어 중복 전송하지 않았어요.",
+      };
+    } catch {
+      return { ok: false, notificationId: null, message: "회비 안내를 보내지 못했어요. 운영진 권한을 확인해주세요." };
+    } finally {
+      mutationInFlight.current = false;
+      setSaving(false);
+    }
+  };
+
+  return { ...data, policy, loading, saving, errorMessage, refresh, updateSettings, ensurePayment, updatePayment, sendPaymentNotice };
 }

@@ -206,6 +206,12 @@ npm run preview
 
 프론트 실사용 권한은 `회원`·`운영진` 두 단계입니다. DB의 `member`는 회원, `operator`와 legacy `representative_operator`는 운영진으로 normalize하며, `representative_operator`는 기능 권한이 아닌 `모임장` 대표 badge로만 표시합니다. 모든 운영진은 회원 관리에서 다른 회원의 회원↔운영진 권한을 Supabase RPC로 변경할 수 있고, 자기 권한 변경은 금지해 최소 한 명의 운영진을 유지합니다. 대표 모임장 변경도 권한 승격과 분리하여 기존 운영진 사이에서만 허용합니다. 인증된 운영진의 회원 관리 목록은 Supabase의 승인 회원을 우선 사용하고, legacy `funcock-members`는 연결 실패 또는 비인증 prototype의 호환 fallback으로만 유지합니다.
 
+### 알림 센터 QA 완료 범위
+
+- 인증된 운영진 브라우저 QA는 알림 센터, 회비 관리, LiveCourt, 반응형 화면과 브라우저 콘솔까지 통과했습니다.
+- 별도 회원·게스트 실제 계정 E2E는 베타 단계로 이연합니다. 이 커밋의 회원·게스트 acceptance 범위는 프론트엔드 role/type/route 정적 검토와 제공된 Supabase RLS/RPC contract 검토입니다.
+- 되돌릴 수 있는 안전한 fixture가 없을 때 이벤트를 실제 생성하는 Realtime 교차 탭 QA는 이연하며, 구독 wiring은 정적으로 검증했습니다.
+
 ### Supabase Auth 환경 변수
 
 로컬 개발은 `.env.example`을 참고해 커밋되지 않는 `.env.local`에 다음 값을 설정합니다.

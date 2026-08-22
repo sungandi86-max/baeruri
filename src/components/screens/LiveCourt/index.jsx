@@ -7,14 +7,14 @@ import { GameHistory } from "./GameHistory";
 import { MemberGameStatus } from "./MemberGameStatus";
 import { ManualMatchDetails, OperatingSettings, PartnerRequestDetails, QueueDetails } from "./OperatorTools";
 
-export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, viewerMemberId = null, currentMember = null, onNavigate = null }) {
-  const court = useCourt({ members, events, votes, attendance, currentMember, canManage });
+export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, viewerMemberId = null, currentMember = null, onNavigate = null, eventId = "", courtMatchId = null }) {
+  const court = useCourt({ members, events, votes, attendance, currentMember, canManage, eventId });
   const {
     selectedEventId, setSelectedEventId,
     matchType, setMatchType,
-    queue, setQueue,
+    queue,
     activeQueue,
-    paused, setPaused,
+    paused, togglePaused,
     activeCourts,
     currentCourtPlayers,
     next,
@@ -52,6 +52,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     courtErrorMessage,
     realtimeStatus,
     hasCourtMatches,
+    queueWritable,
   } = court;
   const drawRecommendProps = {
     next, activeQueue, currentCourtPlayers, partnerRequests,
@@ -62,9 +63,10 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     matchType, nextHasUnknownGuestGender,
   };
   const queuePanelProps = {
-    members: manualQueueMembers, queue, paused, setPaused, moveQueue,
+    members: manualQueueMembers, queue, paused, togglePaused, moveQueue,
     removeQueue, addQueue, manualName, setManualName,
     displayName, getGender, getScore, getWaitMinutes,
+    disabled: !queueWritable || courtSaving,
   };
   const availableQueue = activeQueue.filter((player) => !currentCourtPlayers.includes(player));
 
@@ -102,7 +104,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
               <div><p className="text-xs font-semibold text-baeruri-pink">경기 운영</p><h2 id="current-courts-title" className="font-baeruri-display mt-1 text-[24px]">현재 경기</h2></div>
               <span className="text-xs font-semibold text-baeruri-secondary">{activeCourts.length}개 코트</span>
             </div>
-            <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} />
+            <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           </section>
 
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
@@ -114,7 +116,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
-          <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} showCriteria />
+          <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} showCriteria />
         </aside> : <aside className="rounded-[20px] border border-baeruri-border bg-white p-5"><h3 className="font-baeruri-display text-xl">운영진이 경기를 준비하고 있어요</h3><p className="mt-2 text-sm leading-6 text-baeruri-secondary">회원은 현재 경기와 다음 경기를 실시간으로 확인할 수 있습니다.</p></aside>}
       </div>
     );
@@ -139,14 +141,14 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <div className="min-w-0 space-y-6">
           <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
-          <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} />
+          <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
           {canManage ? <div className="space-y-3 xl:hidden">
             <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
             <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
             <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
             <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
-            <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} />
+            <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} />
           </div> : null}
           <div className="hidden xl:block">
             <DrawRecommend {...drawRecommendProps} />
@@ -156,7 +158,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
           <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
           <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
-          <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} />
+          <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} />
         </aside> : null}
       </div>
 

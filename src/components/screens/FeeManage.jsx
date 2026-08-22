@@ -15,22 +15,26 @@ export function FeeManage(props) {
   return <LegacyFeeManage {...props} />;
 }
 
-function SupabaseFeeManage({ currentMember, canManage }) {
-  const [billingMonth, setBillingMonth] = useState(getDefaultBillingMonth());
+function SupabaseFeeManage({ currentMember, canManage, initialBillingMonth = null }) {
+  const [billingMonth, setBillingMonth] = useState(() => normalizeBillingMonth(initialBillingMonth) || getDefaultBillingMonth());
   const [keyword, setKeyword] = useState("");
   const [statusFilter, setStatusFilter] = useState("전체");
   const [typeFilter, setTypeFilter] = useState("전체");
   const [editingPolicy, setEditingPolicy] = useState(false);
   const [policyDraft, setPolicyDraft] = useState(null);
   const [feedback, setFeedback] = useState("");
+  useEffect(() => {
+    setBillingMonth(normalizeBillingMonth(initialBillingMonth) || getDefaultBillingMonth());
+  }, [initialBillingMonth]);
   const workspace = useFeeWorkspace({ billingMonth, currentMember, canManage });
   const policy = workspace.policy;
   const dueDate = getFeeDueDate(billingMonth, policy.dueDay);
   const rows = workspace.members.map((member) => {
     const payment = workspace.payments.find((item) => String(item.member_id) === String(member.id) && item.payment_type !== "guest");
+    const confirmer = workspace.members.find((item) => String(item.id) === String(payment?.confirmed_by_member_id));
     const type = member.member_type === "sponsor" ? "스폰" : "미스폰";
     const defaultAmount = type === "스폰" ? policy.sponsor : policy.nonSponsor;
-    return { member, payment, type, amount: Number(payment?.amount ?? defaultAmount), status: payment?.paid ? "입금 완료" : "미입금", paidAt: payment?.paid_at ? new Date(payment.paid_at).toLocaleDateString("ko-KR") : "", memo: payment?.note || "" };
+    return { member, payment, type, amount: Number(payment?.amount ?? defaultAmount), status: payment?.paid ? "입금 완료" : "미입금", paidAt: payment?.paid_at || "", confirmedBy: confirmer?.name || "" };
   });
   const filteredRows = rows.filter((row) => String(row.member.name || "").toLowerCase().includes(keyword.trim().toLowerCase()) && (statusFilter === "전체" || row.status === statusFilter) && (typeFilter === "전체" || row.type === typeFilter));
   const expected = rows.reduce((sum, row) => sum + row.amount, 0);
@@ -47,14 +51,16 @@ function SupabaseFeeManage({ currentMember, canManage }) {
     setFeedback(result.message);
     if (result.ok) setEditingPolicy(false);
   };
-  const savePayment = async (row, patch) => {
-    const result = await workspace.updatePayment({
-      member: row.member,
-      payment: row.payment,
-      amount: patch.amount,
-      paid: patch.status === "입금 완료",
-      note: patch.note,
-    });
+  const setPaymentPaid = async (row, paid) => {
+    const result = await workspace.updatePayment({ memberId: row.member.id, paid });
+    setFeedback(result.message);
+  };
+  const ensurePayment = async (row) => {
+    const result = await workspace.ensurePayment(row.member.id);
+    setFeedback(result.message);
+  };
+  const sendNotice = async (row, kind) => {
+    const result = await workspace.sendPaymentNotice({ memberId: row.member.id, kind });
     setFeedback(result.message);
   };
 
@@ -72,7 +78,7 @@ function SupabaseFeeManage({ currentMember, canManage }) {
 
     <section className="baeruri-panel overflow-hidden">
       <div className="border-b border-baeruri-border p-4 sm:p-5"><div className="flex items-end justify-between gap-3"><div><p className="text-sm font-semibold text-baeruri-pink">회원 월회비</p><h2 className="font-baeruri-display mt-1 text-[21px]">납부 확인</h2></div><span className="text-xs text-baeruri-secondary">{filteredRows.length}명</span></div>{canManage ? <div className="mt-4 grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px_140px]"><input aria-label="회원 검색" value={keyword} onChange={(event) => setKeyword(event.target.value)} className="baeruri-input" placeholder="회원 검색" /><select aria-label="납부 상태 필터" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="baeruri-input bg-white">{["전체", "입금 완료", "미입금"].map((status) => <option key={status}>{status}</option>)}</select><select aria-label="회원 유형 필터" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value)} className="baeruri-input bg-white">{TYPE_OPTIONS.map((type) => <option key={type}>{type}</option>)}</select></div> : null}</div>
-      {!workspace.loading && rows.length === 0 ? <div className="p-5"><EmptyState title={currentMember.supabaseMember?.member_type === "guest" ? "게스트 회원은 월회비 대상이 아니에요" : "등록된 납부 내역이 없어요"} desc={currentMember.supabaseMember?.member_type === "guest" ? "게스트비는 정모 참가가 확정된 회차에서만 발생해요." : "해당 월의 회비 정보가 등록되면 여기에 표시돼요."} /></div> : <><div className="divide-y divide-baeruri-border min-[1000px]:hidden">{filteredRows.map((row) => <SupabaseFeeCard key={row.member.id} row={row} dueDate={dueDate} canManage={canManage} saving={workspace.saving} onSave={(patch) => savePayment(row, patch)} />)}</div><div className="hidden overflow-x-auto min-[1000px]:block"><table className="min-w-full text-sm"><thead className="bg-baeruri-background text-left text-xs text-baeruri-secondary"><tr><th className="px-5 py-3">이름</th><th className="px-5 py-3">회원 유형</th><th className="px-5 py-3">회비</th><th className="px-5 py-3">상태</th><th className="px-5 py-3">납부일</th><th className="px-5 py-3">메모</th><th className="px-5 py-3">처리</th></tr></thead><tbody className="divide-y divide-baeruri-border">{filteredRows.map((row) => <SupabaseFeeRow key={row.member.id} row={row} canManage={canManage} saving={workspace.saving} onSave={(patch) => savePayment(row, patch)} />)}</tbody></table></div></>}
+      {!workspace.loading && rows.length === 0 ? <div className="p-5"><EmptyState title={currentMember.supabaseMember?.member_type === "guest" ? "게스트 회원은 월회비 대상이 아니에요" : "등록된 납부 내역이 없어요"} desc={currentMember.supabaseMember?.member_type === "guest" ? "게스트비는 정모 참가가 확정된 회차에서만 발생해요." : "해당 월의 회비 정보가 등록되면 여기에 표시돼요."} /></div> : <><div className="divide-y divide-baeruri-border min-[1000px]:hidden">{filteredRows.map((row) => <SupabaseFeeCard key={row.member.id} row={row} canManage={canManage} saving={workspace.saving} onEnsure={() => ensurePayment(row)} onPaidChange={(paid) => setPaymentPaid(row, paid)} onNotice={(kind) => sendNotice(row, kind)} />)}</div><div className="hidden overflow-x-auto min-[1000px]:block"><table className="min-w-full text-sm"><thead className="bg-baeruri-background text-left text-xs text-baeruri-secondary"><tr><th className="px-5 py-3">이름</th><th className="px-5 py-3">회원 유형</th><th className="px-5 py-3">회비</th><th className="px-5 py-3">상태</th><th className="px-5 py-3">확인 기록</th><th className="px-5 py-3">처리</th></tr></thead><tbody className="divide-y divide-baeruri-border">{filteredRows.map((row) => <SupabaseFeeRow key={row.member.id} row={row} canManage={canManage} saving={workspace.saving} onEnsure={() => ensurePayment(row)} onPaidChange={(paid) => setPaymentPaid(row, paid)} onNotice={(kind) => sendNotice(row, kind)} />)}</tbody></table></div></>}
     </section>
 
     <section className="baeruri-panel p-5 sm:p-6"><div className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-baeruri-mint text-emerald-700"><Icon name="wallet" size={20} /></span><div><p className="text-sm font-semibold text-baeruri-pink">게스트 정산</p><h2 className="font-baeruri-display text-[21px]">정모 회차별 게스트비</h2></div></div>{guestGroups.length === 0 ? <div className="mt-5"><EmptyState title="게스트비 내역이 없어요" desc="게스트 참가 회비가 등록되면 회차별 입금 현황이 표시돼요." /></div> : <div className="mt-5 divide-y divide-baeruri-border">{guestGroups.map((group) => <div key={group.eventId} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0"><div><strong>{group.title}</strong><p className="mt-1 text-sm text-baeruri-secondary">게스트 {group.count}명 · 입금 완료 {group.paidCount}명 · 미입금 {group.count - group.paidCount}명</p></div><strong className="shrink-0 tabular-nums">{formatWon(group.total)}</strong></div>)}</div>}</section>
@@ -177,16 +183,27 @@ function LegacyFeeManage({ members, payments, events }) {
   </div>;
 }
 
-function SupabaseFeeCard({ row, dueDate, canManage, saving, onSave }) {
-  const [draft, setDraft] = useState({ amount: row.amount, status: row.status, note: row.memo });
-  useEffect(() => setDraft({ amount: row.amount, status: row.status, note: row.memo }), [row.amount, row.memo, row.status]);
-  return <article className="p-4"><div className="flex items-start justify-between gap-3"><div><strong>{row.member.name}</strong><p className="mt-1 text-sm text-baeruri-secondary">{row.type} · {formatWon(row.amount)} · {formatKoreanDate(dueDate)}까지</p></div><StatusBadge status={row.status} /></div>{canManage ? <div className="mt-3 grid gap-2"><label className="text-xs font-semibold text-baeruri-secondary">금액<input type="number" min="0" value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: Number(event.target.value) }))} className="baeruri-input mt-1 w-full bg-white" /></label><select aria-label={`${row.member.name} 납부 상태`} value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))} className="baeruri-input w-full bg-white"><option>미입금</option><option>입금 완료</option></select><input aria-label={`${row.member.name} 납부 메모`} value={draft.note} onChange={(event) => setDraft((current) => ({ ...current, note: event.target.value }))} className="baeruri-input w-full" placeholder="메모" /><Button type="button" disabled={saving} onClick={() => onSave(draft)} className="w-full">저장</Button></div> : <p className="mt-3 text-sm text-baeruri-secondary">납부일 {row.paidAt || "—"}{row.memo ? ` · ${row.memo}` : ""}</p>}</article>;
+function SupabaseFeeCard({ row, canManage, saving, onEnsure, onPaidChange, onNotice }) {
+  return <article className="p-4"><div className="flex items-start justify-between gap-3"><div><strong>{row.member.name}</strong><p className="mt-1 text-sm text-baeruri-secondary">{row.type} · {formatWon(row.amount)}</p></div><StatusBadge status={row.status} /></div><p className="mt-3 break-keep text-xs leading-5 text-baeruri-secondary">{getConfirmationLabel(row)}</p>{canManage ? <FeeOperatorActions row={row} saving={saving} onEnsure={onEnsure} onPaidChange={onPaidChange} onNotice={onNotice} /> : null}</article>;
 }
 
-function SupabaseFeeRow({ row, canManage, saving, onSave }) {
-  const [draft, setDraft] = useState({ amount: row.amount, status: row.status, note: row.memo });
-  useEffect(() => setDraft({ amount: row.amount, status: row.status, note: row.memo }), [row.amount, row.memo, row.status]);
-  return <tr><td className="px-5 py-4 font-semibold">{row.member.name}</td><td className="px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${row.type === "스폰" ? "bg-baeruri-pink-soft text-baeruri-pink" : "bg-baeruri-sky text-sky-700"}`}>{row.type}</span></td><td className="px-5 py-4">{canManage ? <input aria-label={`${row.member.name} 회비 금액`} type="number" min="0" value={draft.amount} onChange={(event) => setDraft((current) => ({ ...current, amount: Number(event.target.value) }))} className="baeruri-input w-28 bg-white" /> : <span className="tabular-nums">{formatWon(row.amount)}</span>}</td><td className="px-5 py-4">{canManage ? <select aria-label={`${row.member.name} 납부 상태`} value={draft.status} onChange={(event) => setDraft((current) => ({ ...current, status: event.target.value }))} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-3"><option>미입금</option><option>입금 완료</option></select> : <StatusBadge status={row.status} />}</td><td className="px-5 py-4 text-baeruri-secondary">{row.paidAt || "—"}</td><td className="px-5 py-4">{canManage ? <input aria-label={`${row.member.name} 납부 메모`} value={draft.note} onChange={(event) => setDraft((current) => ({ ...current, note: event.target.value }))} className="baeruri-input min-w-40" placeholder="메모" /> : row.memo || "—"}</td><td className="px-5 py-4">{canManage ? <Button type="button" variant="outline" disabled={saving} onClick={() => onSave(draft)}>저장</Button> : null}</td></tr>;
+function SupabaseFeeRow({ row, canManage, saving, onEnsure, onPaidChange, onNotice }) {
+  return <tr><td className="px-5 py-4 font-semibold">{row.member.name}</td><td className="px-5 py-4"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${row.type === "스폰" ? "bg-baeruri-pink-soft text-baeruri-pink" : "bg-baeruri-sky text-sky-700"}`}>{row.type}</span></td><td className="px-5 py-4 tabular-nums">{formatWon(row.amount)}</td><td className="px-5 py-4"><StatusBadge status={row.status} /></td><td className="px-5 py-4 text-xs leading-5 text-baeruri-secondary">{getConfirmationLabel(row)}</td><td className="px-5 py-4">{canManage ? <FeeOperatorActions row={row} saving={saving} onEnsure={onEnsure} onPaidChange={onPaidChange} onNotice={onNotice} compact /> : null}</td></tr>;
+}
+
+function FeeOperatorActions({ row, saving, onEnsure, onPaidChange, onNotice, compact = false }) {
+  if (!row.payment) return <Button type="button" variant="outline" disabled={saving} onClick={onEnsure}>{saving ? "준비 중" : "내역 준비"}</Button>;
+  return <div className={`grid gap-2 ${compact ? "min-w-56 grid-cols-2" : "mt-3 grid-cols-2"}`}><Button type="button" variant="outline" disabled={saving} onClick={() => onPaidChange(!row.payment.paid)}>{saving ? "처리 중" : row.payment.paid ? "미입금 전환" : "입금 확인"}</Button><Button type="button" variant="outline" disabled={saving} onClick={() => onNotice("due")}>납부 안내</Button><Button type="button" variant="outline" disabled={saving || row.payment.paid} onClick={() => onNotice("overdue")} className="col-span-2">미입금 안내</Button></div>;
+}
+
+function getConfirmationLabel(row) {
+  if (!row.paidAt) return row.payment ? "아직 입금 확인 전이에요." : "월회비 내역 준비가 필요해요.";
+  const timestamp = new Date(row.paidAt).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" });
+  return row.confirmedBy ? `${row.confirmedBy} 운영진 · ${timestamp}` : `입금 확인 · ${timestamp}`;
+}
+
+export function normalizeBillingMonth(value) {
+  return /^\d{4}-(0[1-9]|1[0-2])$/.test(String(value || "")) ? String(value) : null;
 }
 
 function groupSupabaseGuestPayments(payments) {

@@ -604,6 +604,17 @@ Supabase Realtime 기반 화면은 데이터가 자주 바뀐다는 전제로 �
 - 캐릭터와 배너는 원본 asset이 준비된 뒤 사용하며 임시 emoji로 대체하지 않는다.
 - 브랜드 asset이 없는 화면도 typography, spacing, color tokens만으로 TEAM BAERURI답게 보여야 한다.
 
+### 17.10 Notification center
+
+- 알림 진입점은 header 또는 desktop sidebar의 `48 × 48px` bell button으로 제공하며 mobile bottom navigation에는 추가하지 않는다.
+- 읽지 않은 수는 Pink Strong 원형 badge의 `1–9`, `9+`로 표시하고 흰 border로 bell과 시각적으로 분리한다.
+- 알림 목록은 White surface와 `24px` radius의 단일 card 안에서 divider로 구분한다. 읽지 않은 행만 Pink Soft tint와 `새 알림` text badge를 함께 사용한다.
+- 카테고리 filter는 `전체 / 정모 / 게임 / 회비 / 가입·게스트` 순서를 유지하며 작은 화면에서 줄바꿈한다.
+- 행은 제목, 선택 메시지, 상대 시간 순서로 읽히며 긴 한국어 문장은 잘리지 않고 줄바꿈한다. 모든 행과 filter의 touch target은 최소 `48px`이다.
+- loading은 실제 행 높이의 skeleton, error는 재시도 action이 있는 inline message, empty는 `새로운 알림이 없어요` 문구로 구분한다.
+- Realtime 연결 오류는 기존 목록을 빈 상태로 바꾸지 않고 별도의 amber status message로 알린다.
+- 알림 목적지는 허용된 앱 화면으로만 정규화하고 운영진 전용 화면은 현재 역할이 운영진일 때만 연다.
+
 ## Implementation checklist
 
 향후 UI 변경 전후에 다음을 확인한다.

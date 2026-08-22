@@ -18,7 +18,7 @@ export const allTabs = [
   { name: "가입신청", roles: STAFF_ROLES },
   { name: "예약현황", roles: STAFF_ROLES },
   { name: "일정등록", roles: STAFF_ROLES },
-  { name: "회비관리", roles: STAFF_ROLES },
+  { name: "회비관리", roles: ALL_ROLES },
   { name: "정산관리", roles: STAFF_ROLES },
   { name: "카톡공유", roles: STAFF_ROLES },
   { name: "참석관리", roles: STAFF_ROLES },

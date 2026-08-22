@@ -3,15 +3,20 @@ import { Card, CardContent } from "../../ui/Card";
 import { Button } from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 
-export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, displayName, displayTeam, endGame, replaceCourtPlayer, saving = false, canManage = true }) {
+export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, displayName, displayTeam, endGame, replaceCourtPlayer, saving = false, canManage = true, targetMatchId = null }) {
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-2 min-[1500px]:grid-cols-3">
-      {activeCourts.map((court) => (
-        <Card key={court.name} className={`rounded-[24px] ${court.status === "경기중" ? "border-baeruri-pink bg-baeruri-pink-soft" : "border-baeruri-border bg-white"}`}>
+      {activeCourts.map((court) => {
+        const isTargetMatch = targetMatchId && String(court.gameId || "") === String(targetMatchId);
+        return (
+        <Card key={court.name} className={`rounded-[24px] ${isTargetMatch ? "border-baeruri-pink bg-baeruri-pink-soft ring-2 ring-baeruri-pink-soft" : court.status === "경기중" ? "border-baeruri-pink bg-baeruri-pink-soft" : "border-baeruri-border bg-white"}`}>
           <CardContent className="p-4 md:p-6">
             <div className="flex items-center justify-between">
               <h3 className="font-bold">{court.name}</h3>
-              <Badge tone={court.status === "경기중" ? "green" : "slate"}>{court.status}</Badge>
+              <div className="flex flex-wrap justify-end gap-2">
+                {isTargetMatch ? <Badge tone="pink">알림 경기</Badge> : null}
+                <Badge tone={court.status === "경기중" ? "green" : "slate"}>{court.status}</Badge>
+              </div>
             </div>
             {court.status === "경기중" ? (
               <div className="mt-3">
@@ -35,7 +40,8 @@ export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, disp
             )}
           </CardContent>
         </Card>
-      ))}
+        );
+      })}
     </div>
   );
 }

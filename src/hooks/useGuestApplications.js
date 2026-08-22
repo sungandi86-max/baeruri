@@ -116,12 +116,18 @@ export function useGuestApplications({ event, currentMember, enabled = true }) {
       await refresh();
       return { ok: true, message: `게스트 신청을 ${GUEST_APPLICATION_LABELS[status]} 상태로 변경했어요.` };
     } catch (error) {
-      if (String(error?.message || "").includes("meeting capacity reached")) return { ok: false, message: "잔여 자리가 없어 승인할 수 없어요." };
-      return { ok: false, message: "신청 상태를 변경하지 못했어요. 권한과 현재 상태를 확인해주세요." };
+      return { ok: false, message: getGuestStatusErrorMessage(error) };
     } finally {
       setSaving(false);
     }
   };
 
   return { meeting, applications, ownApplication, feeSetting, loading, saving, errorMessage, refresh, apply, cancel, changeStatus };
+}
+
+export function getGuestStatusErrorMessage(error) {
+  const message = String(error?.message || "");
+  if (message.includes("meeting capacity reached")) return "잔여 자리가 없어 승인할 수 없어요.";
+  if (message.includes("fee settings required for meeting month")) return "승인할 정모 월의 회비 설정이 필요해요. 회비 관리에서 해당 월의 게스트비를 먼저 설정해주세요.";
+  return "신청 상태를 변경하지 못했어요. 권한과 현재 상태를 확인해주세요.";
 }
