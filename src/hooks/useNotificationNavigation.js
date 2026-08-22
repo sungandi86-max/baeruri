@@ -53,7 +53,7 @@ export function getNotificationTargetContext(context, notification, isStaff) {
       },
     };
   }
-  if (destination.route === "회비관리" && isStaff) {
+  if (destination.route === "회비관리") {
     return {
       destination,
       context: { ...context, selectedBillingMonth: getNotificationBillingMonth(notification?.metadata) },
@@ -78,7 +78,7 @@ export function useNotificationNavigation({ isStaff, setActiveTab }) {
     const { destination } = getNotificationTargetContext(context, notification, isStaff);
     setContext((current) => getNotificationTargetContext(current, notification, isStaff).context);
     if (destination.route === "가입신청" && isStaff) setActiveTab("가입신청");
-    else if (destination.route === "회비관리" && isStaff) setActiveTab("회비관리");
+    else if (destination.route === "회비관리") setActiveTab("회비관리");
     else if (["게스트모집", "현장모드", "홈"].includes(destination.route)) setActiveTab(destination.route);
   };
   return {
