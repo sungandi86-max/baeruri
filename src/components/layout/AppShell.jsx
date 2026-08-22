@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { BAERURI_STORAGE_KEYS, STORAGE_KEYS } from "../../constants/storage";
-import { MEMBER_ROLE, OPERATOR_ROLE, allTabs, hasRoleAccess, isClubLeaderRole, isStaffRole, normalizeUserRoles } from "../../constants/roles";
+import { MEMBER_ROLE, OPERATOR_ROLE, allTabs, hasRoleAccess, isStaffRole, normalizeUserRoles } from "../../constants/roles";
 import { getMobileNavigationHubs, getVisibleNavigationHubs, isHubActive } from "../../constants/navigation";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
@@ -64,7 +64,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     else setPwError(true);
   };
   const cancelPassword = () => { setPendingRole(null); setPendingTab("홈"); setPwInput(""); setPwError(false); };
-  const isStaff = isStaffRole(currentRoles); const isClubLeader = isClubLeaderRole(currentRoles);
+  const isStaff = isStaffRole(currentRoles);
   const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember), currentAuthUserId: authMember?.authUserId, managementMode: isStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
   const membersViewSource = authMember ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
@@ -151,7 +151,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     if (activeTab === "회비관리") return <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} />;
     if (activeTab === "정산관리") return authMember ? <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} /> : <Settlement payments={payments} setPayments={setPayments} />;
     if (activeTab === "카톡공유") return <KakaoShare events={visibleEvents} payments={payments} />;
-    if (activeTab === "회원") return <Members members={members} setMembers={setMembers} canCopyInviteLink={visibleTabs.some((tab) => tab.name === "가입링크")} onAddMember={() => setActiveTab("가입신청")} source={membersViewSource} loading={memberDirectory.loading} errorMessage={memberDirectory.errorMessage} mutationErrorMessage={memberDirectory.mutationErrorMessage} savingMemberIds={memberDirectory.savingMemberIds} savingRoleMemberIds={memberDirectory.savingRoleMemberIds} transferringLeaderMemberIds={memberDirectory.transferringLeaderMemberIds} onRefresh={authMember && isStaff ? memberDirectory.refresh : null} onUpdateMemberType={authMember && isStaff ? memberDirectory.updateMemberType : null} canManageRoles={Boolean(authMember && isClubLeader)} onUpdateMemberRole={authMember && isClubLeader ? memberDirectory.updateMemberRole : null} onTransferClubLeader={authMember && isClubLeader ? memberDirectory.transferClubLeader : null} />;
+    if (activeTab === "회원") return <Members members={members} setMembers={setMembers} canCopyInviteLink={visibleTabs.some((tab) => tab.name === "가입링크")} onAddMember={() => setActiveTab("가입신청")} source={membersViewSource} loading={memberDirectory.loading} errorMessage={memberDirectory.errorMessage} mutationErrorMessage={memberDirectory.mutationErrorMessage} savingMemberIds={memberDirectory.savingMemberIds} savingRoleMemberIds={memberDirectory.savingRoleMemberIds} transferringLeaderMemberIds={memberDirectory.transferringLeaderMemberIds} currentMemberId={authMember?.id} onRefresh={authMember && isStaff ? memberDirectory.refresh : null} onUpdateMemberType={authMember && isStaff ? memberDirectory.updateMemberType : null} canManageRoles={Boolean(authMember && isStaff)} onUpdateMemberRole={authMember && isStaff ? memberDirectory.updateMemberRole : null} onTransferClubLeader={authMember && isStaff ? memberDirectory.transferClubLeader : null} />;
     if (activeTab === "가입신청") return <JoinRequests members={members} setMembers={setMembers} supabaseRequests={authMember ? pendingMembers.requests : null} supabaseLoading={pendingMembers.loading} supabaseError={pendingMembers.errorMessage} onSupabaseRefresh={refreshMembershipData} />;
     if (activeTab === "탈퇴관리") return <LeaveManage members={members} setMembers={setMembers} />;
     if (activeTab === "통계") return <StatsView members={members} events={events} payments={payments} votes={votes} />;

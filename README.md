@@ -38,7 +38,7 @@ TEAM BAERURI의 회원, 게스트, 참석 신청, 현장 출석과 게임 참가
 - 이름 문자열만 입력한 임시 참가자, 익명 게스트 ID와 현장 익명 대기열 항목은 신규 생성하지 않습니다.
 - 과거 `guest-*` 등 legacy 익명 기록은 삭제하거나 강제 변환하지 않고 조회 호환성을 유지합니다.
 
-회원 유형이 `스폰`·`미스폰`이면 정모 참석 신청만, `게스트`이면 게스트 모집 신청만 사용할 수 있습니다. 앱 권한이 운영진·모임장이어도 신청 경로는 role이 아닌 member type으로 결정합니다. 정식 회원이 `불참`을 선택할 때는 정모별 불참 사유가 필수이며 인증 환경에서는 Supabase `attendance.absence_reason`에 저장합니다.
+회원 유형이 `스폰`·`미스폰`이면 정모 참석 신청만, `게스트`이면 게스트 모집 신청만 사용할 수 있습니다. 앱 권한이 운영진이어도 신청 경로는 role이 아닌 member type으로 결정합니다. 정식 회원이 `불참`을 선택할 때는 정모별 불참 사유가 필수이며 인증 환경에서는 Supabase `attendance.absence_reason`에 저장합니다.
 
 참석 상태는 UI에서 `신청 → 확정 / 대기 / 취소 → 현장 출석`으로 표시합니다. 기존 저장 값 `참석`, `대기신청`, `불참`, `출석`은 키 변경이나 강제 migration 없이 화면 계층에서 대응합니다.
 
@@ -204,7 +204,7 @@ npm run preview
 
 현재 프로젝트는 Kakao OAuth와 Supabase Auth를 통해 로그인 사용자를 식별하고, `public.members.auth_user_id` 기준으로 가입 정보 작성·승인 대기·승인 회원 진입을 처리합니다. 승인 팀원 프로필은 민감한 인증·연락처 필드를 제외한 전용 RPC로 공유하며, 본인 프로필 수정도 허용 필드만 갱신하는 RPC를 사용합니다. 인증된 환경의 정모 일정은 `public.saturday_meetings`, 정식 회원의 참석·불참은 `public.attendance`를 기준으로 기기 간 공유합니다. 기존 `funcock-events`, `funcock-votes`, `funcock-attendance`는 비인증 prototype 또는 조회 실패 시의 호환 fallback으로 유지하고 production DB로 자동 migration하지 않습니다. 회비와 대회 등 나머지 운영 데이터는 localStorage 호환 흐름을 유지하며 단계적으로 이전합니다.
 
-프론트 실사용 권한은 `회원`·`운영진`·`모임장` 세 단계입니다. DB의 `member`·`operator`·`representative_operator`를 각각 이 세 권한으로 표시하며, 과거 localStorage의 `대표운영진`은 `모임장`, `일정담당`·`회비담당`은 `운영진`으로 호환해 읽습니다. 운영진과 모임장은 같은 운영 기능에 접근하고, 회원의 앱 권한 변경과 모임장 위임만 현재 모임장에게 허용합니다. 인증된 운영진의 회원 관리 목록은 Supabase의 승인 회원을 우선 사용하고, legacy `funcock-members`는 연결 실패 또는 비인증 prototype의 호환 fallback으로만 유지합니다.
+프론트 실사용 권한은 `회원`·`운영진` 두 단계입니다. DB의 `member`는 회원, `operator`와 legacy `representative_operator`는 운영진으로 normalize하며, `representative_operator`는 기능 권한이 아닌 `모임장` 대표 badge로만 표시합니다. 모든 운영진은 회원 관리에서 다른 회원의 회원↔운영진 권한을 Supabase RPC로 변경할 수 있고, 자기 권한 변경은 금지해 최소 한 명의 운영진을 유지합니다. 대표 모임장 변경도 권한 승격과 분리하여 기존 운영진 사이에서만 허용합니다. 인증된 운영진의 회원 관리 목록은 Supabase의 승인 회원을 우선 사용하고, legacy `funcock-members`는 연결 실패 또는 비인증 prototype의 호환 fallback으로만 유지합니다.
 
 ### Supabase Auth 환경 변수
 

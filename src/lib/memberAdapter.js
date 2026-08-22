@@ -1,7 +1,7 @@
 const ROLE_MAP = {
   member: ["회원"],
   operator: ["운영진"],
-  representative_operator: ["모임장"],
+  representative_operator: ["운영진"],
 };
 
 const ROLE_DB_MAP = {
@@ -63,6 +63,7 @@ export function adaptSupabaseMember(member, avatarUrl = "", currentAuthUserId = 
     memberType,
     feeType: memberType,
     role: getLegacyRoles(member.role),
+    isRepresentativeOperator: member.role === "representative_operator",
     status: member.status === "withdrawn" ? "탈퇴" : member.status === "leave" ? "휴회" : "활동중",
     approvalStatus: member.approval_status,
     isCurrentUser: Boolean(currentAuthUserId && member.auth_user_id === currentAuthUserId),

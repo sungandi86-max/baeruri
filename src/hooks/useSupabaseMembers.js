@@ -76,7 +76,7 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode 
       await loadMembers({ preserveMembersOnError: true });
       return updatedRow;
     } catch {
-      setMutationErrorMessage("앱 권한을 변경하지 못했어요. 모임장 권한과 연결 상태를 확인해주세요.");
+      setMutationErrorMessage("앱 권한을 변경하지 못했어요. 운영진 권한, 대상 상태와 연결을 확인해주세요.");
       return null;
     } finally {
       setSavingRoleMemberIds((current) => current.filter((id) => id !== memberKey));
@@ -93,7 +93,7 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode 
       await onCurrentMemberRefresh?.();
       return updatedRow;
     } catch {
-      setMutationErrorMessage("모임장을 위임하지 못했어요. 대상 회원의 승인·활동 상태를 확인해주세요.");
+      setMutationErrorMessage("대표 모임장을 변경하지 못했어요. 대상이 승인된 활동 운영진인지 확인해주세요.");
       return null;
     } finally {
       setTransferringLeaderMemberIds((current) => current.filter((id) => id !== memberKey));
