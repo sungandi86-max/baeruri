@@ -143,13 +143,16 @@ function EventAction({ icon, label, onClick, primary = false, disabled = false }
 
 export function EmptyMeeting({ onNavigate, canManageSchedule = false, desktop = false }) {
   return (
-    <div className={`flex items-center gap-5 ${desktop ? "border-b border-baeruri-border py-7" : "px-2 py-8"}`}>
-      <img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-24 w-24 shrink-0 object-contain" />
-      <div>
-        <h2 className="font-baeruri-display text-[21px]">이번 주 정모가 없어요</h2>
-        <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">다음 배루리 일정을 <span className="whitespace-nowrap">준비하고 있어요.</span></p>
-        {canManageSchedule ? <button type="button" onClick={() => onNavigate("일정등록")} className="mt-2 min-h-12 text-sm font-semibold text-baeruri-pink">정모 만들기</button> : null}
-      </div>
+    <div className={`flex min-h-14 items-center justify-between gap-3 px-1 ${desktop ? "border-b border-baeruri-border" : "border-y border-baeruri-border"}`}>
+      <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-baeruri-secondary">
+        <Icon name="calendar" size={18} className="shrink-0 text-baeruri-pink" />
+        <span className="break-keep">이번 주 예정된 정모가 없어요</span>
+      </span>
+      {canManageSchedule ? (
+        <button type="button" onClick={() => onNavigate("일정등록")} className="flex min-h-12 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-semibold text-baeruri-pink transition-colors hover:bg-baeruri-pink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
+          <Icon name="plus" size={15} />정모 만들기
+        </button>
+      ) : null}
     </div>
   );
 }
