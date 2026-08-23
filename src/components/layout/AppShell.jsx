@@ -24,6 +24,7 @@ const defaultEvents = [];
 export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null }) {
   const [activeTab, setActiveTab] = useState("홈");
   const [eventDetailTab, setEventDetailTab] = useState("참가자");
+  const [announcementCreateRequested, setAnnouncementCreateRequested] = useState(false);
   const [storedMembers, setMembers] = useLocalStorageState("funcock-members", initialMembers);
   const [storedEvents, setStoredEvents] = useLocalStorageState("funcock-events", defaultEvents);
   const [votes, setVotes] = useLocalStorageState("funcock-votes", {});
@@ -84,6 +85,12 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     handleRoleSelect(OPERATOR_ROLE, tabName);
   };
   const openEvent = (eventId, tab = "참가자") => { notificationNavigation.selectEvent(eventId); setEventDetailTab(tab); setActiveTab("정모상세"); };
+  const openAnnouncementCreate = () => {
+    if (!isStaff) return;
+    setAnnouncementCreateRequested(true);
+    notificationNavigation.openAnnouncement(null);
+    setActiveTab("공지사항");
+  };
   const archiveEvent = (eventId) => setArchivedEventIds((current) => current.some((id) => String(id) === String(eventId)) ? current : [...current, eventId]);
   const createMeetingEvent = async (event) => {
     if (meetingSource === "supabase") return meetingDirectory.createMeeting(event);
@@ -141,7 +148,15 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     setPayments,
     setVotes,
   };
-  const navigation = { navigateTo, notification: notificationNavigation, openEvent, setActiveTab };
+  const navigation = {
+    announcementCreateRequested,
+    clearAnnouncementCreateRequest: () => setAnnouncementCreateRequested(false),
+    navigateTo,
+    notification: notificationNavigation,
+    openAnnouncementCreate,
+    openEvent,
+    setActiveTab,
+  };
 
   return (
     <div className="flex h-[100dvh] min-h-[100dvh] flex-col overflow-hidden bg-baeruri-background text-baeruri-text min-[1200px]:block min-[1200px]:h-auto min-[1200px]:overflow-visible">

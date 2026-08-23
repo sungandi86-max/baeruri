@@ -11,7 +11,9 @@ export function Announcements({
   members = [],
   canManage = false,
   initialAnnouncementId = null,
+  initialCreateRequested = false,
   onInitialAnnouncementHandled,
+  onInitialCreateHandled,
   onBackHome,
 }) {
   const [filter, setFilter] = useState(ANNOUNCEMENT_STATUS.published);
@@ -24,6 +26,16 @@ export function Announcements({
     setSelectedId(initialAnnouncementId);
     onInitialAnnouncementHandled?.();
   }, [initialAnnouncementId, onInitialAnnouncementHandled]);
+
+  useEffect(() => {
+    if (!initialCreateRequested) return;
+    if (canManage) {
+      setSelectedId(null);
+      setEditingAnnouncement(null);
+      setCreating(true);
+    }
+    onInitialCreateHandled?.();
+  }, [canManage, initialCreateRequested, onInitialCreateHandled]);
 
   const visibleAnnouncements = useMemo(() => {
     if (!canManage) return directory.publishedAnnouncements || [];

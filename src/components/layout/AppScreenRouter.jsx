@@ -50,7 +50,9 @@ export function AppScreenRouter({
         members={data.members}
         canManage={viewer.isStaff}
         initialAnnouncementId={navigation.notification.selectedAnnouncementId}
+        initialCreateRequested={navigation.announcementCreateRequested}
         onInitialAnnouncementHandled={() => navigation.notification.openAnnouncement(null)}
+        onInitialCreateHandled={navigation.clearAnnouncementCreateRequest}
         onBackHome={() => navigation.setActiveTab("홈")}
       />
     );
@@ -94,6 +96,7 @@ function renderHomeRoute({ data, directories, navigation, viewer }) {
       openEvent={navigation.openEvent}
       notificationNavigation={navigation.notification}
       announcementDirectory={directories.announcements}
+      onCreateAnnouncement={navigation.openAnnouncementCreate}
       isMemberMode={viewer.isMemberMode}
       viewerMemberId={viewer.viewerMemberId}
       authMember={viewer.authMember}

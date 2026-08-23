@@ -16,7 +16,7 @@ const quickMenus = [
   { title: "회원", tab: "회원", icon: "users" },
 ];
 
-export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, payments, onNavigate, onOpenEvent, onOpenGuest, onOpenAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
+export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, payments, onNavigate, onOpenEvent, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [partnerRequests] = useLocalStorageState("funcock-partner-requests", []);
   const homeEvents = getHomeEvents(events);
@@ -62,7 +62,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
   return (
     <>
       <div className="min-[1200px]:hidden">
-        <PinnedAnnouncementCard announcement={pinnedAnnouncement} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} />
+        <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
         <section aria-labelledby="weekly-meeting-title">
           <div className="flex min-h-12 items-center justify-between gap-4 px-1">
             <h2 id="weekly-meeting-title" className="font-baeruri-display text-[21px]">이번 주 정모</h2>
@@ -123,7 +123,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
           <p className="text-sm font-medium text-baeruri-muted">{new Date().toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "long" })}</p>
         </section>
 
-        <PinnedAnnouncementCard announcement={pinnedAnnouncement} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} />
+        <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
 
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)] gap-10">
           <section aria-labelledby="desktop-events-title">

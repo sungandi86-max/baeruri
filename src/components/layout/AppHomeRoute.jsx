@@ -13,6 +13,7 @@ export function AppHomeRoute({
   openEvent,
   notificationNavigation,
   announcementDirectory,
+  onCreateAnnouncement,
   isMemberMode,
   viewerMemberId,
   authMember,
@@ -32,6 +33,7 @@ export function AppHomeRoute({
       onOpenEvent={openEvent}
       onOpenGuest={notificationNavigation.openGuestRecruitment}
       onOpenAnnouncement={notificationNavigation.openAnnouncement}
+      onCreateAnnouncement={onCreateAnnouncement}
       pinnedAnnouncement={announcementDirectory.pinnedAnnouncement}
       adminMode={!isMemberMode}
       viewerMemberId={viewerMemberId}
