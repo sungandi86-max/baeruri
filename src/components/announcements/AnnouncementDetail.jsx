@@ -7,7 +7,7 @@ const STATUS_LABELS = Object.freeze({
   [ANNOUNCEMENT_STATUS.archived]: "보관됨",
 });
 
-export function AnnouncementDetail({ announcement, canManage, saving, onEdit, onArchive, getAuthorName, getMeetingLabel }) {
+export function AnnouncementDetail({ announcement, canManage, saving, onEdit, onArchive, onDelete, getAuthorName, getMeetingLabel }) {
   return (
     <article className="baeruri-panel overflow-hidden">
       <div className="border-b border-baeruri-border px-5 py-5 sm:px-6">
@@ -29,6 +29,7 @@ export function AnnouncementDetail({ announcement, canManage, saving, onEdit, on
           {announcement.status !== ANNOUNCEMENT_STATUS.archived ? (
             <button type="button" onClick={onArchive} disabled={saving} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-baeruri-text px-4 text-sm font-semibold text-white disabled:opacity-50"><Icon name="archive" size={18} />보관 처리</button>
           ) : null}
+          <button type="button" onClick={onDelete} disabled={saving} className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white px-4 text-sm font-semibold text-rose-700 disabled:opacity-50"><Icon name="trash" size={18} />삭제</button>
         </div>
       ) : null}
     </article>

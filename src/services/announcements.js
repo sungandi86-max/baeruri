@@ -7,6 +7,7 @@ const ANNOUNCEMENT_SELECT = `
   author:members(id, name, nickname),
   meeting:saturday_meetings(id, meeting_date, title, location:place)
 `;
+const ANNOUNCEMENT_STATUS_LIMIT = 50;
 
 export { sortAnnouncements };
 
@@ -18,16 +19,15 @@ export class AnnouncementError extends Error {
 }
 
 export async function fetchAnnouncements({ includeArchived = false } = {}) {
-  const client = requireAnnouncementClient();
-  let query = client
-    .from("announcements")
-    .select(ANNOUNCEMENT_SELECT)
-    .order("is_pinned", { ascending: false })
-    .order("published_at", { ascending: false });
-  if (!includeArchived) query = query.eq("status", ANNOUNCEMENT_STATUS.published);
-  const { data, error } = await query;
-  if (error) throw error;
-  return sortAnnouncements((data || []).map(normalizeAnnouncementRow));
+  const statuses = includeArchived
+    ? [ANNOUNCEMENT_STATUS.published, ANNOUNCEMENT_STATUS.archived]
+    : [ANNOUNCEMENT_STATUS.published];
+  const responses = await Promise.all(statuses.map(fetchAnnouncementStatus));
+  const rows = responses.flatMap(({ data, error }) => {
+    if (error) throw error;
+    return data || [];
+  });
+  return sortAnnouncements(rows.map(normalizeAnnouncementRow));
 }
 
 export async function createAnnouncement({ title, content, audience, isPinned, meetingId, sendNotification }) {
@@ -66,6 +66,17 @@ export async function archiveAnnouncement(id) {
   return normalizeAnnouncementRow(firstRow(data));
 }
 
+export async function deleteAnnouncement(id) {
+  if (!id) throw new AnnouncementError("공지사항 ID가 필요해요.");
+  const { data, error } = await requireAnnouncementClient().rpc("delete_announcement", {
+    target_announcement_id: id,
+  });
+  if (error) throw error;
+  const deletedId = firstRow(data);
+  if (!deletedId) throw new AnnouncementError("삭제된 공지사항을 확인하지 못했어요.");
+  return String(deletedId);
+}
+
 export function getPinnedAnnouncement(announcements) {
   return sortAnnouncements(announcements)
     .find((announcement) => announcement.status === ANNOUNCEMENT_STATUS.published && announcement.is_pinned) || null;
@@ -82,6 +93,16 @@ function normalizeAnnouncementRow(row) {
 
 function firstRow(data) {
   return Array.isArray(data) ? data[0] || null : data;
+}
+
+function fetchAnnouncementStatus(status) {
+  return requireAnnouncementClient()
+    .from("announcements")
+    .select(ANNOUNCEMENT_SELECT)
+    .eq("status", status)
+    .order("is_pinned", { ascending: false })
+    .order("published_at", { ascending: false })
+    .limit(ANNOUNCEMENT_STATUS_LIMIT);
 }
 
 function requireAnnouncementClient() {

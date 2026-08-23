@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ANNOUNCEMENT_STATUS, formatAnnouncementDate } from "../../utils/announcements";
 import { AnnouncementDetail, UnavailableAnnouncement } from "../announcements/AnnouncementDetail";
+import { AnnouncementDeleteDialog } from "../announcements/AnnouncementDeleteDialog";
 import { AnnouncementFormDialog } from "../announcements/AnnouncementFormDialog";
 import { AnnouncementList } from "../announcements/AnnouncementList";
 import { Icon } from "../ui/Icon";
@@ -20,6 +21,8 @@ export function Announcements({
   const [selectedId, setSelectedId] = useState(null);
   const [editingAnnouncement, setEditingAnnouncement] = useState(null);
   const [creating, setCreating] = useState(false);
+  const [deleteRequested, setDeleteRequested] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
 
   useEffect(() => {
     if (!initialAnnouncementId) return;
@@ -82,12 +85,14 @@ export function Announcements({
 
   const createAnnouncement = async (form) => {
     const row = await directory.create(form);
+    setSuccessMessage("");
     setCreating(false);
     setSelectedId(row?.id || null);
   };
 
   const updateAnnouncement = async (form) => {
     const row = await directory.update(form.id, form);
+    setSuccessMessage("");
     setEditingAnnouncement(null);
     setSelectedId(row?.id || form.id || null);
   };
@@ -96,7 +101,24 @@ export function Announcements({
     if (!selectedAnnouncement) return;
     if (!window.confirm("이 공지를 보관 처리할까요? 일반 회원에게는 더 이상 보이지 않습니다.")) return;
     const row = await directory.archive(selectedAnnouncement.id);
+    setSuccessMessage("");
     setSelectedId(row?.id || selectedAnnouncement.id);
+  };
+
+  const deleteAnnouncement = async () => {
+    if (!selectedAnnouncement) return;
+    await directory.remove(selectedAnnouncement.id);
+    setDeleteRequested(false);
+    setEditingAnnouncement(null);
+    setSelectedId(null);
+    setSuccessMessage("공지를 삭제했어요.");
+  };
+
+  const confirmDelete = () => {
+    void deleteAnnouncement().catch((error) => {
+      if (error instanceof Error || (error && typeof error === "object")) return;
+      throw error;
+    });
   };
 
   return (
@@ -127,6 +149,7 @@ export function Announcements({
           <button type="button" onClick={directory.refresh} className="min-h-12 rounded-2xl px-3 underline underline-offset-4">다시 시도</button>
         </div>
       ) : null}
+      {successMessage ? <p role="status" className="rounded-2xl bg-baeruri-mint px-4 py-3 text-sm font-semibold text-emerald-800">{successMessage}</p> : null}
 
       {selectedId ? (
         directory.loading ? (
@@ -140,6 +163,7 @@ export function Announcements({
             saving={directory.saving}
             onEdit={() => setEditingAnnouncement(selectedAnnouncement)}
             onArchive={archiveAnnouncement}
+            onDelete={() => setDeleteRequested(true)}
             getAuthorName={getAuthorName}
             getMeetingLabel={getMeetingLabel}
           />
@@ -176,6 +200,15 @@ export function Announcements({
           errorMessage={directory.mutationErrorMessage}
           onClose={() => setEditingAnnouncement(null)}
           onSubmit={updateAnnouncement}
+        />
+      ) : null}
+      {deleteRequested && selectedAnnouncement ? (
+        <AnnouncementDeleteDialog
+          announcement={selectedAnnouncement}
+          saving={directory.saving}
+          errorMessage={directory.mutationErrorMessage}
+          onCancel={() => setDeleteRequested(false)}
+          onConfirm={confirmDelete}
         />
       ) : null}
     </section>

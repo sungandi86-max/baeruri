@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   archiveAnnouncement,
   createAnnouncement,
+  deleteAnnouncement,
   fetchAnnouncements,
   getPinnedAnnouncement,
   sortAnnouncements,
@@ -12,6 +13,7 @@ import { ANNOUNCEMENT_STATUS } from "../utils/announcements";
 const LOAD_ERROR = "공지사항을 불러오지 못했어요. 잠시 후 다시 시도해주세요.";
 const SAVE_ERROR = "공지사항을 저장하지 못했어요. 운영진 권한과 연결 상태를 확인해주세요.";
 const ARCHIVE_ERROR = "공지사항을 보관 처리하지 못했어요. 운영진 권한을 확인해주세요.";
+const DELETE_ERROR = "공지사항을 삭제하지 못했어요. 운영진 권한과 연결 상태를 확인해주세요.";
 
 export function useAnnouncements({ enabled = true, isStaff = false } = {}) {
   const [announcements, setAnnouncements] = useState([]);
@@ -77,6 +79,10 @@ export function useAnnouncements({ enabled = true, isStaff = false } = {}) {
     runMutation(() => archiveAnnouncement(announcementId), ARCHIVE_ERROR)
   ), [runMutation]);
 
+  const remove = useCallback((announcementId) => (
+    runMutation(() => deleteAnnouncement(announcementId), DELETE_ERROR)
+  ), [runMutation]);
+
   useEffect(() => {
     void refresh();
     return () => { requestId.current += 1; };
@@ -121,5 +127,6 @@ export function useAnnouncements({ enabled = true, isStaff = false } = {}) {
     create,
     update,
     archive,
+    remove,
   };
 }
