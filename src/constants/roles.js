@@ -13,6 +13,7 @@ export const allTabs = [
   { name: "팀원", roles: ALL_ROLES },
   { name: "참석투표", roles: ALL_ROLES },
   { name: "게스트모집", roles: ALL_ROLES },
+  { name: "공지사항", roles: ALL_ROLES },
   { name: "가입링크", roles: STAFF_ROLES },
   { name: "회원", roles: STAFF_ROLES },
   { name: "가입신청", roles: STAFF_ROLES },

@@ -5,38 +5,18 @@ import { getMobileNavigationHubs, getVisibleNavigationHubs, isHubActive } from "
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
 import { exportLocalPrototype, importLocalPrototype } from "../../utils/backup";
-import { Home } from "../screens/Home";
-import { PollView } from "../screens/PollView";
-import { ScheduleView } from "../screens/ScheduleView";
-import { AttendanceManage } from "../screens/AttendanceManage";
-import { LiveCourt } from "../screens/LiveCourt/index";
-import { FeeManage } from "../screens/FeeManage";
-import { Settlement } from "../screens/Settlement";
-import { KakaoShare } from "../screens/KakaoShare";
-import { Members } from "../screens/Members";
-import { JoinRequests } from "../screens/JoinRequests";
-import { LeaveManage } from "../screens/LeaveManage";
-import { StatsView } from "../screens/StatsView";
-import { InviteLink } from "../screens/InviteLink";
-import { Support } from "../screens/Support";
-import { Guide } from "../screens/Guide";
-import { DatabaseDesign } from "../screens/DatabaseDesign";
-import { SupabaseConnect } from "../screens/SupabaseConnect";
-import { MoreMenu } from "../screens/MoreMenu";
-import { TournamentComingSoon } from "../screens/TournamentComingSoon";
-import { EventDetail } from "../screens/EventDetail";
-import { GuestRecruitment } from "../screens/GuestRecruitment";
-import { NotificationCenter } from "../screens/NotificationCenter";
+import { AppAdminAuthDialog } from "./AppAdminAuthDialog";
+import { AppScreenRouter } from "./AppScreenRouter";
 import { NotificationBell, NotificationMutationNotice } from "../ui/NotificationBell";
 import { usePendingMembers } from "../../hooks/usePendingMembers";
 import { useSupabaseMembers } from "../../hooks/useSupabaseMembers";
 import { useSupabaseMeetings } from "../../hooks/useSupabaseMeetings";
 import { useMeetingAttendance } from "../../hooks/useMeetingAttendance";
-import { MyProfile } from "../screens/MyProfile";
 import { BrandLogo } from "../ui/BrandLogo";
 import { getPrimaryEvent, mergeAttendanceStatus, mergeAttendanceVotes, mergeAuthenticatedMember } from "../../utils/appShellData";
 import { useNotifications } from "../../hooks/useNotifications";
 import { useNotificationNavigation } from "../../hooks/useNotificationNavigation";
+import { useAnnouncements } from "../../hooks/useAnnouncements";
 
 const initialMembers = [];
 const defaultEvents = [];
@@ -68,7 +48,6 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const cancelPassword = () => { setPendingRole(null); setPendingTab("홈"); setPwInput(""); setPwError(false); };
   const isStaff = isStaffRole(currentRoles);
   const notificationNavigation = useNotificationNavigation({ isStaff, setActiveTab });
-  const { selectedEventId, selectedGuestEventId, selectedGuestApplicationId, selectedCourtMatchId, selectedBillingMonth } = notificationNavigation;
   const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember), currentAuthUserId: authMember?.authUserId, managementMode: isStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
   const membersViewSource = authMember ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
@@ -83,9 +62,9 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const effectiveAttendance = mergeAttendanceStatus(attendance, attendanceDirectory.onsiteMap);
   const viewerMemberId = authMember?.id ?? members.find((member) => member?.isCurrentUser === true)?.id ?? null;
   const notificationDirectory = useNotifications({ enabled: Boolean(authMember), recipientMemberId: viewerMemberId });
+  const announcementDirectory = useAnnouncements({ enabled: Boolean(authMember), isStaff });
   const isMemberMode = !isStaff;
-  const canReviewJoinRequests = isStaff;
-  const pendingMembers = usePendingMembers(Boolean(authMember && canReviewJoinRequests));
+  const pendingMembers = usePendingMembers(Boolean(authMember && isStaff));
   const refreshMembershipData = async () => Promise.all([pendingMembers.refresh(), memberDirectory.refresh()]);
   const refreshOwnProfile = async () => Promise.all([onRefreshAuthMember?.(), memberDirectory.refresh()]);
   const desktopNavigation = getVisibleNavigationHubs(currentRoles, "desktop");
@@ -126,37 +105,43 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     return meetingId;
   };
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
-  const render = () => {
-    const requestedTab = allTabs.find((tab) => tab.name === activeTab);
-    if (requestedTab && !hasRoleAccess(requestedTab.roles, currentRoles)) {
-      return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={effectiveVotes} attendance={effectiveAttendance} attendanceTypes={attendanceDirectory.attendanceTypes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={notificationNavigation.openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} currentMember={authMember} visibleTabs={visibleTabs} />;
-    }
-    if (activeTab === "홈") return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={effectiveVotes} attendance={effectiveAttendance} attendanceTypes={attendanceDirectory.attendanceTypes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={notificationNavigation.openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} currentMember={authMember} visibleTabs={visibleTabs} />;
-    if (activeTab === "내정보") return <MyProfile member={authMember} onSaved={refreshOwnProfile} onBack={() => setActiveTab("더보기")} />;
-    if (activeTab === "알림센터") return <NotificationCenter directory={notificationDirectory} isStaff={isStaff} onNavigate={notificationNavigation.openNotificationTarget} />;
-    if (activeTab === "팀원") return <Members members={members} setMembers={setMembers} source={membersViewSource} loading={memberDirectory.loading} errorMessage={memberDirectory.errorMessage} onRefresh={authMember ? memberDirectory.refresh : null} directoryMode />;
-    if (activeTab === "정모상세") return <EventDetail event={visibleEvents.find((event) => String(event.id) === String(selectedEventId)) || visibleEvents[0]} members={members} votes={effectiveVotes} attendance={effectiveAttendance} onNavigate={navigateTo} onBack={() => setActiveTab("홈")} initialTab={eventDetailTab} canManage={currentRoles.some((role) => role !== "회원")} viewerMemberId={viewerMemberId} currentMember={authMember} />;
-    if (activeTab === "대회") return <TournamentComingSoon />;
-    if (activeTab === "가입링크") return <InviteLink />;
-    if (activeTab === "예약현황" || activeTab === "일정등록") return <ScheduleView events={visibleEvents} votes={votes} source={meetingSource} loading={meetingDirectory.loading} saving={meetingDirectory.saving} errorMessage={meetingDirectory.errorMessage} mutationErrorMessage={meetingDirectory.mutationErrorMessage} onRefresh={authMember ? meetingDirectory.refresh : null} onCreateEvent={createMeetingEvent} onUpdateEvent={updateMeetingEvent} onDeleteEvent={deleteMeetingEvent} />;
-    if (activeTab === "참석투표") return <PollView members={members} events={visibleEvents} votes={effectiveVotes} setVotes={setVotes} payments={payments} setPayments={setPayments} attendance={effectiveAttendance} setAttendance={setAttendance} attendanceTypes={attendanceDirectory.attendanceTypes} viewerMemberId={viewerMemberId} currentMember={authMember} onSubmitAttendance={authMember && meetingSource === "supabase" ? attendanceDirectory.submit : null} attendanceSaving={attendanceDirectory.saving} attendanceErrorMessage={attendanceDirectory.errorMessage} />;
-    if (activeTab === "게스트모집") return <GuestRecruitment events={visibleEvents} eventId={selectedGuestEventId} selectedGuestApplicationId={selectedGuestApplicationId} votes={effectiveVotes} setVotes={setVotes} payments={payments} setPayments={setPayments} members={members} currentMember={authMember} viewerMemberId={viewerMemberId} adminMode={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} onGuestApplicationsChanged={attendanceDirectory.refresh} />;
-    if (activeTab === "참석관리") return <AttendanceManage members={members} events={visibleEvents} votes={effectiveVotes} setVotes={setVotes} attendance={effectiveAttendance} setAttendance={setAttendance} absenceReasons={attendanceDirectory.absenceReasons} attendanceTypes={attendanceDirectory.attendanceTypes} onManageAttendance={authMember && meetingSource === "supabase" ? attendanceDirectory.manage : null} attendanceSaving={attendanceDirectory.saving} />;
-    if (activeTab === "현장모드" || activeTab === "자동대진") return <LiveCourt key={`live-${selectedEventId || "default"}-${selectedCourtMatchId || "none"}`} eventId={selectedEventId} courtMatchId={selectedCourtMatchId} members={members} events={visibleEvents} votes={effectiveVotes} attendance={effectiveAttendance} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} onNavigate={navigateTo} />;
-    if (activeTab === "회비관리") return <FeeManage key={`fee-${selectedBillingMonth || "default"}`} initialBillingMonth={selectedBillingMonth} members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} />;
-    if (activeTab === "정산관리") return authMember ? <FeeManage members={members} payments={payments} events={events} currentMember={authMember} canManage={currentRoles.some((role) => role !== "회원")} /> : <Settlement payments={payments} setPayments={setPayments} />;
-    if (activeTab === "카톡공유") return <KakaoShare events={visibleEvents} payments={payments} />;
-    if (activeTab === "회원") return <Members members={members} setMembers={setMembers} canCopyInviteLink={visibleTabs.some((tab) => tab.name === "가입링크")} onAddMember={() => setActiveTab("가입신청")} source={membersViewSource} loading={memberDirectory.loading} errorMessage={memberDirectory.errorMessage} mutationErrorMessage={memberDirectory.mutationErrorMessage} savingMemberIds={memberDirectory.savingMemberIds} savingRoleMemberIds={memberDirectory.savingRoleMemberIds} transferringLeaderMemberIds={memberDirectory.transferringLeaderMemberIds} currentMemberId={authMember?.id} onRefresh={authMember && isStaff ? memberDirectory.refresh : null} onUpdateMemberType={authMember && isStaff ? memberDirectory.updateMemberType : null} canManageRoles={Boolean(authMember && isStaff)} onUpdateMemberRole={authMember && isStaff ? memberDirectory.updateMemberRole : null} onTransferClubLeader={authMember && isStaff ? memberDirectory.transferClubLeader : null} />;
-    if (activeTab === "가입신청") return <JoinRequests members={members} setMembers={setMembers} supabaseRequests={authMember ? pendingMembers.requests : null} supabaseLoading={pendingMembers.loading} supabaseError={pendingMembers.errorMessage} onSupabaseRefresh={refreshMembershipData} />;
-    if (activeTab === "탈퇴관리") return <LeaveManage members={members} setMembers={setMembers} />;
-    if (activeTab === "통계") return <StatsView members={members} events={events} payments={payments} votes={votes} />;
-    if (activeTab === "문의/요청") return <Support />;
-    if (activeTab === "사용가이드") return <Guide />;
-    if (activeTab === "DB설계") return <DatabaseDesign />;
-    if (activeTab === "Supabase연결") return <SupabaseConnect />;
-    if (activeTab === "더보기") return <MoreMenu visibleTabs={visibleTabs} onNavigate={navigateTo} currentRoles={currentRoles} handleRoleSelect={handleRoleSelect} onBackup={exportLocalPrototype} onRestore={importLocalPrototype} onReset={reset} authenticated={Boolean(authMember)} currentMember={authMember} onSignOut={onSignOut} pendingJoinCount={authMember ? pendingMembers.requests.length : undefined} />;
-    return <Home members={members} events={visibleEvents} eventsLoading={meetingDirectory.loading} eventsErrorMessage={meetingDirectory.errorMessage} votes={effectiveVotes} attendance={effectiveAttendance} attendanceTypes={attendanceDirectory.attendanceTypes} payments={payments} onNavigate={navigateTo} onOpenEvent={openEvent} onOpenGuest={notificationNavigation.openGuestRecruitment} adminMode={!isMemberMode} viewerMemberId={viewerMemberId} currentMember={authMember} visibleTabs={visibleTabs} />;
+  const screen = { activeTab, eventDetailTab };
+  const viewer = { authMember, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, viewerMemberId };
+  const directories = {
+    announcements: announcementDirectory,
+    attendance: attendanceDirectory,
+    meetings: meetingDirectory,
+    members: memberDirectory,
+    notifications: notificationDirectory,
+    pendingMembers,
   };
+  const data = {
+    effectiveAttendance,
+    effectiveVotes,
+    events,
+    meetingSource,
+    members,
+    membersViewSource,
+    payments,
+    visibleEvents,
+    visibleTabs,
+    votes,
+  };
+  const meetingActions = { create: createMeetingEvent, delete: deleteMeetingEvent, update: updateMeetingEvent };
+  const localActions = {
+    exportLocalPrototype,
+    handleRoleSelect,
+    importLocalPrototype,
+    onSignOut,
+    refreshMembershipData,
+    refreshOwnProfile,
+    reset,
+    setAttendance,
+    setMembers,
+    setPayments,
+    setVotes,
+  };
+  const navigation = { navigateTo, notification: notificationNavigation, openEvent, setActiveTab };
 
   return (
     <div className="flex h-[100dvh] min-h-[100dvh] flex-col overflow-hidden bg-baeruri-background text-baeruri-text min-[1200px]:block min-[1200px]:h-auto min-[1200px]:overflow-visible">
@@ -206,7 +191,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
       </header>
 
       <main id="main-content" className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14">
-        {render()}
+        <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />
       </main>
 
       {activeTab !== "알림센터" ? <NotificationMutationNotice message={notificationDirectory.mutationErrorMessage} onOpen={() => setActiveTab("알림센터")} /> : null}
@@ -233,23 +218,14 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
         </div>
       </nav>
 
-      {pendingRole && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-4 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="admin-auth-title">
-          <div className="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-lg">
-            <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="shield" /></div>
-            <p className="mt-5 text-sm font-semibold text-baeruri-pink">운영진 모드</p>
-            <h2 id="admin-auth-title" className="mt-1 text-xl font-bold">운영진 인증</h2>
-            <p className="mt-2 text-sm leading-6 text-baeruri-secondary">관리 기능에 접근하려면 비밀번호를 입력해주세요.</p>
-            <label className="mt-5 block text-sm font-semibold text-baeruri-text" htmlFor="admin-password">비밀번호</label>
-            <input id="admin-password" type="password" value={pwInput} onChange={(e) => { setPwInput(e.target.value); setPwError(false); }} onKeyDown={(e) => e.key === "Enter" && confirmPassword()} autoFocus className="mt-2 min-h-12 w-full rounded-2xl border border-baeruri-border px-4 text-sm outline-none transition focus:border-baeruri-pink focus:ring-2 focus:ring-baeruri-pink-soft" placeholder="비밀번호 입력" aria-invalid={pwError} />
-            {pwError && <p className="mt-2 text-sm font-semibold text-rose-600">비밀번호가 맞지 않습니다.</p>}
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <button type="button" onClick={cancelPassword} className="min-h-12 rounded-2xl border border-baeruri-border bg-white text-sm font-semibold text-baeruri-secondary">취소</button>
-              <button type="button" onClick={confirmPassword} className="min-h-12 rounded-2xl bg-baeruri-pink text-sm font-semibold text-white">확인</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <AppAdminAuthDialog
+        pendingRole={pendingRole}
+        password={pwInput}
+        hasError={pwError}
+        onPasswordChange={(value) => { setPwInput(value); setPwError(false); }}
+        onCancel={cancelPassword}
+        onConfirm={confirmPassword}
+      />
     </div>
   );
 }

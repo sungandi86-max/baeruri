@@ -212,6 +212,12 @@ npm run preview
 - 별도 회원·게스트 실제 계정 E2E는 베타 단계로 이연합니다. 이 커밋의 회원·게스트 acceptance 범위는 프론트엔드 role/type/route 정적 검토와 제공된 Supabase RLS/RPC contract 검토입니다.
 - 되돌릴 수 있는 안전한 fixture가 없을 때 이벤트를 실제 생성하는 Realtime 교차 탭 QA는 이연하며, 구독 wiring은 정적으로 검증했습니다.
 
+### 공지사항 QA 완료 범위
+
+- 인증된 운영진 UI에서 알림 OFF·상단 고정 OFF인 `[QA]` 공지 1건의 생성, 상세 조회, 수정, 보관 흐름을 검증했습니다. 최종 상태는 보관됨이며 중요 배지가 없고 Home에 노출되지 않았으며, 해당 QA 공지의 정확한 제목도 알림 센터에 없음을 확인했습니다.
+- 390px, 430px, 768px, 1280px, 1440px 화면에서 가로 overflow가 없고 브라우저 콘솔이 깨끗함을 확인했습니다.
+- 최신 승인 QA가 알림을 OFF로 유지했으므로 `announcement_published` 생성과 deep link는 contract/type/route 정적 검증 범위입니다. 별도 회원·게스트 실제 계정 E2E는 베타 단계로 이연합니다.
+
 ### Supabase Auth 환경 변수
 
 로컬 개발은 `.env.example`을 참고해 커밋되지 않는 `.env.local`에 다음 값을 설정합니다.

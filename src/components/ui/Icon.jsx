@@ -26,6 +26,10 @@ const paths = {
   download: <><path d="M12 3v13M7 11l5 5 5-5" /><path d="M20 15v5H4v-5" /></>,
   copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>,
   trash: <><path d="M3 6h18M8 6V3h8v3M19 6l-1 15H6L5 6M10 11v5M14 11v5" /></>,
+  plus: <path d="M12 5v14M5 12h14" />,
+  edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" /></>,
+  archive: <><rect x="3" y="4" width="18" height="4" rx="1" /><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4" /></>,
+  megaphone: <><path d="M3 11v2a2 2 0 0 0 2 2h2l4 4v-4l8-3V6l-8-3v8H5a2 2 0 0 0-2 2Z" /><path d="M19 8h2M7 15v3" /></>,
 };
 
 export function Icon({ name, size = 22, className = "" }) {

@@ -109,7 +109,7 @@ export const NAVIGATION_HUBS = [
     mobileLabel: "전체",
     icon: "menu",
     tab: "더보기",
-    routes: ["더보기", "내정보", "팀원", "사용가이드", "문의/요청", "DB설계", "Supabase연결"],
+    routes: ["더보기", "내정보", "팀원", "공지사항", "사용가이드", "문의/요청", "DB설계", "Supabase연결"],
     roles: ALL_ROLES,
     mobile: true,
     desktop: true,
@@ -130,6 +130,7 @@ export const LEGACY_ROUTE_REPLACEMENTS = {
   탈퇴관리: "회원 관리",
   DB설계: "전체 메뉴",
   Supabase연결: "전체 메뉴",
+  공지사항: "전체 메뉴",
 };
 
 export const OPERATIONS_MENU_GROUPS = [
@@ -192,6 +193,7 @@ export const OPERATIONS_MENU_GROUPS = [
     icon: "book",
     description: "공유와 운영 안내",
     items: [
+      { label: "공지사항", targets: ["공지사항"] },
       { label: "카톡 공유", targets: ["카톡공유"] },
       { label: "사용 가이드", targets: ["사용가이드"] },
       { label: "문의 / 요청", targets: ["문의/요청"] },

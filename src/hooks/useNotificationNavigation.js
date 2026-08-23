@@ -7,6 +7,7 @@ export const EMPTY_NOTIFICATION_CONTEXT = Object.freeze({
   selectedGuestApplicationId: null,
   selectedCourtMatchId: null,
   selectedBillingMonth: null,
+  selectedAnnouncementId: null,
 });
 
 export function getNotificationBillingMonth(metadata) {
@@ -25,6 +26,7 @@ export function clearNotificationContextForRoute(context, tabName) {
     return { ...context, selectedGuestEventId: null, selectedGuestApplicationId: null };
   }
   if (tabName === "회비관리") return { ...context, selectedBillingMonth: null };
+  if (tabName === "공지사항") return { ...context, selectedAnnouncementId: null };
   if (tabName === "현장모드" || tabName === "자동대진") {
     return { ...context, selectedEventId: null, selectedCourtMatchId: null };
   }
@@ -59,6 +61,12 @@ export function getNotificationTargetContext(context, notification, isStaff) {
       context: { ...context, selectedBillingMonth: getNotificationBillingMonth(notification?.metadata) },
     };
   }
+  if (destination.route === "공지사항") {
+    return {
+      destination,
+      context: { ...context, selectedAnnouncementId: destination.announcementId || null },
+    };
+  }
   return { destination, context };
 }
 
@@ -74,16 +82,21 @@ export function useNotificationNavigation({ isStaff, setActiveTab }) {
     setContext((current) => ({ ...current, selectedGuestEventId: eventId, selectedGuestApplicationId: null }));
     setActiveTab("게스트모집");
   };
+  const openAnnouncement = (announcementId = null) => {
+    setContext((current) => ({ ...current, selectedAnnouncementId: announcementId }));
+    setActiveTab("공지사항");
+  };
   const openNotificationTarget = (notification) => {
     const { destination } = getNotificationTargetContext(context, notification, isStaff);
     setContext((current) => getNotificationTargetContext(current, notification, isStaff).context);
     if (destination.route === "가입신청" && isStaff) setActiveTab("가입신청");
     else if (destination.route === "회비관리") setActiveTab("회비관리");
-    else if (["게스트모집", "현장모드", "홈"].includes(destination.route)) setActiveTab(destination.route);
+    else if (["게스트모집", "현장모드", "홈", "공지사항"].includes(destination.route)) setActiveTab(destination.route);
   };
   return {
     ...context,
     clearContextForRoute,
+    openAnnouncement,
     openGuestRecruitment,
     openNotificationTarget,
     selectEvent,

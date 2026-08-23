@@ -17,6 +17,7 @@ export const NOTIFICATION_TYPES = Object.freeze({
   courtMatchAssigned: "court_match_assigned",
   courtMatchPlayerAdded: "court_match_player_added",
   courtMatchFinished: "court_match_finished",
+  announcementPublished: "announcement_published",
 });
 
 const CATEGORY_BY_TYPE = Object.freeze({
@@ -52,6 +53,9 @@ const ROUTE_ALIASES = Object.freeze({
   "현장모드": "현장모드",
   LiveCourt: "현장모드",
   live_court: "현장모드",
+  "공지사항": "공지사항",
+  announcements: "공지사항",
+  announcement: "공지사항",
 });
 
 const FALLBACK_ROUTE_BY_TYPE = Object.freeze({
@@ -71,6 +75,7 @@ const FALLBACK_ROUTE_BY_TYPE = Object.freeze({
   [NOTIFICATION_TYPES.courtMatchAssigned]: "현장모드",
   [NOTIFICATION_TYPES.courtMatchPlayerAdded]: "현장모드",
   [NOTIFICATION_TYPES.courtMatchFinished]: "현장모드",
+  [NOTIFICATION_TYPES.announcementPublished]: "공지사항",
 });
 
 const STAFF_ONLY_ROUTES = new Set(["가입신청"]);
@@ -93,6 +98,7 @@ export function getNotificationNavigation(notification, { isStaff = false } = {}
     meetingId: metadata.meeting_id || (targetType === "meeting" ? targetId : null),
     guestApplicationId: metadata.guest_application_id || (targetType === "guest_application" ? targetId : null),
     courtMatchId: metadata.court_match_id || (targetType === "court_match" ? targetId : null),
+    announcementId: metadata.announcement_id || (targetType === "announcement" ? targetId : null),
   };
 }
 

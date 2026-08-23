@@ -14,6 +14,10 @@ const ICON_BY_CATEGORY = Object.freeze({
   "가입·게스트": "users",
 });
 
+const ICON_BY_TYPE = Object.freeze({
+  announcement_published: "megaphone",
+});
+
 export function NotificationCenter({ directory, isStaff = false, onNavigate }) {
   const [category, setCategory] = useState("전체");
   const visibleNotifications = useMemo(() => (
@@ -96,7 +100,7 @@ export function NotificationCenter({ directory, isStaff = false, onNavigate }) {
                     className={`flex min-h-24 w-full items-start gap-3 px-4 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-baeruri-pink sm:px-5 ${notification.read_at ? "bg-white hover:bg-baeruri-background" : "bg-baeruri-pink-soft/60 hover:bg-baeruri-pink-soft"}`}
                   >
                     <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${notification.read_at ? "bg-baeruri-background text-baeruri-muted" : "bg-white text-baeruri-pink-strong"}`}>
-                      <Icon name={ICON_BY_CATEGORY[notificationCategory] || "bell"} size={19} />
+                      <Icon name={ICON_BY_TYPE[notification.type] || ICON_BY_CATEGORY[notificationCategory] || "bell"} size={19} />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">

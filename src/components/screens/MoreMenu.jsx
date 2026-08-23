@@ -78,6 +78,7 @@ const MEMBER_MENU_GROUPS = [
     items: [
       { label: "내 프로필", targets: ["내정보"] },
       { label: "팀원 프로필", targets: ["팀원"] },
+      { label: "공지사항", targets: ["공지사항"] },
       { label: "정모 신청", targets: ["참석투표"] },
       { label: "사용 가이드", targets: ["사용가이드"] },
       { label: "문의 / 요청", targets: ["문의/요청"] },
@@ -116,6 +117,7 @@ const STAFF_MOBILE_MENU_GROUPS = [
     items: [
       { label: "내 프로필", targets: ["내정보"] },
       { label: "팀원 프로필", targets: ["팀원"] },
+      { label: "공지사항", targets: ["공지사항"] },
       { label: "정모 신청", targets: ["참석투표"] },
       { label: "사용 가이드", targets: ["사용가이드"] },
       { label: "문의 / 요청", targets: ["문의/요청"] },
