@@ -4,6 +4,7 @@ import { updateMyProfile } from "../../services/profile";
 import { isValidBirthDate } from "../../utils/identity";
 import { Badge } from "../ui/Badge";
 import { Icon } from "../ui/Icon";
+import { PushNotificationCard } from "../ui/PushNotificationCard";
 
 const LEVELS = ["S", "A", "B", "C", "D", "E"];
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -83,6 +84,8 @@ export function MyProfile({ member, onSaved, onBack }) {
         </div>
         <button type="button" onClick={onBack} aria-label="이전 화면으로" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-baeruri-border bg-white text-baeruri-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink"><Icon name="chevronLeft" /></button>
       </header>
+
+      <PushNotificationCard memberId={member?.id} />
 
       <form onSubmit={submit} className="baeruri-panel p-5 sm:p-6">
         <div className="flex items-center gap-4 border-b border-baeruri-border pb-5">

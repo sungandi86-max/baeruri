@@ -225,6 +225,17 @@ npm run preview
 ```env
 VITE_SUPABASE_URL=
 VITE_SUPABASE_PUBLISHABLE_KEY=
+VITE_VAPID_PUBLIC_KEY=
 ```
 
 브라우저에는 Supabase Project URL과 publishable key만 제공합니다. `service_role`, secret key, DB 비밀번호와 Kakao Client Secret은 프론트 환경 변수나 저장소에 넣지 않습니다. 프로덕션 값은 Vercel Environment Variables에서 관리합니다.
+
+### Web Push 배포 설정
+
+Web Push는 기존 `notifications` row를 source로 사용합니다. 브라우저는 공개 VAPID key로 현재 기기 subscription을 만들고, `send-push-notification` Edge Function만 private key와 service role을 사용해 메시지를 보냅니다.
+
+Edge Function에는 `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`를 secret으로 설정합니다. Database Vault에는 Edge Function URL인 `https://<project-ref>.supabase.co/functions/v1/send-push-notification`을 `web_push_dispatch_url` 이름으로 등록합니다.
+
+발송 함수는 임의 title이나 body를 받지 않고 notification UUID만 받습니다. 서버에서 허용된 type과 recipient를 다시 조회하고, `push_delivery_log(notification_id, subscription_id)` unique constraint로 기기별 최대 한 번만 발송합니다. Push 실패는 DB notification 생성에 영향을 주지 않습니다.
+
+iPhone은 Safari에서 앱을 홈 화면에 추가한 뒤 사용할 수 있습니다. Android Chrome과 지원되는 desktop 브라우저는 일반 설치 없이 구독할 수 있습니다.

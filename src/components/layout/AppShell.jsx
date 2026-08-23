@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { BAERURI_STORAGE_KEYS, STORAGE_KEYS } from "../../constants/storage";
 import { MEMBER_ROLE, OPERATOR_ROLE, allTabs, hasRoleAccess, isStaffRole, normalizeUserRoles } from "../../constants/roles";
 import { getMobileNavigationHubs, getVisibleNavigationHubs, isHubActive } from "../../constants/navigation";
@@ -63,6 +63,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const effectiveAttendance = mergeAttendanceStatus(attendance, attendanceDirectory.onsiteMap);
   const viewerMemberId = authMember?.id ?? members.find((member) => member?.isCurrentUser === true)?.id ?? null;
   const notificationDirectory = useNotifications({ enabled: Boolean(authMember), recipientMemberId: viewerMemberId });
+  const handledPushNotificationId = useRef("");
   const announcementDirectory = useAnnouncements({ enabled: Boolean(authMember), isStaff });
   const isMemberMode = !isStaff;
   const pendingMembers = usePendingMembers(Boolean(authMember && isStaff));
@@ -111,6 +112,33 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     archiveEvent(meetingId);
     return meetingId;
   };
+  useEffect(() => {
+    if (!authMember || notificationDirectory.loading) return;
+    const notificationId = new URLSearchParams(window.location.search).get("pushNotificationId") || "";
+    if (!notificationId || handledPushNotificationId.current === notificationId) return;
+    handledPushNotificationId.current = notificationId;
+    const openPushTarget = async () => {
+      let notification = notificationDirectory.notifications.find(({ id }) => id === notificationId) || null;
+      if (!notification) {
+        const refreshed = await notificationDirectory.refresh();
+        notification = refreshed.find(({ id }) => id === notificationId) || null;
+      }
+      if (notification) {
+        try {
+          await notificationDirectory.markAsRead(notification.id);
+        } catch {
+          notificationNavigation.openNotificationTarget(notification);
+          clearPushNotificationParam();
+          return;
+        }
+        notificationNavigation.openNotificationTarget(notification);
+      } else {
+        setActiveTab("알림센터");
+      }
+      clearPushNotificationParam();
+    };
+    void openPushTarget();
+  }, [authMember, notificationDirectory.loading]);
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
   const screen = { activeTab, eventDetailTab };
   const viewer = { authMember, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, viewerMemberId };
@@ -243,4 +271,10 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
       />
     </div>
   );
+}
+
+function clearPushNotificationParam() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("pushNotificationId");
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
 }

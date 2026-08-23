@@ -47,7 +47,7 @@ export function useNotifications({ enabled = true, recipientMemberId } = {}) {
 
   const markAsRead = useCallback(async (notificationId) => {
     const notification = notifications.find(({ id }) => id === notificationId);
-    if (!notification || notification.read_at) return notification || null;
+    if (!notificationId || notification?.read_at) return notification || null;
     setErrorMessage("");
     setMutationErrorMessage("");
     try {
