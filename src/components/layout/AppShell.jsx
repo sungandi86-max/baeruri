@@ -38,6 +38,14 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const [pendingTab, setPendingTab] = useState("홈");
   const [pwInput, setPwInput] = useState("");
   const [pwError, setPwError] = useState(false);
+  useEffect(() => {
+    document.documentElement.classList.add("baeruri-app-shell-active");
+    document.body.classList.add("baeruri-app-shell-active");
+    return () => {
+      document.documentElement.classList.remove("baeruri-app-shell-active");
+      document.body.classList.remove("baeruri-app-shell-active");
+    };
+  }, []);
   const handleRoleSelect = (value, targetTab = "홈") => {
     if (value === MEMBER_ROLE) { setCurrentRoles([MEMBER_ROLE]); setActiveTab("홈"); return; }
     setPendingRole(value); setPendingTab(targetTab); setPwInput(""); setPwError(false);
@@ -187,7 +195,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   };
 
   return (
-    <div className="flex h-[100dvh] min-h-[100dvh] flex-col overflow-hidden bg-baeruri-background text-baeruri-text min-[1200px]:block min-[1200px]:h-auto min-[1200px]:overflow-visible">
+    <div className="fixed inset-0 flex h-[100dvh] min-h-[100dvh] w-full flex-col overflow-hidden bg-baeruri-background text-baeruri-text min-[1200px]:static min-[1200px]:block min-[1200px]:h-auto min-[1200px]:overflow-visible">
       <a href="#main-content" className="skip-link">본문으로 건너뛰기</a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 border-r border-baeruri-border bg-white px-5 py-6 min-[1200px]:flex min-[1200px]:flex-col">
         <div className="flex items-center justify-between gap-2">
@@ -233,7 +241,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
         </div>
       </header>
 
-      <main id="main-content" className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto px-4 py-6 sm:px-6 sm:py-8 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14">
+      <main id="main-content" className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 sm:px-6 sm:py-8 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14">
         <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />
       </main>
 

@@ -48,6 +48,33 @@ body {
   background: #FAFAFA;
 }
 
+html.baeruri-app-shell-active,
+body.baeruri-app-shell-active,
+body.baeruri-app-shell-active #root {
+  height: 100%;
+  overflow: hidden;
+}
+
+html.baeruri-app-shell-active,
+body.baeruri-app-shell-active {
+  overscroll-behavior-y: none;
+}
+
+@media (min-width: 1200px) {
+  html.baeruri-app-shell-active,
+  body.baeruri-app-shell-active,
+  body.baeruri-app-shell-active #root {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+
+  html.baeruri-app-shell-active,
+  body.baeruri-app-shell-active {
+    overscroll-behavior-y: auto;
+  }
+}
+
 button,
 input,
 select,
