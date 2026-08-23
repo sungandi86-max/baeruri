@@ -114,6 +114,12 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     setStoredEvents((current) => current.map((item) => String(item.id) === String(meetingId) ? { ...item, ...event } : item));
     return event;
   };
+  const updateMeetingCourtCount = async (meetingId, courtCount) => {
+    if (meetingSource === "supabase") return meetingDirectory.updateCourtCount(meetingId, courtCount);
+    if (meetingSource === "fallback") throw new Error("MEETING_SOURCE_UNAVAILABLE");
+    setStoredEvents((current) => current.map((item) => String(item.id) === String(meetingId) ? { ...item, courtCount } : item));
+    return courtCount;
+  };
   const deleteMeetingEvent = async (meetingId) => {
     if (meetingSource === "supabase") return meetingDirectory.deleteMeeting(meetingId);
     if (meetingSource === "fallback") throw new Error("MEETING_SOURCE_UNAVAILABLE");
@@ -170,7 +176,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     visibleTabs,
     votes,
   };
-  const meetingActions = { create: createMeetingEvent, delete: deleteMeetingEvent, update: updateMeetingEvent };
+  const meetingActions = { create: createMeetingEvent, delete: deleteMeetingEvent, update: updateMeetingEvent, updateCourtCount: updateMeetingCourtCount };
   const localActions = {
     exportLocalPrototype,
     handleRoleSelect,

@@ -58,7 +58,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const paused = supabaseQueue.source === "remote"
     ? supabaseQueue.rows.filter((row) => row.status === "paused").map((row) => row.member_id)
     : supabaseQueue.source === "loading" ? [] : state.legacyPaused;
-  const courtCount = Math.min(Math.max(Number(selectedEvent?.courtCount) || 3, 1), 6);
+  const courtCount = Math.min(Math.max(Number(selectedEvent?.courtCount) || 2, 1), 3);
   const sourceCourts = supabaseMode ? buildSupabaseCourts(supabaseCourt.matches, courtCount) : safeCourts;
   const activeCourts = sourceCourts.filter((court) => court.name !== "직코").slice(0, courtCount);
   const activeQueue = queue.filter((name) => !paused.includes(name));

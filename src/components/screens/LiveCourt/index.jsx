@@ -1,13 +1,19 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Icon } from "../../ui/Icon";
+import { CourtCountSelector } from "../../ui/CourtCountSelector";
 import { useCourt } from "../../../hooks/useCourt";
+import { useToast } from "../../../hooks/useToast";
+import { getMeetingMutationErrorMessage } from "../../../services/meetings";
 import { DrawRecommend } from "./DrawRecommend";
 import { CourtBoard } from "./CourtBoard";
 import { GameHistory } from "./GameHistory";
 import { MemberGameStatus } from "./MemberGameStatus";
 import { ManualMatchDetails, OperatingSettings, PartnerRequestDetails, QueueDetails } from "./OperatorTools";
 
-export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, viewerMemberId = null, currentMember = null, onNavigate = null, eventId = "", courtMatchId = null }) {
+export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, viewerMemberId = null, currentMember = null, onNavigate = null, onUpdateCourtCount = null, eventId = "", courtMatchId = null }) {
+  const showToast = useToast();
+  const [courtCountSaving, setCourtCountSaving] = useState(false);
+  const [courtCountError, setCourtCountError] = useState("");
   const court = useCourt({ members, events, votes, attendance, currentMember, canManage, eventId });
   const {
     selectedEventId, setSelectedEventId,
@@ -69,6 +75,22 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     disabled: !queueWritable || courtSaving,
   };
   const availableQueue = activeQueue.filter((player) => !currentCourtPlayers.includes(player));
+  useEffect(() => { setCourtCountError(""); }, [selectedEvent?.id, selectedEvent?.courtCount]);
+  const changeCourtCount = async (nextCourtCount) => {
+    if (!selectedEvent || !onUpdateCourtCount || Number(selectedEvent.courtCount) === nextCourtCount) return;
+    setCourtCountSaving(true);
+    setCourtCountError("");
+    try {
+      await onUpdateCourtCount(selectedEvent.id, nextCourtCount);
+      showToast(`코트 수를 ${nextCourtCount}코트로 변경했어요`, "green");
+    } catch (error) {
+      const message = getMeetingMutationErrorMessage(error);
+      setCourtCountError(message);
+      showToast(message, "amber");
+    } finally {
+      setCourtCountSaving(false);
+    }
+  };
 
   if (!selectedEvent) {
     return <NoMeetingForGame onNavigate={onNavigate} />;
@@ -104,6 +126,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
               <div><p className="text-xs font-semibold text-baeruri-pink">경기 운영</p><h2 id="current-courts-title" className="font-baeruri-display mt-1 text-[24px]">현재 경기</h2></div>
               <span className="text-xs font-semibold text-baeruri-secondary">{activeCourts.length}개 코트</span>
             </div>
+            <CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} />
             <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           </section>
 
@@ -141,6 +164,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <div className="min-w-0 space-y-6">
           <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
+          <CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} />
           <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
           {canManage ? <div className="space-y-3 xl:hidden">
@@ -191,6 +215,24 @@ function CourtConnectionStatus({ supabaseMode, loading, errorMessage, realtimeSt
   if (realtimeStatus === "unavailable") return <p className="rounded-2xl bg-baeruri-background px-4 py-3 text-sm text-baeruri-secondary" role="status">이 정모의 Supabase 연결을 준비하고 있어요.</p>;
   if (realtimeStatus === "connected") return <p className="text-right text-xs text-baeruri-muted" role="status">실시간 업데이트 중</p>;
   return <p className="text-right text-xs text-baeruri-muted" role="status">실시간 연결 중</p>;
+}
+
+function CourtCountControl({ courtCount, saving, disabled, errorMessage, onChange }) {
+  return (
+    <section className="mb-4 rounded-[20px] border border-baeruri-border bg-white p-4" aria-labelledby="live-court-count-title">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold text-baeruri-pink">현재 코트</p>
+          <h3 id="live-court-count-title" className="font-baeruri-display mt-1 text-[20px]">{Number(courtCount) || 2}코트 운영</h3>
+        </div>
+        <span className="text-xs font-medium text-baeruri-muted">{saving ? "변경 중" : "즉시 반영"}</span>
+      </div>
+      <div className="mt-3 max-w-sm">
+        <CourtCountSelector value={courtCount} onChange={onChange} disabled={disabled || saving} label="현장 코트 수 변경" />
+      </div>
+      {errorMessage ? <p className="mt-3 break-keep text-xs leading-5 text-rose-700" role="alert">{errorMessage}</p> : null}
+    </section>
+  );
 }
 
 function NoMeetingForGame({ onNavigate }) {

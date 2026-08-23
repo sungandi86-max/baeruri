@@ -31,7 +31,7 @@ export function DatabaseDesign() {
     "  event_date date not null,",
     "  day text,",
     "  place text,",
-    "  court_count int default 3,",
+    "  court_count int default 2,",
     "  capacity int,",
     "  start_time time,",
     "  end_time time,",

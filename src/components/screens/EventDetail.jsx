@@ -9,7 +9,7 @@ import { getBaeruriMemberType } from "../../utils/baeruriFees";
 const tabs = ["참가자", "게임", "기록", "결과"];
 const avatarTones = ["bg-baeruri-pink-soft", "bg-baeruri-lavender", "bg-baeruri-sky", "bg-baeruri-mint", "bg-baeruri-yellow"];
 
-export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, initialTab = "참가자", canManage = false, viewerMemberId = null, currentMember = null }) {
+export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, viewerMemberId = null, currentMember = null }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
@@ -48,7 +48,7 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
         </div>
       </header>
 
-      <nav aria-label="정모 상세 메뉴" className="sticky top-0 z-20 -mx-4 grid grid-cols-4 border-b border-baeruri-border bg-baeruri-background/95 px-4 min-[1200px]:mx-0 min-[1200px]:px-0">
+      <nav aria-label="정모 상세 메뉴" className="sticky top-0 z-20 -mx-4 grid grid-cols-4 border-b border-baeruri-border bg-baeruri-background px-4 min-[1200px]:mx-0 min-[1200px]:px-0">
         {tabs.map((tab) => (
           <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-current={activeTab === tab ? "page" : undefined} className={`relative min-h-14 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${activeTab === tab ? "text-baeruri-pink after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-baeruri-pink" : "text-baeruri-muted hover:text-baeruri-text"}`}>
             {tab}
@@ -58,7 +58,7 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
 
       <div className="pt-6">
         {activeTab === "참가자" && <ParticipantsTab event={event} participants={participants} onNavigate={onNavigate} setPaused={setPaused} canManage={canManage} />}
-        {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} viewerMemberId={viewerMemberId} currentMember={currentMember} />}
+        {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} viewerMemberId={viewerMemberId} currentMember={currentMember} onUpdateCourtCount={onUpdateCourtCount} />}
         {activeTab === "기록" && <RecordsTab results={eventResults} />}
         {activeTab === "결과" && <ResultsTab results={eventResults} participants={participants} />}
       </div>

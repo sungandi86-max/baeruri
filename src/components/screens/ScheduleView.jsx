@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
+import { CourtCountSelector } from "../ui/CourtCountSelector";
 import { useToast } from "../../hooks/useToast";
+import { getMeetingMutationErrorMessage } from "../../services/meetings";
 import { getDayName } from "../../utils/date";
 
-const DEFAULT_MEETING = { start: "14:50", end: "17:50", place: "공릉로 265", cost: "없음", capacity: 20, courtCount: 3, matchType: "여복", memo: "" };
+const DEFAULT_MEETING = { start: "14:50", end: "17:50", place: "공릉로 265", cost: "없음", capacity: 20, courtCount: 2, matchType: "여복", memo: "" };
 
 export function ScheduleView({ events, votes, source = "legacy", loading = false, saving = false, errorMessage = "", mutationErrorMessage = "", onRefresh = null, onCreateEvent, onUpdateEvent, onDeleteEvent }) {
   const showToast = useToast();
@@ -31,7 +33,7 @@ export function ScheduleView({ events, votes, source = "legacy", loading = false
     if (!form.date || !form.start || !form.end || !form.place.trim()) return showToast("날짜, 시간, 위치를 입력해주세요", "amber");
     if (form.end <= form.start) return showToast("종료 시간은 시작 시간보다 늦어야 해요", "amber");
     if (!Number.isInteger(capacity) || capacity < 1) return showToast("정원은 1명 이상으로 입력해주세요", "amber");
-    if (!Number.isInteger(courtCount) || courtCount < 1 || courtCount > 6) return showToast("코트 수는 1~6개로 입력해주세요", "amber");
+    if (!Number.isInteger(courtCount) || courtCount < 1 || courtCount > 3) return showToast("코트 수는 1~3개 중에서 선택해주세요", "amber");
     if (events.some((event) => event.date === form.date && String(event.id) !== String(editingId))) return showToast("이미 같은 날짜의 정모가 있어요", "amber");
 
     const schedule = { title: previewTitle, date: form.date, day: previewDay, start: form.start, end: form.end, place: form.place.trim(), cost: form.cost.trim() || "없음", capacity, courtCount, matchType: form.matchType, memo: form.memo.trim() };
@@ -46,8 +48,8 @@ export function ScheduleView({ events, votes, source = "legacy", loading = false
       await onCreateEvent(schedule);
       setForm((current) => ({ ...current, date: getNextSaturday(form.date), memo: "" }));
       showToast("정모를 만들었어요", "green");
-    } catch {
-      showToast("정모 일정을 저장하지 못했어요", "amber");
+    } catch (error) {
+      showToast(getMeetingMutationErrorMessage(error), "amber");
     }
   };
 
@@ -111,7 +113,7 @@ export function ScheduleView({ events, votes, source = "legacy", loading = false
             <Field label="위치" className="min-[640px]:col-span-2"><input value={form.place} onChange={(event) => updateForm("place", event.target.value)} className="baeruri-input" placeholder="공릉로 265" /></Field>
             <Field label="비용"><input value={form.cost} onChange={(event) => updateForm("cost", event.target.value)} disabled={source !== "legacy"} className="baeruri-input disabled:bg-baeruri-background disabled:text-baeruri-muted" placeholder="없음" /></Field>
             <Field label="정원"><div className="relative"><input type="number" min="1" inputMode="numeric" value={form.capacity} onChange={(event) => updateForm("capacity", event.target.value)} className="baeruri-input pr-12" /><span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-baeruri-secondary">명</span></div></Field>
-            <Field label="코트 수"><div className="relative"><input type="number" min="1" max="6" inputMode="numeric" value={form.courtCount} onChange={(event) => updateForm("courtCount", event.target.value)} className="baeruri-input pr-12" /><span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-baeruri-secondary">개</span></div></Field>
+            <Field label="코트 수"><CourtCountSelector value={form.courtCount} onChange={(courtCount) => updateForm("courtCount", courtCount)} /></Field>
             <Field label="운영 종목"><select value={form.matchType} onChange={(event) => updateForm("matchType", event.target.value)} disabled={source !== "legacy"} className="baeruri-input bg-white disabled:bg-baeruri-background disabled:text-baeruri-muted"><option value="여복">여복</option><option value="혼복데이">혼복데이</option></select>{source === "supabase" ? <small className="mt-2 block break-keep text-xs leading-5 text-baeruri-muted">운영 종목은 현재 기본값으로 표시합니다.</small> : null}</Field>
             <Field label="메모" optional className="min-[640px]:col-span-2"><textarea value={form.memo} onChange={(event) => updateForm("memo", event.target.value)} rows="4" className="baeruri-input min-h-28 resize-y py-3" placeholder="회원에게 안내할 내용이 있으면 입력해주세요" /></Field>
           </div>
@@ -151,7 +153,7 @@ function Field({ label, optional = false, className = "", children }) {
   return <label className={`block ${className}`}><span className="mb-2 flex items-center gap-2 text-sm font-semibold text-baeruri-text">{label}{optional ? <small className="font-normal text-baeruri-muted">선택</small> : null}</span>{children}</label>;
 }
 
-function getInitialForm(recentEvent) { return getFormFromEvent(recentEvent, getNextSaturday(recentEvent?.date)); }
+function getInitialForm(recentEvent) { return { ...getFormFromEvent(recentEvent, getNextSaturday(recentEvent?.date)), courtCount: DEFAULT_MEETING.courtCount }; }
 
 function getFormFromEvent(event, date = event?.date || getNextSaturday()) {
   return { date, start: event?.start || DEFAULT_MEETING.start, end: event?.end || addHours(event?.start || DEFAULT_MEETING.start, 3), place: event?.place || DEFAULT_MEETING.place, cost: event?.cost || DEFAULT_MEETING.cost, capacity: event?.capacity || DEFAULT_MEETING.capacity, courtCount: event?.courtCount || DEFAULT_MEETING.courtCount, matchType: event?.matchType === "혼복데이" || event?.matchType === "혼복" ? "혼복데이" : DEFAULT_MEETING.matchType, memo: date === event?.date ? event?.memo || "" : "" };

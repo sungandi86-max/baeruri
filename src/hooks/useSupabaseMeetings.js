@@ -3,7 +3,11 @@ import {
   createSaturdayMeeting,
   archiveSaturdayMeeting,
   fetchSaturdayMeetings,
+  getMeetingMutationErrorMessage,
+  removeSaturdayMeetingsChannel,
+  subscribeToSaturdayMeetings,
   updateSaturdayMeeting,
+  updateSaturdayMeetingCourtCount,
 } from "../services/meetings";
 
 export function useSupabaseMeetings({ enabled }) {
@@ -12,7 +16,9 @@ export function useSupabaseMeetings({ enabled }) {
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [mutationErrorMessage, setMutationErrorMessage] = useState("");
+  const [realtimeStatus, setRealtimeStatus] = useState(enabled ? "connecting" : "off");
   const requestId = useRef(0);
+  const realtimeRefreshTimer = useRef(null);
 
   const refresh = useCallback(async () => {
     const currentRequestId = ++requestId.current;
@@ -21,6 +27,7 @@ export function useSupabaseMeetings({ enabled }) {
       setLoading(false);
       setErrorMessage("");
       setMutationErrorMessage("");
+      setRealtimeStatus("off");
       return [];
     }
     setLoading(true);
@@ -55,7 +62,7 @@ export function useSupabaseMeetings({ enabled }) {
       }
       return result;
     } catch (error) {
-      setMutationErrorMessage("정모 일정을 저장하지 못했어요. 권한과 연결 상태를 확인해주세요.");
+      setMutationErrorMessage(getMeetingMutationErrorMessage(error));
       throw error;
     } finally {
       setSaving(false);
@@ -70,6 +77,10 @@ export function useSupabaseMeetings({ enabled }) {
     (meetingId, event) => runMutation(() => updateSaturdayMeeting(meetingId, event)),
     [runMutation],
   );
+  const updateCourtCount = useCallback(
+    (meetingId, courtCount) => runMutation(() => updateSaturdayMeetingCourtCount(meetingId, courtCount)),
+    [runMutation],
+  );
   const deleteMeeting = useCallback(
     (meetingId) => runMutation(() => archiveSaturdayMeeting(meetingId)),
     [runMutation],
@@ -79,6 +90,31 @@ export function useSupabaseMeetings({ enabled }) {
     void refresh().catch(() => {});
     return () => { requestId.current += 1; };
   }, [refresh]);
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let active = true;
+    setRealtimeStatus("connecting");
+    const channel = subscribeToSaturdayMeetings({
+      onChange: () => {
+        if (!active) return;
+        window.clearTimeout(realtimeRefreshTimer.current);
+        realtimeRefreshTimer.current = window.setTimeout(() => {
+          void refresh().catch(() => { if (active) setRealtimeStatus("error"); });
+        }, 120);
+      },
+      onStatus: (status) => {
+        if (!active) return;
+        if (status === "SUBSCRIBED") setRealtimeStatus("connected");
+        else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) setRealtimeStatus("error");
+      },
+    });
+    return () => {
+      active = false;
+      window.clearTimeout(realtimeRefreshTimer.current);
+      if (channel) void removeSaturdayMeetingsChannel(channel);
+    };
+  }, [enabled, refresh]);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -92,5 +128,5 @@ export function useSupabaseMeetings({ enabled }) {
     };
   }, [enabled, refresh]);
 
-  return { events, loading, saving, errorMessage, mutationErrorMessage, refresh, createMeeting, updateMeeting, deleteMeeting };
+  return { events, loading, saving, errorMessage, mutationErrorMessage, realtimeStatus, refresh, createMeeting, updateMeeting, updateCourtCount, deleteMeeting };
 }

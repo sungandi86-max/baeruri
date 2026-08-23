@@ -36,7 +36,7 @@ export function toSaturdayMeetingPayload(event, { creating = false } = {}) {
     capacity: Number.isInteger(capacity) && capacity > 0 ? capacity : null,
     note: event.memo?.trim() || null,
   };
-  if (Number.isInteger(courtCount) && courtCount > 0) payload.court_count = courtCount;
+  if (Number.isInteger(courtCount) && courtCount >= 1 && courtCount <= 3) payload.court_count = courtCount;
   if (event.status) payload.status = event.status;
   else if (creating) payload.status = "scheduled";
   return payload;
