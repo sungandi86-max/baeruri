@@ -145,8 +145,8 @@ function buildPayload(notification: NotificationRow) {
   return {
     title: getPushTitle(notification),
     body: notification.message || notification.title,
-    icon: "/icons/icon-192.png",
-    badge: "/icons/icon-192.png",
+    icon: "/icons/push-icon-baeruri-192.png",
+    badge: "/icons/push-badge-baeruri-96.png",
     tag: `baeruri:${notification.id}`,
     data: {
       route: notification.target_route,

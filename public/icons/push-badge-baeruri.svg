@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="새싹이 달린 셔틀콕">
+  <g fill="#ffffff">
+    <path d="M22 30c0-5 4-9 9-9h6l4 38H31L22 30Z"/>
+    <path d="M40 19h16l-2 40H42l-2-40Z"/>
+    <path d="M59 21h6c5 0 9 4 9 9l-9 29H55l4-38Z"/>
+    <path d="M29 56h38l-6 12H35l-6-12Z"/>
+    <path d="M35 66h26v5c0 6-5 10-11 10h-4c-6 0-11-4-11-10v-5Z"/>
+    <path d="M62 22c0-9 6-15 15-15 0 9-6 14-15 15Z"/>
+    <path d="M61 21c-8 0-13-5-14-12 8-1 14 4 14 12Z"/>
+    <path d="M59 19h5v12h-5z"/>
+  </g>
+</svg>

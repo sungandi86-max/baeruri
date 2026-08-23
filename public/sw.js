@@ -5,8 +5,8 @@ self.addEventListener("push", (event) => {
   const payload = readPushPayload(event.data);
   event.waitUntil(self.registration.showNotification(payload.title, {
     body: payload.body,
-    icon: payload.icon || "/icons/icon-192.png",
-    badge: payload.badge || "/icons/icon-192.png",
+    icon: payload.icon || "/icons/push-icon-baeruri-192.png",
+    badge: payload.badge || "/icons/push-badge-baeruri-96.png",
     tag: payload.tag,
     data: payload.data,
   }));
