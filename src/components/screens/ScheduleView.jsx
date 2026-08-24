@@ -15,12 +15,12 @@ export function ScheduleView({ events, cancelledEvents = [], votes, source = "le
   const allKnownEvents = useMemo(() => [...events, ...cancelledEvents], [events, cancelledEvents]);
   const recentEvent = sortedEvents[0] || null;
   const [editingId, setEditingId] = useState(null);
-  const [form, setForm] = useState(() => getInitialForm(recentEvent));
+  const [form, setForm] = useState(() => getInitialForm(null));
   const previewTitle = getMeetingTitle(form.date);
   const previewDay = getDayName(form.date);
 
   const updateForm = (key, value) => setForm((current) => ({ ...current, [key]: value }));
-  const resetForm = (baseEvent = recentEvent) => { setEditingId(null); setForm(getInitialForm(baseEvent)); };
+  const resetForm = (baseEvent = null) => { setEditingId(null); setForm(getInitialForm(baseEvent)); };
 
   const useRecentSettings = () => {
     resetForm(recentEvent);
@@ -45,12 +45,12 @@ export function ScheduleView({ events, cancelledEvents = [], votes, source = "le
       if (editingId !== null) {
         await onUpdateEvent(editingId, schedule);
         setEditingId(null);
-        setForm((current) => ({ ...current, date: getNextSaturday(form.date), memo: "" }));
+        setForm(getFormFromEvent(null, getNextSaturday(form.date)));
         showToast("정모 일정을 수정했어요", "green");
         return;
       }
       await onCreateEvent(schedule);
-      setForm((current) => ({ ...current, date: getNextSaturday(form.date), memo: "" }));
+      setForm(getFormFromEvent(null, getNextSaturday(form.date)));
       showToast("정모를 만들었어요", "green");
     } catch (error) {
       showToast(getMeetingMutationErrorMessage(error), "amber");
