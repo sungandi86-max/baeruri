@@ -14,6 +14,7 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
   const [paused, setPaused] = useLocalStorageState("funcock-paused", []);
+  const isMixedMeeting = event?.meetingType === "mixed";
 
   const participants = useMemo(() => buildParticipants(event, members, votes, attendance, guestDetails, paused), [event, members, votes, attendance, guestDetails, paused]);
   const eventResults = useMemo(() => gameResults
@@ -41,7 +42,10 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
         <div className="mt-2 flex items-start gap-3">
           <span className="mt-1 shrink-0 rounded-full bg-baeruri-pink-soft px-3 py-2 text-xs font-bold tabular-nums text-baeruri-pink">{getDday(event.date)}</span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-baeruri-pink">토요일 정모</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-semibold text-baeruri-pink">토요일 정모</p>
+              {isMixedMeeting ? <MixedMeetingBadge /> : null}
+            </div>
             <h1 className="font-baeruri-display mt-1 break-keep text-[25px] min-[768px]:text-[29px]">{event.title || "TEAM BAERURI 정모"}</h1>
             <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">{formatDate(event.date)} · {event.start}–{event.end} · {event.place || "장소 확인 중"}</p>
           </div>
@@ -185,6 +189,7 @@ function StatusBadge({ children, tone }) {
   const tones = { lavender: "bg-baeruri-lavender text-baeruri-secondary", yellow: "bg-baeruri-yellow text-amber-700" };
   return <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${tones[tone]}`}>{children}</span>;
 }
+function MixedMeetingBadge() { return <span className="shrink-0 rounded-full bg-baeruri-pink-soft px-2.5 py-1 text-[11px] font-bold text-baeruri-pink">혼복데이</span>; }
 
 function ResultMetric({ label, value }) { return <div><strong className="block text-xl tabular-nums">{value}</strong><span className="mt-1 block text-xs text-baeruri-secondary">{label}</span></div>; }
 function TeamSummary({ label, team, winner }) { return <div className={`min-w-0 rounded-2xl p-3 ${winner ? "bg-baeruri-pink-soft" : "bg-baeruri-background"}`}><span className="text-[11px] font-semibold text-baeruri-muted">{label}</span><strong className="mt-2 block break-keep text-sm leading-6">{formatTeam(team)}</strong></div>; }

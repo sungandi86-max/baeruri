@@ -9,11 +9,15 @@ export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, v
   const attendanceLabel = viewerKnown ? getHomeAttendanceLabel(viewerVote, viewerOnsiteStatus, viewerAttendanceType) : null;
   const isGuestMember = viewerMember ? getBaeruriMemberType(viewerMember) === "게스트" : false;
   const visibleAttendanceLabel = isGuestMember ? null : attendanceLabel;
+  const isMixedMeeting = event.meetingType === "mixed";
   return (
     <article className="mt-3 rounded-[22px] border border-baeruri-border bg-white p-5">
       <div className={thumbnail ? "grid grid-cols-[minmax(0,1fr)_92px] items-start gap-4" : ""}>
         <div className="min-w-0">
-          <h3 className="font-baeruri-display break-keep text-[20px] text-baeruri-text">{title}</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-baeruri-display min-w-0 break-keep text-[20px] text-baeruri-text">{title}</h3>
+            {isMixedMeeting ? <MixedMeetingBadge /> : null}
+          </div>
           <p className="mt-2 font-semibold text-baeruri-text">{formatMeetingDateLong(event)} · {event.start || "시간 확인 중"}</p>
           <p className="mt-1 truncate text-sm text-baeruri-secondary">{event.place || "장소 확인 중"}</p>
         </div>
@@ -41,12 +45,16 @@ export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, v
 }
 
 export function NextMeeting({ event, summary, onOpenEvent }) {
+  const isMixedMeeting = event.meetingType === "mixed";
   return (
     <section className="mt-7 border-t border-baeruri-border pt-5" aria-labelledby="next-meeting-title">
       <h2 id="next-meeting-title" className="font-baeruri-display px-1 text-[19px]">다음 일정</h2>
       <button type="button" onClick={() => onOpenEvent(event.id, "참가자")} className="mt-3 flex min-h-16 w-full items-center justify-between gap-4 border-b border-baeruri-border px-1 pb-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
         <span className="min-w-0">
-          <strong className="block truncate text-sm">{formatMeetingDateLong(event)} · {event.start || "시간 확인 중"}</strong>
+          <span className="flex min-w-0 flex-wrap items-center gap-2">
+            <strong className="truncate text-sm">{formatMeetingDateLong(event)} · {event.start || "시간 확인 중"}</strong>
+            {isMixedMeeting ? <MixedMeetingBadge /> : null}
+          </span>
           <span className="mt-1 block truncate text-xs text-baeruri-secondary">{event.place || "장소 확인 중"}</span>
           <span className="mt-1 block text-xs font-semibold tabular-nums text-baeruri-text">{summary.joinedIds.length}명 참석중{event.capacity ? ` / ${event.capacity}명` : ""}</span>
         </span>
@@ -115,11 +123,15 @@ function StatusRow({ label, value, emphasize = false }) {
 
 export function DesktopEventRow({ event, summary, onOpenEvent, onOpenGuest, adminMode, viewerMember }) {
   const canOpenGuest = adminMode || (viewerMember && getBaeruriMemberType(viewerMember) === "게스트");
+  const isMixedMeeting = event.meetingType === "mixed";
   return (
     <article className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-5 border-b border-baeruri-border py-5">
       <span className="rounded-full bg-baeruri-pink-soft px-3 py-2 text-center text-xs font-bold tabular-nums text-baeruri-pink">{getDday(event.date)}</span>
       <div className="min-w-0">
-        <h3 className="font-baeruri-display break-keep text-xl">{event.title || "배루리 정모"}</h3>
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <h3 className="font-baeruri-display break-keep text-xl">{event.title || "배루리 정모"}</h3>
+          {isMixedMeeting ? <MixedMeetingBadge /> : null}
+        </div>
         <p className="mt-1 break-keep text-sm leading-6 text-baeruri-secondary">{formatMeetingDate(event)} · {event.start}–{event.end} · {event.place || "장소 확인 중"}</p>
         <p className="mt-1 text-xs text-baeruri-muted">비용 {event.cost || "없음"} · {summary.joinedIds.length}명 참석중{event.capacity ? ` / ${event.capacity}명` : ""}</p>
       </div>
@@ -139,6 +151,10 @@ function EventAction({ icon, label, onClick, primary = false, disabled = false }
       <Icon name={icon} size={19} />{label}
     </button>
   );
+}
+
+function MixedMeetingBadge() {
+  return <span className="shrink-0 rounded-full bg-baeruri-pink-soft px-2.5 py-1 text-[11px] font-bold text-baeruri-pink">혼복데이</span>;
 }
 
 export function EmptyMeeting({ onNavigate, canManageSchedule = false, desktop = false }) {

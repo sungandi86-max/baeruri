@@ -27,7 +27,7 @@ export function clearNotificationContextForRoute(context, tabName) {
   }
   if (tabName === "회비관리") return { ...context, selectedBillingMonth: null };
   if (tabName === "공지사항") return { ...context, selectedAnnouncementId: null };
-  if (tabName === "현장모드" || tabName === "자동대진") {
+  if (tabName === "현장모드" || tabName === "자동대진" || tabName === "참석투표") {
     return { ...context, selectedEventId: null, selectedCourtMatchId: null };
   }
   return context;
@@ -52,6 +52,15 @@ export function getNotificationTargetContext(context, notification, isStaff) {
         ...context,
         selectedEventId: destination.meetingId || null,
         selectedCourtMatchId: destination.courtMatchId || null,
+      },
+    };
+  }
+  if (destination.route === "참석투표") {
+    return {
+      destination,
+      context: {
+        ...context,
+        selectedEventId: destination.meetingId || null,
       },
     };
   }
@@ -91,7 +100,7 @@ export function useNotificationNavigation({ isStaff, setActiveTab }) {
     setContext((current) => getNotificationTargetContext(current, notification, isStaff).context);
     if (destination.route === "가입신청" && isStaff) setActiveTab("가입신청");
     else if (destination.route === "회비관리") setActiveTab("회비관리");
-    else if (["게스트모집", "현장모드", "홈", "공지사항"].includes(destination.route)) setActiveTab(destination.route);
+    else if (["게스트모집", "현장모드", "홈", "공지사항", "참석투표"].includes(destination.route)) setActiveTab(destination.route);
   };
   return {
     ...context,

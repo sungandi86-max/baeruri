@@ -8,6 +8,7 @@ const PUSH_TYPES = new Set([
   "court_match_player_added",
   "court_queue_top4",
   "announcement_published",
+  "meeting_vote_reminder",
 ]);
 
 interface NotificationRow {

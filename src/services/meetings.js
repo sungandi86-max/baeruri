@@ -1,13 +1,14 @@
 import { supabase } from "../lib/supabase";
 import { MEETING_SELECT, adaptSaturdayMeeting, toSaturdayMeetingPayload } from "../lib/meetingAdapter";
 
-export async function fetchSaturdayMeetings() {
+export async function fetchSaturdayMeetings({ includeCancelled = false } = {}) {
   const client = requireSupabase();
-  const { data, error } = await client
+  let query = client
     .from("saturday_meetings")
     .select(MEETING_SELECT)
-    .neq("status", "cancelled")
     .order("meeting_date", { ascending: true });
+  if (!includeCancelled) query = query.neq("status", "cancelled");
+  const { data, error } = await query;
   if (error) throw error;
   return (data || []).map(adaptSaturdayMeeting);
 }
@@ -49,7 +50,24 @@ export async function updateSaturdayMeetingCourtCount(meetingId, courtCount) {
   return adaptSaturdayMeeting(data);
 }
 
+export async function updateSaturdayMeetingType(meetingId, meetingType) {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("saturday_meetings")
+    .update({ meeting_type: meetingType === "mixed" ? "mixed" : "regular" })
+    .eq("id", meetingId)
+    .select(MEETING_SELECT)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("MEETING_NOT_UPDATED");
+  return adaptSaturdayMeeting(data);
+}
+
 export async function archiveSaturdayMeeting(meetingId) {
+  return cancelSaturdayMeeting(meetingId);
+}
+
+export async function cancelSaturdayMeeting(meetingId) {
   const client = requireSupabase();
   const { data, error } = await client
     .from("saturday_meetings")
@@ -60,6 +78,19 @@ export async function archiveSaturdayMeeting(meetingId) {
   if (error) throw error;
   if (!data) throw new Error("MEETING_NOT_ARCHIVED");
   return data.id;
+}
+
+export async function restoreSaturdayMeeting(meetingId) {
+  const client = requireSupabase();
+  const { data, error } = await client
+    .from("saturday_meetings")
+    .update({ status: "scheduled" })
+    .eq("id", meetingId)
+    .select(MEETING_SELECT)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("MEETING_NOT_RESTORED");
+  return adaptSaturdayMeeting(data);
 }
 
 export function subscribeToSaturdayMeetings({ onChange, onStatus }) {
@@ -77,6 +108,10 @@ export function removeSaturdayMeetingsChannel(channel) {
 
 export function getMeetingMutationErrorMessage(error) {
   const activeCourtMessage = String(error?.message || "").match(/\d+번 코트 경기를 종료한 뒤 코트 수를 줄여주세요\./)?.[0];
+  const message = String(error?.message || "");
+  if (error?.code === "23505" || message.includes("duplicate key") || message.includes("saturday_meetings_meeting_date_active_uidx")) {
+    return "같은 날짜에 이미 열린 정모가 있어요. 기존 정모를 확인한 뒤 다시 열어주세요.";
+  }
   return activeCourtMessage || "정모 일정을 저장하지 못했어요. 권한과 연결 상태를 확인해주세요.";
 }
 

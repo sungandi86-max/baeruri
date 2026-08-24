@@ -18,6 +18,7 @@ export const NOTIFICATION_TYPES = Object.freeze({
   courtMatchPlayerAdded: "court_match_player_added",
   courtMatchFinished: "court_match_finished",
   announcementPublished: "announcement_published",
+  meetingVoteReminder: "meeting_vote_reminder",
 });
 
 const CATEGORY_BY_TYPE = Object.freeze({
@@ -37,6 +38,7 @@ const CATEGORY_BY_TYPE = Object.freeze({
   [NOTIFICATION_TYPES.courtMatchAssigned]: "게임",
   [NOTIFICATION_TYPES.courtMatchPlayerAdded]: "게임",
   [NOTIFICATION_TYPES.courtMatchFinished]: "게임",
+  [NOTIFICATION_TYPES.meetingVoteReminder]: "정모",
 });
 
 const ROUTE_ALIASES = Object.freeze({
@@ -56,6 +58,9 @@ const ROUTE_ALIASES = Object.freeze({
   "공지사항": "공지사항",
   announcements: "공지사항",
   announcement: "공지사항",
+  "참석투표": "참석투표",
+  "참석 투표": "참석투표",
+  meeting_vote: "참석투표",
 });
 
 const FALLBACK_ROUTE_BY_TYPE = Object.freeze({
@@ -76,6 +81,7 @@ const FALLBACK_ROUTE_BY_TYPE = Object.freeze({
   [NOTIFICATION_TYPES.courtMatchPlayerAdded]: "현장모드",
   [NOTIFICATION_TYPES.courtMatchFinished]: "현장모드",
   [NOTIFICATION_TYPES.announcementPublished]: "공지사항",
+  [NOTIFICATION_TYPES.meetingVoteReminder]: "참석투표",
 });
 
 const STAFF_ONLY_ROUTES = new Set(["가입신청"]);

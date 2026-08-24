@@ -1,9 +1,10 @@
 import { getDayName } from "../utils/date";
 
-export const MEETING_SELECT = "id, meeting_date, title, place, start_time, end_time, court_count, capacity, status, note, created_at, updated_at";
+export const MEETING_SELECT = "id, meeting_date, title, place, start_time, end_time, court_count, capacity, status, note, meeting_type, creation_source, created_at, updated_at";
 
 export function adaptSaturdayMeeting(row) {
   if (!row) return null;
+  const meetingType = normalizeMeetingType(row.meeting_type);
   return {
     id: row.id,
     title: row.title,
@@ -14,7 +15,9 @@ export function adaptSaturdayMeeting(row) {
     place: row.place || "",
     cost: "없음",
     capacity: row.capacity,
-    matchType: "여복",
+    matchType: meetingType === "mixed" ? "혼복데이" : "여복",
+    meetingType,
+    creationSource: normalizeCreationSource(row.creation_source),
     memo: row.note || "",
     courtCount: row.court_count,
     status: row.status,
@@ -37,6 +40,8 @@ export function toSaturdayMeetingPayload(event, { creating = false } = {}) {
     note: event.memo?.trim() || null,
   };
   if (Number.isInteger(courtCount) && courtCount >= 1 && courtCount <= 3) payload.court_count = courtCount;
+  const meetingType = normalizeMeetingType(event.meetingType || (event.matchType === "혼복데이" || event.matchType === "혼복" ? "mixed" : "regular"));
+  payload.meeting_type = meetingType;
   if (event.status) payload.status = event.status;
   else if (creating) payload.status = "scheduled";
   return payload;
@@ -44,4 +49,12 @@ export function toSaturdayMeetingPayload(event, { creating = false } = {}) {
 
 function normalizeTime(value) {
   return value ? String(value).slice(0, 5) : "";
+}
+
+function normalizeMeetingType(value) {
+  return value === "mixed" ? "mixed" : "regular";
+}
+
+function normalizeCreationSource(value) {
+  return value === "automatic" ? "automatic" : "manual";
 }

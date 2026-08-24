@@ -6,11 +6,13 @@ import { useToast } from "../../hooks/useToast";
 import { getMeetingMutationErrorMessage } from "../../services/meetings";
 import { getDayName } from "../../utils/date";
 
-const DEFAULT_MEETING = { start: "14:50", end: "17:50", place: "공릉로 265", cost: "없음", capacity: 20, courtCount: 2, matchType: "여복", memo: "" };
+const DEFAULT_MEETING = { start: "15:00", end: "18:00", place: "공릉로 265", cost: "없음", capacity: 20, courtCount: 2, matchType: "여복", meetingType: "regular", memo: "" };
 
-export function ScheduleView({ events, votes, source = "legacy", loading = false, saving = false, errorMessage = "", mutationErrorMessage = "", onRefresh = null, onCreateEvent, onUpdateEvent, onDeleteEvent }) {
+export function ScheduleView({ events, cancelledEvents = [], votes, source = "legacy", loading = false, saving = false, errorMessage = "", mutationErrorMessage = "", onRefresh = null, onCreateEvent, onUpdateEvent, onDeleteEvent, onRestoreEvent = null, onUpdateMeetingType = null }) {
   const showToast = useToast();
   const sortedEvents = useMemo(() => sortEvents(events), [events]);
+  const sortedCancelledEvents = useMemo(() => sortEvents(cancelledEvents), [cancelledEvents]);
+  const allKnownEvents = useMemo(() => [...events, ...cancelledEvents], [events, cancelledEvents]);
   const recentEvent = sortedEvents[0] || null;
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(() => getInitialForm(recentEvent));
@@ -22,7 +24,7 @@ export function ScheduleView({ events, votes, source = "legacy", loading = false
 
   const useRecentSettings = () => {
     resetForm(recentEvent);
-    showToast(recentEvent ? "최근 정모 설정을 불러왔어요" : "기본 정모 설정을 불러왔어요", "blue");
+    showToast("기본 정모 설정을 불러왔어요", "blue");
   };
 
   const writeDisabled = loading || saving || source === "fallback";
@@ -34,9 +36,11 @@ export function ScheduleView({ events, votes, source = "legacy", loading = false
     if (form.end <= form.start) return showToast("종료 시간은 시작 시간보다 늦어야 해요", "amber");
     if (!Number.isInteger(capacity) || capacity < 1) return showToast("정원은 1명 이상으로 입력해주세요", "amber");
     if (!Number.isInteger(courtCount) || courtCount < 1 || courtCount > 3) return showToast("코트 수는 1~3개 중에서 선택해주세요", "amber");
-    if (events.some((event) => event.date === form.date && String(event.id) !== String(editingId))) return showToast("이미 같은 날짜의 정모가 있어요", "amber");
+    const sameDateEvent = allKnownEvents.find((event) => event.date === form.date && String(event.id) !== String(editingId));
+    if (sameDateEvent?.status === "cancelled") return showToast("정모 없음 처리된 날짜예요. 정모 다시 열기를 사용해주세요.", "amber");
+    if (sameDateEvent) return showToast("이미 같은 날짜의 정모가 있어요", "amber");
 
-    const schedule = { title: previewTitle, date: form.date, day: previewDay, start: form.start, end: form.end, place: form.place.trim(), cost: form.cost.trim() || "없음", capacity, courtCount, matchType: form.matchType, memo: form.memo.trim() };
+    const schedule = { title: previewTitle, date: form.date, day: previewDay, start: form.start, end: form.end, place: form.place.trim(), cost: form.cost.trim() || "없음", capacity, courtCount, matchType: form.matchType, meetingType: form.meetingType, memo: form.memo.trim() };
     try {
       if (editingId !== null) {
         await onUpdateEvent(editingId, schedule);
@@ -59,22 +63,43 @@ export function ScheduleView({ events, votes, source = "legacy", loading = false
     window.requestAnimationFrame(() => document.getElementById("meeting-form-title")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   };
 
-  const deleteEvent = async (event) => {
+  const cancelEvent = async (event) => {
     const title = event.title || getMeetingTitle(event.date) || "이 정모";
-    if (!window.confirm(`${title} 일정을 숨길까요?\n신청·출석·경기·결제 기록은 보존됩니다.`)) return;
+    if (!window.confirm(`${title}\n\n이번 주 정모를 진행하지 않나요?\n정모 없음 처리 시 참석 신청과 게임 운영이 중단됩니다.`)) return;
     try {
       await onDeleteEvent(event.id);
       if (String(editingId) === String(event.id)) resetForm(null);
-      showToast("정모 일정을 숨겼어요", "amber");
+      showToast("이번 주 정모 없음 처리했어요", "amber");
     } catch {
-      showToast("정모 일정을 숨기지 못했어요", "amber");
+      showToast("정모 없음 처리에 실패했어요", "amber");
+    }
+  };
+
+  const toggleMeetingType = async (event) => {
+    if (!onUpdateMeetingType) return;
+    const nextType = event.meetingType === "mixed" ? "regular" : "mixed";
+    try {
+      await onUpdateMeetingType(event.id, nextType);
+      showToast(nextType === "mixed" ? "혼복데이로 전환했어요" : "혼복데이를 해제했어요", "green");
+    } catch (error) {
+      showToast(getMeetingMutationErrorMessage(error), "amber");
+    }
+  };
+
+  const restoreEvent = async (event) => {
+    if (!onRestoreEvent) return showToast("정모 다시 열기를 사용할 수 없어요", "amber");
+    try {
+      await onRestoreEvent(event.id);
+      showToast("정모를 다시 열었어요", "green");
+    } catch (error) {
+      showToast(getMeetingMutationErrorMessage(error), "amber");
     }
   };
 
   const cloneToNextSaturday = async (event) => {
     const nextDate = getNextSaturday(event.date);
-    if (events.some((item) => item.date === nextDate)) return showToast("다음 토요일에 이미 정모가 있어요", "amber");
-    const clone = { ...event, title: getMeetingTitle(nextDate), date: nextDate, day: getDayName(nextDate), memo: "" };
+    if (allKnownEvents.some((item) => item.date === nextDate)) return showToast("다음 토요일에 이미 정모 기록이 있어요", "amber");
+    const clone = { ...event, title: getMeetingTitle(nextDate), date: nextDate, day: getDayName(nextDate), matchType: "여복", meetingType: "regular", memo: "" };
     try {
       const created = await onCreateEvent(clone);
       setEditingId(null);
@@ -102,8 +127,15 @@ export function ScheduleView({ events, votes, source = "legacy", loading = false
 
       <section aria-labelledby="meeting-list-title">
         <div className="flex items-end justify-between gap-4"><div><p className="text-sm font-semibold text-baeruri-pink">등록 일정</p><h2 id="meeting-list-title" className="font-baeruri-display mt-1 text-[23px]">정모 목록</h2></div><span className="text-sm font-medium tabular-nums text-baeruri-secondary">총 {sortedEvents.length}회</span></div>
-        {sortedEvents.length === 0 ? <EmptyMeeting /> : <div className="mt-5 grid gap-4 min-[900px]:grid-cols-2">{sortedEvents.map((event) => <MeetingCard key={event.id} event={event} votes={votes} editing={String(editingId) === String(event.id)} disabled={writeDisabled} onEdit={() => editEvent(event)} onDelete={() => { void deleteEvent(event); }} onClone={() => { void cloneToNextSaturday(event); }} />)}</div>}
+        {sortedEvents.length === 0 ? <EmptyMeeting /> : <div className="mt-5 grid gap-4 min-[900px]:grid-cols-2">{sortedEvents.map((event) => <MeetingCard key={event.id} event={event} votes={votes} editing={String(editingId) === String(event.id)} disabled={writeDisabled} onEdit={() => editEvent(event)} onDelete={() => { void cancelEvent(event); }} onClone={() => { void cloneToNextSaturday(event); }} onToggleType={() => { void toggleMeetingType(event); }} />)}</div>}
       </section>
+
+      {sortedCancelledEvents.length ? (
+        <section aria-labelledby="cancelled-meeting-list-title">
+          <div className="flex items-end justify-between gap-4"><div><p className="text-sm font-semibold text-baeruri-pink">정모 없음</p><h2 id="cancelled-meeting-list-title" className="font-baeruri-display mt-1 text-[23px]">정모 없음 처리된 일정</h2></div><span className="text-sm font-medium tabular-nums text-baeruri-secondary">총 {sortedCancelledEvents.length}회</span></div>
+          <div className="mt-5 grid gap-4 min-[900px]:grid-cols-2">{sortedCancelledEvents.map((event) => <CancelledMeetingCard key={event.id} event={event} disabled={writeDisabled} onRestore={() => { void restoreEvent(event); }} />)}</div>
+        </section>
+      ) : null}
 
       <div className="grid gap-8 border-t border-baeruri-border pt-8 min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(19rem,0.72fr)] min-[1000px]:items-start min-[1000px]:gap-12">
         <section aria-labelledby="meeting-form-title">
@@ -114,7 +146,7 @@ export function ScheduleView({ events, votes, source = "legacy", loading = false
             <Field label="비용"><input value={form.cost} onChange={(event) => updateForm("cost", event.target.value)} disabled={source !== "legacy"} className="baeruri-input disabled:bg-baeruri-background disabled:text-baeruri-muted" placeholder="없음" /></Field>
             <Field label="정원"><div className="relative"><input type="number" min="1" inputMode="numeric" value={form.capacity} onChange={(event) => updateForm("capacity", event.target.value)} className="baeruri-input pr-12" /><span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-baeruri-secondary">명</span></div></Field>
             <Field label="코트 수"><CourtCountSelector value={form.courtCount} onChange={(courtCount) => updateForm("courtCount", courtCount)} /></Field>
-            <Field label="운영 종목"><select value={form.matchType} onChange={(event) => updateForm("matchType", event.target.value)} disabled={source !== "legacy"} className="baeruri-input bg-white disabled:bg-baeruri-background disabled:text-baeruri-muted"><option value="여복">여복</option><option value="혼복데이">혼복데이</option></select>{source === "supabase" ? <small className="mt-2 block break-keep text-xs leading-5 text-baeruri-muted">운영 종목은 현재 기본값으로 표시합니다.</small> : null}</Field>
+            <Field label="정모 유형"><select value={form.meetingType} onChange={(event) => { const meetingType = event.target.value; updateForm("meetingType", meetingType); updateForm("matchType", meetingType === "mixed" ? "혼복데이" : "여복"); }} className="baeruri-input bg-white"><option value="regular">일반 정모</option><option value="mixed">혼복데이</option></select></Field>
             <Field label="메모" optional className="min-[640px]:col-span-2"><textarea value={form.memo} onChange={(event) => updateForm("memo", event.target.value)} rows="4" className="baeruri-input min-h-28 resize-y py-3" placeholder="회원에게 안내할 내용이 있으면 입력해주세요" /></Field>
           </div>
           <div className="mt-7 flex flex-col gap-3 min-[480px]:flex-row"><Button type="button" onClick={() => { void submitEvent(); }} disabled={writeDisabled} className="w-full rounded-2xl bg-baeruri-pink text-white min-[480px]:w-auto min-[480px]:px-8">{saving ? "저장 중" : editingId === null ? "정모 만들기" : "수정 저장"}</Button>{editingId !== null ? <Button type="button" variant="outline" onClick={() => resetForm()} disabled={saving} className="w-full rounded-2xl min-[480px]:w-auto">수정 취소</Button> : null}</div>
@@ -130,15 +162,35 @@ function EmptyMeeting() {
   return <div className="mt-5 flex items-center gap-4 rounded-[24px] border border-baeruri-border bg-white p-5 sm:p-6"><span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="calendar" /></span><div><p className="font-baeruri-display text-xl">다음 토요일 정모를 만들어주세요</p><p className="mt-1 break-keep text-sm text-baeruri-secondary">기본 시간과 장소를 미리 채워두었어요.</p></div></div>;
 }
 
-function MeetingCard({ event, votes, editing, disabled, onEdit, onDelete, onClone }) {
+function MeetingCard({ event, votes, editing, disabled, onEdit, onDelete, onClone, onToggleType }) {
   const summary = getEventSummary(event, votes);
   return (
     <article className={`rounded-[24px] border bg-white p-5 sm:p-6 ${editing ? "border-baeruri-pink ring-2 ring-baeruri-pink-soft" : "border-baeruri-border"}`}>
-      <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold text-baeruri-pink">{event.date || "날짜 미정"}{event.day ? ` (${event.day})` : ""}</p><h3 className="font-baeruri-display mt-1 break-keep text-[20px]">{event.title || getMeetingTitle(event.date) || "TEAM BAERURI 정모"}</h3></div><span className="shrink-0 rounded-full bg-baeruri-pink-soft px-3 py-2 text-xs font-semibold tabular-nums text-baeruri-pink">{summary.applications}명 신청</span></div>
+      <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold text-baeruri-pink">{event.date || "날짜 미정"}{event.day ? ` (${event.day})` : ""}</p><div className="mt-1 flex flex-wrap items-center gap-2"><h3 className="font-baeruri-display break-keep text-[20px]">{event.title || getMeetingTitle(event.date) || "TEAM BAERURI 정모"}</h3>{event.meetingType === "mixed" ? <MixedBadge /> : null}</div></div><span className="shrink-0 rounded-full bg-baeruri-pink-soft px-3 py-2 text-xs font-semibold tabular-nums text-baeruri-pink">{summary.applications}명 신청</span></div>
       <dl className="mt-4 grid grid-cols-[44px_minmax(0,1fr)] gap-y-2 text-sm"><dt className="text-baeruri-muted">시간</dt><dd className="font-medium text-baeruri-text">{event.start || "미정"}{event.end ? `~${event.end}` : ""}</dd><dt className="text-baeruri-muted">위치</dt><dd className="break-keep font-medium text-baeruri-text">{event.place || "미정"}</dd><dt className="text-baeruri-muted">현황</dt><dd className="font-medium tabular-nums text-baeruri-text">{summary.joined}명 확정{summary.waiting ? ` · ${summary.waiting}명 대기` : ""}{summary.capacity ? ` / ${summary.capacity}명 · ${summary.remaining}자리 남음` : " / 정원 미정"}</dd></dl>
-      <div className="mt-5 grid grid-cols-3 gap-2 border-t border-baeruri-border pt-4"><CardAction onClick={onEdit} disabled={disabled}>수정</CardAction><CardAction onClick={onClone} disabled={disabled}>다음 토요일</CardAction><CardAction onClick={onDelete} disabled={disabled} destructive>숨기기</CardAction></div>
+      <div className="mt-5 grid grid-cols-2 gap-2 border-t border-baeruri-border pt-4 min-[430px]:grid-cols-4"><CardAction onClick={onEdit} disabled={disabled}>수정</CardAction><CardAction onClick={onToggleType} disabled={disabled}>{event.meetingType === "mixed" ? "혼복데이 해제" : "혼복데이로 전환"}</CardAction><CardAction onClick={onClone} disabled={disabled}>다음 토요일</CardAction><CardAction onClick={onDelete} disabled={disabled} destructive>정모 없음</CardAction></div>
     </article>
   );
+}
+
+function CancelledMeetingCard({ event, disabled, onRestore }) {
+  return (
+    <article className="rounded-[24px] border border-baeruri-border bg-white p-5 opacity-90 sm:p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-baeruri-muted">{event.date || "날짜 미정"}{event.day ? ` (${event.day})` : ""}</p>
+          <h3 className="font-baeruri-display mt-1 break-keep text-[20px]">{event.title || getMeetingTitle(event.date) || "TEAM BAERURI 정모"}</h3>
+          <p className="mt-2 break-keep text-sm text-baeruri-secondary">정모 없음 처리된 일정이에요. 다시 열면 참석 신청과 운영 화면에 표시됩니다.</p>
+        </div>
+        <span className="shrink-0 rounded-full bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700">정모 없음</span>
+      </div>
+      <div className="mt-5 border-t border-baeruri-border pt-4"><CardAction onClick={onRestore} disabled={disabled}>정모 다시 열기</CardAction></div>
+    </article>
+  );
+}
+
+function MixedBadge() {
+  return <span className="inline-flex shrink-0 rounded-full bg-baeruri-lavender px-2.5 py-1 text-xs font-bold text-baeruri-secondary">혼복데이</span>;
 }
 
 function CardAction({ children, onClick, disabled = false, destructive = false }) {
@@ -146,17 +198,19 @@ function CardAction({ children, onClick, disabled = false, destructive = false }
 }
 
 function MeetingPreview({ form, title, day }) {
-  return <aside aria-labelledby="preview-title" className="rounded-[24px] border border-baeruri-border bg-white p-5 min-[768px]:p-6 min-[1000px]:sticky min-[1000px]:top-8"><div className="flex items-center justify-between gap-3 border-b border-baeruri-border pb-4"><div><p className="text-xs font-semibold text-baeruri-pink">회원 화면</p><h2 id="preview-title" className="font-baeruri-display mt-1 text-[21px]">정모 미리보기</h2></div><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="calendar" /></span></div><h3 className="font-baeruri-display mt-5 break-keep text-[22px]">{title || "날짜를 선택해주세요"}</h3><dl className="mt-5 grid grid-cols-[48px_minmax(0,1fr)] gap-y-3 text-sm"><dt className="text-baeruri-muted">일시</dt><dd className="font-medium text-baeruri-text">{day ? `(${day}) ` : ""}{form.start || "시간 미정"}~{form.end || "시간 미정"}</dd><dt className="text-baeruri-muted">위치</dt><dd className="break-keep font-medium text-baeruri-text">{form.place || "위치 미정"}</dd><dt className="text-baeruri-muted">비용</dt><dd className="font-medium text-baeruri-text">{form.cost || "없음"}</dd><dt className="text-baeruri-muted">종목</dt><dd className="font-medium text-baeruri-text">{form.matchType}</dd><dt className="text-baeruri-muted">정원</dt><dd className="font-medium tabular-nums text-baeruri-text">{Number(form.capacity) || 0}명</dd><dt className="text-baeruri-muted">코트</dt><dd className="font-medium tabular-nums text-baeruri-text">{Number(form.courtCount) || 0}개</dd></dl>{form.memo ? <p className="mt-5 break-keep border-t border-baeruri-border pt-4 text-sm leading-6 text-baeruri-secondary">{form.memo}</p> : null}</aside>;
+  const mixed = form.meetingType === "mixed" || form.matchType === "혼복데이";
+  return <aside aria-labelledby="preview-title" className="rounded-[24px] border border-baeruri-border bg-white p-5 min-[768px]:p-6 min-[1000px]:sticky min-[1000px]:top-8"><div className="flex items-center justify-between gap-3 border-b border-baeruri-border pb-4"><div><p className="text-xs font-semibold text-baeruri-pink">회원 화면</p><h2 id="preview-title" className="font-baeruri-display mt-1 text-[21px]">정모 미리보기</h2></div><span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="calendar" /></span></div><div className="mt-5 flex flex-wrap items-center gap-2"><h3 className="font-baeruri-display break-keep text-[22px]">{title || "날짜를 선택해주세요"}</h3>{mixed ? <MixedBadge /> : null}</div><dl className="mt-5 grid grid-cols-[48px_minmax(0,1fr)] gap-y-3 text-sm"><dt className="text-baeruri-muted">일시</dt><dd className="font-medium text-baeruri-text">{day ? `(${day}) ` : ""}{form.start || "시간 미정"}~{form.end || "시간 미정"}</dd><dt className="text-baeruri-muted">위치</dt><dd className="break-keep font-medium text-baeruri-text">{form.place || "위치 미정"}</dd><dt className="text-baeruri-muted">비용</dt><dd className="font-medium text-baeruri-text">{form.cost || "없음"}</dd><dt className="text-baeruri-muted">정원</dt><dd className="font-medium tabular-nums text-baeruri-text">{Number(form.capacity) || 0}명</dd><dt className="text-baeruri-muted">코트</dt><dd className="font-medium tabular-nums text-baeruri-text">{Number(form.courtCount) || 0}개</dd></dl>{form.memo ? <p className="mt-5 break-keep border-t border-baeruri-border pt-4 text-sm leading-6 text-baeruri-secondary">{form.memo}</p> : null}</aside>;
 }
 
 function Field({ label, optional = false, className = "", children }) {
   return <label className={`block ${className}`}><span className="mb-2 flex items-center gap-2 text-sm font-semibold text-baeruri-text">{label}{optional ? <small className="font-normal text-baeruri-muted">선택</small> : null}</span>{children}</label>;
 }
 
-function getInitialForm(recentEvent) { return { ...getFormFromEvent(recentEvent, getNextSaturday(recentEvent?.date)), courtCount: DEFAULT_MEETING.courtCount }; }
+function getInitialForm(recentEvent) { return getFormFromEvent(null, getNextSaturday(recentEvent?.date)); }
 
 function getFormFromEvent(event, date = event?.date || getNextSaturday()) {
-  return { date, start: event?.start || DEFAULT_MEETING.start, end: event?.end || addHours(event?.start || DEFAULT_MEETING.start, 3), place: event?.place || DEFAULT_MEETING.place, cost: event?.cost || DEFAULT_MEETING.cost, capacity: event?.capacity || DEFAULT_MEETING.capacity, courtCount: event?.courtCount || DEFAULT_MEETING.courtCount, matchType: event?.matchType === "혼복데이" || event?.matchType === "혼복" ? "혼복데이" : DEFAULT_MEETING.matchType, memo: date === event?.date ? event?.memo || "" : "" };
+  const meetingType = event?.meetingType === "mixed" || event?.matchType === "혼복데이" || event?.matchType === "혼복" ? "mixed" : DEFAULT_MEETING.meetingType;
+  return { date, start: event?.start || DEFAULT_MEETING.start, end: event?.end || addHours(event?.start || DEFAULT_MEETING.start, 3), place: event?.place || DEFAULT_MEETING.place, cost: event?.cost || DEFAULT_MEETING.cost, capacity: event?.capacity || DEFAULT_MEETING.capacity, courtCount: event?.courtCount || DEFAULT_MEETING.courtCount, matchType: meetingType === "mixed" ? "혼복데이" : DEFAULT_MEETING.matchType, meetingType, memo: date === event?.date ? event?.memo || "" : "" };
 }
 
 function sortEvents(events = []) { return [...events].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))); }

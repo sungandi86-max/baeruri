@@ -60,7 +60,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember), currentAuthUserId: authMember?.authUserId, managementMode: isStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
   const membersViewSource = authMember ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
-  const meetingDirectory = useSupabaseMeetings({ enabled: Boolean(authMember) });
+  const meetingDirectory = useSupabaseMeetings({ enabled: Boolean(authMember), includeCancelled: isStaff });
   const meetingSource = authMember ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const events = meetingSource === "supabase" ? meetingDirectory.events : storedEvents;
   const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
@@ -120,10 +120,22 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     setStoredEvents((current) => current.map((item) => String(item.id) === String(meetingId) ? { ...item, courtCount } : item));
     return courtCount;
   };
+  const updateMeetingType = async (meetingId, meetingType) => {
+    if (meetingSource === "supabase") return meetingDirectory.updateMeetingType(meetingId, meetingType);
+    if (meetingSource === "fallback") throw new Error("MEETING_SOURCE_UNAVAILABLE");
+    setStoredEvents((current) => current.map((item) => String(item.id) === String(meetingId) ? { ...item, meetingType, matchType: meetingType === "mixed" ? "혼복데이" : "여복" } : item));
+    return meetingType;
+  };
   const deleteMeetingEvent = async (meetingId) => {
     if (meetingSource === "supabase") return meetingDirectory.deleteMeeting(meetingId);
     if (meetingSource === "fallback") throw new Error("MEETING_SOURCE_UNAVAILABLE");
     archiveEvent(meetingId);
+    return meetingId;
+  };
+  const restoreMeetingEvent = async (meetingId) => {
+    if (meetingSource === "supabase") return meetingDirectory.restoreMeeting(meetingId);
+    if (meetingSource === "fallback") throw new Error("MEETING_SOURCE_UNAVAILABLE");
+    setArchivedEventIds((current) => current.filter((id) => String(id) !== String(meetingId)));
     return meetingId;
   };
   useEffect(() => {
@@ -169,6 +181,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     effectiveVotes,
     events,
     meetingSource,
+    cancelledEvents: meetingSource === "supabase" && isStaff ? meetingDirectory.cancelledEvents : [],
     members,
     membersViewSource,
     payments,
@@ -176,7 +189,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     visibleTabs,
     votes,
   };
-  const meetingActions = { create: createMeetingEvent, delete: deleteMeetingEvent, update: updateMeetingEvent, updateCourtCount: updateMeetingCourtCount };
+  const meetingActions = { create: createMeetingEvent, delete: deleteMeetingEvent, restore: restoreMeetingEvent, update: updateMeetingEvent, updateCourtCount: updateMeetingCourtCount, updateType: updateMeetingType };
   const localActions = {
     exportLocalPrototype,
     handleRoleSelect,
