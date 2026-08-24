@@ -1,3 +1,5 @@
+import { hasValidReferralSource } from "../constants/referrals";
+
 export function getRealName(person) {
   return String(person?.name || "").trim();
 }
@@ -9,7 +11,7 @@ export function getMemberDisplayName(person, { includeNickname = true, fallback 
   return includeNickname && nickname && nickname !== realName ? `${realName} (${nickname})` : realName;
 }
 
-export function hasRequiredMemberProfile(person, { requireExtended = false } = {}) {
+export function hasRequiredMemberProfile(person, { requireExtended = false, requireReferral = false } = {}) {
   const birthYear = String(person?.birthYear || person?.birth || "").trim();
   const baseComplete = Boolean(
     getRealName(person)
@@ -17,10 +19,17 @@ export function hasRequiredMemberProfile(person, { requireExtended = false } = {
     && String(person?.level || "").trim()
     && String(person?.memberType || "").trim()
   );
-  if (!requireExtended) return baseComplete;
+  const extendedComplete = !requireExtended || (
+    isValidBirthDate(person?.birthDate || person?.birth_date)
+    && ["female", "male", "여", "남"].includes(person?.gender || person?.genderCode)
+  );
+  const referralComplete = !requireReferral || hasValidReferralSource(
+    person?.referralSource || person?.referral_source,
+    person?.referralSourceDetail || person?.referral_source_detail,
+  );
   return baseComplete
-    && isValidBirthDate(person?.birthDate || person?.birth_date)
-    && ["female", "male", "여", "남"].includes(person?.gender || person?.genderCode);
+    && extendedComplete
+    && referralComplete;
 }
 
 export function isValidBirthYear(value, currentYear = new Date().getFullYear()) {

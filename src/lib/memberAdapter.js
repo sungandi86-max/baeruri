@@ -60,6 +60,8 @@ export function adaptSupabaseMember(member, avatarUrl = "", currentAuthUserId = 
     genderCode: member.gender || "",
     avatarPath: member.avatar_path || "",
     profileImage: avatarUrl,
+    referralSource: member.referral_source || "",
+    referralSourceDetail: member.referral_source_detail || "",
     memberType,
     feeType: memberType,
     role: getLegacyRoles(member.role),

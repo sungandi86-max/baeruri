@@ -2,13 +2,22 @@ import React, { useEffect, useState } from "react";
 import { isValidBirthDate } from "../../utils/identity";
 import { removeMemberAvatar, uploadMemberAvatar } from "../../lib/memberAvatars";
 import { supabase } from "../../lib/supabase";
+import { hasValidReferralSource, REFERRAL_SOURCE_OPTIONS } from "../../constants/referrals";
 
 const LEVELS = ["S", "A", "B", "C", "D", "E"];
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
 
 export function MemberProfileForm({ authUser, existingMember = null, onSubmitted, onSignOut }) {
-  const [form, setForm] = useState({ name: existingMember?.name || "", birthDate: existingMember?.birthDate || "", gender: existingMember?.genderCode || "", level: existingMember?.level || "", photo: null });
+  const [form, setForm] = useState({
+    name: existingMember?.name || "",
+    birthDate: existingMember?.birthDate || "",
+    gender: existingMember?.genderCode || "",
+    level: existingMember?.level || "",
+    referralSource: existingMember?.referralSource || "",
+    referralSourceDetail: existingMember?.referralSourceDetail || "",
+    photo: null,
+  });
   const [previewUrl, setPreviewUrl] = useState(existingMember?.profileImage || "");
   const [errorMessage, setErrorMessage] = useState("");
   const [saving, setSaving] = useState(false);
@@ -48,6 +57,14 @@ export function MemberProfileForm({ authUser, existingMember = null, onSubmitted
       setErrorMessage("생년월일을 정확히 입력해주세요.");
       return;
     }
+    if (!form.referralSource) {
+      setErrorMessage("배루리를 알게 된 경로를 선택해주세요.");
+      return;
+    }
+    if (!hasValidReferralSource(form.referralSource, form.referralSourceDetail)) {
+      setErrorMessage("어디에서 알게 되셨는지 입력해주세요.");
+      return;
+    }
     setSaving(true);
     setErrorMessage("");
     let avatarPath = existingAvatarPath;
@@ -65,6 +82,8 @@ export function MemberProfileForm({ authUser, existingMember = null, onSubmitted
         gender: form.gender,
         level: form.level,
         avatar_path: avatarPath,
+        referral_source: form.referralSource,
+        referral_source_detail: form.referralSource === "other" ? form.referralSourceDetail.trim() : null,
       };
       const request = existingMember
         ? supabase.rpc("update_pending_profile", {
@@ -73,6 +92,8 @@ export function MemberProfileForm({ authUser, existingMember = null, onSubmitted
           target_gender: profile.gender,
           target_level: profile.level,
           target_avatar_path: profile.avatar_path,
+          target_referral_source: profile.referral_source,
+          target_referral_source_detail: profile.referral_source_detail,
         })
         : supabase.from("members").insert({ ...profile, auth_user_id: authUser.id });
       const { error } = await request;
@@ -108,6 +129,26 @@ export function MemberProfileForm({ authUser, existingMember = null, onSubmitted
             <ProfileField label="생년월일"><input type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={form.birthDate} onChange={(event) => setForm((current) => ({ ...current, birthDate: event.target.value }))} className="baeruri-input w-full bg-white tabular-nums" /></ProfileField>
             <ProfileField label="성별"><select value={form.gender} onChange={(event) => setForm((current) => ({ ...current, gender: event.target.value }))} className="baeruri-input w-full bg-white"><option value="">성별 선택</option><option value="female">여성</option><option value="male">남성</option></select></ProfileField>
             <ProfileField label="급수"><select value={form.level} onChange={(event) => setForm((current) => ({ ...current, level: event.target.value }))} className="baeruri-input w-full bg-white"><option value="">급수 선택</option>{LEVELS.map((level) => <option key={level}>{level}</option>)}</select></ProfileField>
+            <fieldset>
+              <legend className="mb-2 text-sm font-semibold">배루리를 어디서 알게 되셨나요?<span className="ml-1 text-baeruri-pink-strong">*</span></legend>
+              <div className="grid grid-cols-2 gap-2">
+                {REFERRAL_SOURCE_OPTIONS.map((option) => {
+                  const selected = form.referralSource === option.value;
+                  return (
+                    <label key={option.value} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-2xl border px-3 text-center text-sm font-semibold transition-colors focus-within:ring-2 focus-within:ring-baeruri-pink ${selected ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink-strong" : "border-baeruri-border bg-white text-baeruri-secondary"}`}>
+                      <input type="radio" name="referral-source" value={option.value} checked={selected} onChange={(event) => setForm((current) => ({ ...current, referralSource: event.target.value, referralSourceDetail: event.target.value === "other" ? current.referralSourceDetail : "" }))} className="sr-only" />
+                      <span>{option.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              {form.referralSource === "other" ? (
+                <label className="mt-3 block">
+                  <span className="mb-2 block text-sm font-semibold">어디에서 알게 되셨나요?<span className="ml-1 text-baeruri-pink-strong">*</span></span>
+                  <input value={form.referralSourceDetail} onChange={(event) => setForm((current) => ({ ...current, referralSourceDetail: event.target.value }))} className="baeruri-input w-full bg-white" placeholder="예) 배드민턴 카페, 지인 소개 등" />
+                </label>
+              ) : null}
+            </fieldset>
           </div>
           {errorMessage ? <p className="mt-4 break-keep rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700" role="alert">{errorMessage}</p> : null}
           <button type="submit" disabled={saving} className="mt-5 min-h-12 w-full rounded-2xl bg-baeruri-pink-strong px-5 text-sm font-bold text-white disabled:opacity-60">{saving ? "저장 중" : existingMember ? "정보 보완하기" : "가입 신청하기"}</button>
