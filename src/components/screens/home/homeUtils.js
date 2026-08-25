@@ -1,6 +1,6 @@
 import { ATTENDANCE_VOTE, getAttendanceLabel, getGuestApplicationStatus } from "../../../utils/attendance";
 import { getBaeruriMemberType } from "../../../utils/baeruriFees";
-import { GUEST_APPLICATION_LABELS } from "../../../services/guestApplications";
+import { getGuestApplicationLabel } from "../../../services/guestApplications";
 import { getGuestRecruitmentPhase } from "../../../utils/guestRecruitmentPhase";
 
 export function getHomeEvents(events) {
@@ -85,7 +85,7 @@ export function getHomeAttendanceLabel(vote, onsiteStatus, attendanceType = null
 }
 
 export function getHomeGuestStatus(detail, eventId, vote, application = null, supabaseGuest = false) {
-  if (supabaseGuest) return application ? (GUEST_APPLICATION_LABELS[application.status] || application.status) : "미신청";
+  if (supabaseGuest) return application ? getGuestApplicationLabel(application) : "미신청";
   const storedStatus = detail?.applications?.[eventId]?.status || detail?.applicationStatus;
   if (!storedStatus && !vote) return "미신청";
   return getGuestApplicationStatus(detail, eventId, vote);

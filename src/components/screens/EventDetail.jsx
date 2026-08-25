@@ -1,22 +1,29 @@
 import React, { useMemo, useState } from "react";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
+import { useCourtWaitQueue } from "../../hooks/useCourtWaitQueue";
 import { Icon } from "../ui/Icon";
 import { LiveCourt } from "./LiveCourt";
+import { ParticipantsTab } from "./event/ParticipantsTab";
 import { getMemberDisplayName } from "../../utils/identity";
 import { getGuestDisplayName } from "../../utils/guest";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
 
 const tabs = ["참가자", "게임", "기록", "결과"];
-const avatarTones = ["bg-baeruri-pink-soft", "bg-baeruri-lavender", "bg-baeruri-sky", "bg-baeruri-mint", "bg-baeruri-yellow"];
 
-export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, viewerMemberId = null, currentMember = null }) {
+export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, viewerMemberId = null, currentMember = null, attendanceManage = null }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
-  const [paused, setPaused] = useLocalStorageState("funcock-paused", []);
+  const [paused] = useLocalStorageState("funcock-paused", []);
+  const [participantStatusMessage, setParticipantStatusMessage] = useState("");
   const isMixedMeeting = event?.meetingType === "mixed";
+  const remoteMeetingId = isUuid(event?.id) && attendanceManage && !attendanceManage.disabled ? String(event.id) : "";
+  const participantQueue = useCourtWaitQueue({ meetingId: remoteMeetingId, enabled: Boolean(remoteMeetingId), canManage: Boolean(canManage && attendanceManage?.canManage) });
+  const participantPaused = participantQueue.source === "remote"
+    ? participantQueue.rows.filter((row) => row.status === "paused").map((row) => row.member_id)
+    : participantQueue.source === "loading" ? [] : paused;
 
-  const participants = useMemo(() => buildParticipants(event, members, votes, attendance, guestDetails, paused), [event, members, votes, attendance, guestDetails, paused]);
+  const participants = useMemo(() => buildParticipants(event, members, votes, attendance, guestDetails, participantPaused), [event, members, votes, attendance, guestDetails, participantPaused]);
   const eventResults = useMemo(() => gameResults
     .filter((game) => String(game.eventId) === String(event?.id))
     .map((game) => ({ ...game, a: resolveGameTeam(game.a, members, guestDetails), b: resolveGameTeam(game.b, members, guestDetails) })), [gameResults, event, members, guestDetails]);
@@ -61,62 +68,12 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
       </nav>
 
       <div className="pt-6">
-        {activeTab === "참가자" && <ParticipantsTab event={event} participants={participants} onNavigate={onNavigate} setPaused={setPaused} canManage={canManage} />}
+        {activeTab === "참가자" && <ParticipantsTab event={event} participants={participants} onNavigate={onNavigate} canManage={canManage} attendanceManage={attendanceManage} participantQueue={participantQueue} statusMessage={participantStatusMessage} setStatusMessage={setParticipantStatusMessage} />}
         {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} viewerMemberId={viewerMemberId} currentMember={currentMember} onUpdateCourtCount={onUpdateCourtCount} />}
         {activeTab === "기록" && <RecordsTab results={eventResults} />}
         {activeTab === "결과" && <ResultsTab results={eventResults} participants={participants} />}
       </div>
     </div>
-  );
-}
-
-function ParticipantsTab({ event, participants, onNavigate, setPaused, canManage }) {
-  const attending = participants.filter((person) => person.vote === "참석").length;
-  const checkedIn = participants.filter((person) => person.attendance === "출석").length;
-  const resting = participants.filter((person) => person.paused).length;
-  return (
-    <section aria-labelledby="participants-title">
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-baeruri-text pb-4">
-        <div>
-          <p className="text-sm font-semibold text-baeruri-pink">{canManage ? "참석 관리" : "참석 현황"}</p>
-          <h2 id="participants-title" className="font-baeruri-display mt-1 text-[23px]">참가자 {attending}명</h2>
-          <p className="mt-1 text-xs text-baeruri-secondary">출석 {checkedIn} · 휴식 {resting} · 정원 {event.capacity || "미정"}</p>
-        </div>
-        {canManage ? <div className="flex gap-2">
-          <button type="button" onClick={() => onNavigate("참석투표")} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-text">참석 신청</button>
-          <button type="button" onClick={() => onNavigate("참석관리")} className="min-h-12 rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">정모 참석자 관리</button>
-        </div> : null}
-      </div>
-      {participants.length ? (
-        <div className="divide-y divide-baeruri-border">
-          {participants.map((person, index) => <ParticipantRow key={person.id} person={person} index={index} setPaused={setPaused} canManage={canManage} />)}
-        </div>
-      ) : (
-        <div className="flex items-center gap-5 py-8">
-          <img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-20 w-20 object-contain" />
-          <div><p className="font-baeruri-display text-xl">아직 참가자가 없어요</p><p className="mt-1 text-sm text-baeruri-secondary">참석 신청을 받으면 이곳에 표시됩니다.</p></div>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function ParticipantRow({ person, index, setPaused, canManage }) {
-  const image = person.profileImage || person.avatarUrl || person.imageUrl || person.avatar;
-  const togglePaused = () => setPaused((current) => current.includes(person.pauseKey) ? current.filter((name) => name !== person.pauseKey) : [...current, person.pauseKey]);
-  return (
-    <article className="flex min-h-[76px] items-center gap-3 py-3">
-      {image ? <img src={image} alt={`${person.name} 프로필`} width="88" height="88" className="h-11 w-11 rounded-full object-cover" /> : <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-baeruri-secondary ${avatarTones[index % avatarTones.length]}`}>{String(person.name || "배").slice(0, 1)}</span>}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <strong className="truncate text-sm">{person.name}</strong>
-          {person.guest && <StatusBadge tone="lavender">게스트</StatusBadge>}
-          {person.paused && <StatusBadge tone="yellow">휴식</StatusBadge>}
-        </div>
-        <p className="mt-1 text-xs text-baeruri-secondary">{person.level || "급수 미정"} · {person.attendance === "출석" ? "현장 출석" : person.vote === "참석" ? "참석 확정" : person.vote === "대기신청" ? "대기" : "상태 확인"}</p>
-      </div>
-      {canManage ? <button type="button" onClick={togglePaused} aria-label={`${person.name} ${person.paused ? "복귀" : "휴식"} 처리`} className={`min-h-12 shrink-0 rounded-full px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${person.paused ? "bg-baeruri-lavender text-baeruri-secondary" : "bg-baeruri-pink-soft text-baeruri-pink"}`}>{person.paused ? "복귀" : "휴식"}</button> : null}
-    </article>
   );
 }
 
@@ -185,9 +142,8 @@ function buildStandings(results) {
   return [...map.values()].sort((a, b) => b.win - a.win || a.loss - b.loss);
 }
 
-function StatusBadge({ children, tone }) {
-  const tones = { lavender: "bg-baeruri-lavender text-baeruri-secondary", yellow: "bg-baeruri-yellow text-amber-700" };
-  return <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${tones[tone]}`}>{children}</span>;
+function isUuid(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ""));
 }
 function MixedMeetingBadge() { return <span className="shrink-0 rounded-full bg-baeruri-pink-soft px-2.5 py-1 text-[11px] font-bold text-baeruri-pink">혼복데이</span>; }
 

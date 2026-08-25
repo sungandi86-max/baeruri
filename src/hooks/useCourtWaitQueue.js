@@ -118,6 +118,21 @@ export function useCourtWaitQueue({ meetingId, enabled, canManage = false }) {
     }
   };
 
+  const ensureWaiting = (memberId) => runMutation(async (id) => {
+    const currentRows = await fetchCourtWaitQueue(id);
+    const existing = currentRows.find((row) => String(row.member_id) === String(memberId));
+    if (!existing) return addCourtWaitQueueMember(id, memberId);
+    if (existing.status === "paused") return setCourtWaitQueuePaused(id, memberId, false);
+    return currentRows;
+  });
+
+  const ensurePaused = (memberId) => runMutation(async (id) => {
+    const currentRows = await fetchCourtWaitQueue(id);
+    const existing = currentRows.find((row) => String(row.member_id) === String(memberId));
+    if (!existing) await addCourtWaitQueueMember(id, memberId);
+    return setCourtWaitQueuePaused(id, memberId, true);
+  });
+
   return {
     rows,
     source,
@@ -130,6 +145,8 @@ export function useCourtWaitQueue({ meetingId, enabled, canManage = false }) {
     add: (memberId) => runMutation((id) => addCourtWaitQueueMember(id, memberId)),
     remove: (memberId) => runMutation((id) => removeCourtWaitQueueMember(id, memberId)),
     setPaused: (memberId, paused) => runMutation((id) => setCourtWaitQueuePaused(id, memberId, paused)),
+    ensureWaiting,
+    ensurePaused,
     move: (memberId, position) => runMutation((id) => moveCourtWaitQueueMember(id, memberId, position)),
     sync: (memberIds) => runMutation((id) => syncCourtWaitQueue(id, memberIds)),
   };

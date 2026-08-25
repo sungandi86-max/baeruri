@@ -26,6 +26,13 @@ const GENDER_MAP = {
   male: "남",
 };
 
+const PERMISSION_DB_MAP = {
+  memberManage: "member_manage",
+  attendanceManage: "attendance_manage",
+  feeManage: "fee_manage",
+  guestPaymentManage: "guest_payment_manage",
+};
+
 export function getLegacyRoles(role) {
   return ROLE_MAP[role] || ROLE_MAP.member;
 }
@@ -68,9 +75,19 @@ export function adaptSupabaseMember(member, avatarUrl = "", currentAuthUserId = 
     isRepresentativeOperator: member.role === "representative_operator",
     status: member.status === "withdrawn" ? "탈퇴" : member.status === "leave" ? "휴회" : "활동중",
     approvalStatus: member.approval_status,
+    permissions: adaptMemberPermissions(member),
     isCurrentUser: Boolean(currentAuthUserId && member.auth_user_id === currentAuthUserId),
     supabaseMember: member,
   };
+}
+
+export function adaptMemberPermissions(member) {
+  return Object.fromEntries(
+    Object.entries(PERMISSION_DB_MAP).map(([frontendKey, databaseKey]) => [
+      frontendKey,
+      Boolean(member?.[databaseKey]),
+    ]),
+  );
 }
 
 function formatBirthDate(value) {

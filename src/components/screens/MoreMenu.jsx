@@ -5,13 +5,20 @@ import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
 
-export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset, authenticated = false, currentMember = null, onSignOut, pendingJoinCount: pendingJoinCountProp }) {
+const DEFAULT_PERMISSIONS = Object.freeze({
+  memberManage: false,
+  attendanceManage: false,
+  feeManage: false,
+});
+
+export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset, authenticated = false, currentMember = null, permissions = DEFAULT_PERMISSIONS, onSignOut, pendingJoinCount: pendingJoinCountProp }) {
   const [joinRequests] = useLocalStorageState("funcock-join-requests", []);
   const visibleNames = visibleTabs.map((tab) => tab.name);
   const isMemberMode = !isStaffRole(currentRoles);
   const pendingJoinCount = pendingJoinCountProp ?? joinRequests.filter((request) => request.status === "대기").length;
   const isGuestAccount = Boolean(currentMember && getBaeruriMemberType(currentMember) === "게스트");
-  const mobileMenuGroups = filterAttendanceMenu(isMemberMode ? MEMBER_MENU_GROUPS : STAFF_MOBILE_MENU_GROUPS, isGuestAccount);
+  const allowedPermissions = { ...DEFAULT_PERMISSIONS, ...permissions };
+  const mobileMenuGroups = filterMenuByPermissions(filterAttendanceMenu(isMemberMode ? MEMBER_MENU_GROUPS : STAFF_MOBILE_MENU_GROUPS, isGuestAccount), allowedPermissions);
 
   return (
     <div className="space-y-6">
@@ -23,7 +30,7 @@ export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRol
 
       <MenuGroups groups={mobileMenuGroups} visibleNames={visibleNames} onNavigate={onNavigate} badges={{ "가입 승인": pendingJoinCount }} className="grid gap-4 min-[1200px]:hidden" />
 
-      <MenuGroups groups={filterAttendanceMenu(isMemberMode ? MEMBER_MENU_GROUPS : OPERATIONS_MENU_GROUPS, isGuestAccount)} visibleNames={visibleNames} onNavigate={onNavigate} className="hidden gap-4 min-[1200px]:grid min-[1200px]:grid-cols-3" />
+      <MenuGroups groups={filterMenuByPermissions(filterAttendanceMenu(isMemberMode ? MEMBER_MENU_GROUPS : OPERATIONS_MENU_GROUPS, isGuestAccount), allowedPermissions)} visibleNames={visibleNames} onNavigate={onNavigate} className="hidden gap-4 min-[1200px]:grid min-[1200px]:grid-cols-3" />
 
       <section className="baeruri-panel p-5 sm:p-6" aria-labelledby="admin-mode-title">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -76,9 +83,10 @@ const MEMBER_MENU_GROUPS = [
     icon: "heart",
     description: "내 신청과 이용에 필요한 안내",
     items: [
-      { label: "내 프로필", targets: ["내정보"] },
+      { label: "마이페이지", targets: ["마이페이지", "내정보"] },
       { label: "팀원 프로필", targets: ["팀원"] },
-      { label: "공지사항", targets: ["공지사항"] },
+      { label: "게시판", targets: ["게시판", "공지사항"] },
+      { label: "운동", targets: ["운동"] },
       { label: "정모 신청", targets: ["참석투표"] },
       { label: "사용 가이드", targets: ["사용가이드"] },
       { label: "문의 / 요청", targets: ["문의/요청"] },
@@ -93,8 +101,8 @@ const STAFF_MOBILE_MENU_GROUPS = [
     icon: "users",
     description: "신규 신청자 승인과 회원 확인",
     items: [
-      { label: "가입 승인", targets: ["가입신청"] },
-      { label: "회원 관리", targets: ["회원"] },
+      { label: "가입 승인", targets: ["가입신청"], permission: "memberManage" },
+      { label: "회원 관리", targets: ["회원"], permission: "memberManage" },
     ],
   },
   {
@@ -104,8 +112,8 @@ const STAFF_MOBILE_MENU_GROUPS = [
     description: "정모 당일 자주 쓰는 기능",
     items: [
       { label: "정모 일정", targets: ["일정등록", "예약현황"] },
-      { label: "참석자 관리", targets: ["참석관리"] },
-      { label: "게임 운영", targets: ["현장모드"] },
+      { label: "참석자 관리", targets: ["참석관리"], permission: "attendanceManage" },
+      { label: "게임 운영", targets: ["현장모드"], permission: "attendanceManage" },
       { label: "게스트 모집", targets: ["게스트모집"] },
     ],
   },
@@ -115,9 +123,10 @@ const STAFF_MOBILE_MENU_GROUPS = [
     icon: "book",
     description: "내 신청과 이용 안내",
     items: [
-      { label: "내 프로필", targets: ["내정보"] },
+      { label: "마이페이지", targets: ["마이페이지", "내정보"] },
       { label: "팀원 프로필", targets: ["팀원"] },
-      { label: "공지사항", targets: ["공지사항"] },
+      { label: "게시판", targets: ["게시판", "공지사항"] },
+      { label: "운동", targets: ["운동"] },
       { label: "정모 신청", targets: ["참석투표"] },
       { label: "사용 가이드", targets: ["사용가이드"] },
       { label: "문의 / 요청", targets: ["문의/요청"] },
@@ -129,10 +138,10 @@ const STAFF_MOBILE_MENU_GROUPS = [
     icon: "shield",
     description: "회비, 대회와 기록 관리",
     items: [
-      { label: "회비 관리", targets: ["회비관리"] },
+      { label: "회비 관리", targets: ["회비관리"], permission: "feeManage" },
       { label: "자체대회", targets: ["대회"] },
       { label: "기록 · 통계", targets: ["통계"] },
-      { label: "가입 링크", targets: ["가입링크"] },
+      { label: "가입 링크", targets: ["가입링크"], permission: "memberManage" },
     ],
   },
 ];
@@ -175,4 +184,8 @@ function AdminButton({ icon, label, onClick, destructive = false }) {
 function filterAttendanceMenu(groups, isGuestAccount) {
   if (!isGuestAccount) return groups;
   return groups.map((group) => ({ ...group, items: group.items.filter((item) => item.label !== "정모 신청") }));
+}
+
+function filterMenuByPermissions(groups, permissions) {
+  return groups.map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || permissions[item.permission]) }));
 }

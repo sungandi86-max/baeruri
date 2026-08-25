@@ -16,6 +16,9 @@ const quickMenus = [
   { title: "회원", tab: "회원", icon: "users" },
 ];
 
+const GUEST_SEAT_STATUSES = new Set(["selected", "approved", "attended"]);
+const GUEST_UNPAID_STATUSES = new Set(["selected", "approved"]);
+
 export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, payments, onNavigate, onOpenEvent, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [partnerRequests] = useLocalStorageState("funcock-partner-requests", []);
@@ -47,14 +50,14 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
   const supabaseGuestApplications = adminMode && currentMember?.supabaseMember ? homeGuestApplications.applications : [];
   const operatorWeeklySummary = weeklySummary && adminMode && currentMember?.supabaseMember ? {
     ...weeklySummary,
-    guests: supabaseGuestApplications.filter((application) => application.status === "approved").length,
+    guests: supabaseGuestApplications.filter((application) => GUEST_SEAT_STATUSES.has(application.status)).length,
     waiting: weeklySummary.waitingIds.filter((id) => getBaeruriMemberType(members.find((member) => String(member.id) === String(id))) !== "게스트").length
       + supabaseGuestApplications.filter((application) => ["pending", "waiting"].includes(application.status)).length,
   } : weeklySummary;
   const legacyWeeklyPayments = weeklyEvent ? payments.filter((payment) => String(payment.eventId || payment.meetingId || payment.meeting_id || "") === String(weeklyEvent.id)) : [];
   const weeklyPaymentRows = adminMode && currentMember?.supabaseMember && !meetingGuestPayments.errorMessage ? meetingGuestPayments.payments : legacyWeeklyPayments;
   const weeklyUnpaid = adminMode && currentMember?.supabaseMember && !meetingGuestPayments.errorMessage
-    ? supabaseGuestApplications.filter((application) => application.status === "approved"
+    ? supabaseGuestApplications.filter((application) => GUEST_UNPAID_STATUSES.has(application.status)
       && !weeklyPaymentRows.some((payment) => String(payment.member_id) === String(application.member_id) && payment.paid)).length
     : weeklyPaymentRows.filter((payment) => !payment.paid).length;
   const desktopMenus = quickMenus.filter((menu) => visibleTabNames.includes(menu.tab) || (!adminMode && menu.title === "정모"));

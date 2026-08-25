@@ -3,10 +3,18 @@ import { supabase } from "../lib/supabase";
 export const GUEST_APPLICATION_LABELS = Object.freeze({
   pending: "신청 확인 중",
   waiting: "대기",
-  approved: "참가 확정",
-  rejected: "승인되지 않음",
-  cancelled: "신청 취소",
+  selected: "선정·입금대기",
+  approved: "참가확정",
+  attended: "참석완료",
+  rejected: "미선정",
+  cancelled: "취소",
 });
+
+export function getGuestApplicationLabel(application) {
+  const status = typeof application === "string" ? application : application?.status;
+  if (status === "selected" && application?.confirmed_at) return "입금완료/참석확정";
+  return GUEST_APPLICATION_LABELS[status] || status || "상태 확인 중";
+}
 
 export async function resolveSupabaseMeeting(event) {
   if (!supabase || !event) return null;
@@ -30,12 +38,21 @@ export async function fetchGuestApplications(meetingId) {
 }
 
 export async function submitGuestApplication({ meetingId, note = "" }) {
-  const { data, error } = await supabase.rpc("submit_guest_application", {
+  const { data, error } = await supabase.rpc("submit_guest_waitlist_application", {
     target_meeting_id: meetingId,
     application_note: note.trim() || null,
   });
   if (error) throw error;
   return Array.isArray(data) ? data[0] : data;
+}
+
+export async function finalizeGuestSelection({ meetingId, applicationIds }) {
+  const { data, error } = await supabase.rpc("finalize_guest_selection", {
+    target_meeting_id: meetingId,
+    selected_application_ids: applicationIds,
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function cancelGuestApplication({ applicationId, memberId }) {
@@ -48,6 +65,9 @@ export async function cancelGuestApplication({ applicationId, memberId }) {
 }
 
 export async function setGuestApplicationStatus(applicationId, status) {
+  if (!["waiting", "rejected"].includes(status)) {
+    throw new Error("guest selection must use the batch selection flow");
+  }
   const { data, error } = await supabase.rpc("set_guest_application_status", {
     target_application_id: applicationId,
     target_status: status,
@@ -73,6 +93,9 @@ function adaptGuestApplication(row) {
     note: row.note,
     applied_at: row.applied_at,
     decided_at: row.decided_at,
+    selected_at: row.selected_at,
+    confirmed_at: row.confirmed_at,
+    attended_at: row.attended_at,
     created_at: row.created_at,
     updated_at: row.updated_at,
     member: {

@@ -9,6 +9,12 @@ const PUSH_TYPES = new Set([
   "court_queue_top4",
   "announcement_published",
   "meeting_vote_reminder",
+  "guest_waitlist_received",
+  "guest_selected",
+  "guest_not_selected",
+  "guest_fee_due",
+  "guest_fee_reminder",
+  "guest_fee_confirmed",
 ]);
 
 interface NotificationRow {

@@ -60,7 +60,7 @@ function AnnouncementEmpty() {
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="bell" /></span>
         <div>
           <h3 className="font-baeruri-display text-[19px]">등록된 공지가 없어요</h3>
-          <p className="mt-1 break-keep text-sm leading-6 text-baeruri-secondary">새로운 공식 안내가 올라오면 이곳에서 확인할 수 있어요.</p>
+          <p className="mt-1 break-keep text-sm leading-6 text-baeruri-secondary">새로운 공식 안내가 올라오면 이곳에서 <span className="whitespace-nowrap">확인할 수 있어요</span>.</p>
         </div>
       </div>
     </div>

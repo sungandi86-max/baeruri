@@ -4,7 +4,22 @@ import { Button } from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 import { EmptyState } from "../../ui/EmptyState";
 
+const queueStatusOptions = [
+  { value: "playing", label: "진행" },
+  { value: "resting", label: "휴식" },
+  { value: "cancelled", label: "취소" },
+];
+
 export function QueuePanel({ members, queue, paused, togglePaused, moveQueue, removeQueue, addQueue, manualName, setManualName, displayName, getGender, getScore, getWaitMinutes, disabled = false }) {
+  const changeQueueStatus = (name, isPaused, status) => {
+    if (status === "cancelled") {
+      removeQueue(name);
+      return;
+    }
+    const shouldPause = status === "resting";
+    if (shouldPause !== isPaused) togglePaused(name);
+  };
+
   return (
     <Card className="min-w-0 rounded-[24px] border-baeruri-border">
       <CardContent className="p-4 sm:p-6">
@@ -25,17 +40,30 @@ export function QueuePanel({ members, queue, paused, togglePaused, moveQueue, re
               const isPaused = paused.includes(name);
               return (
                 <div key={`${name}-${idx}`} className={`w-56 flex-shrink-0 rounded-2xl border border-baeruri-border p-3 ${isPaused ? "bg-baeruri-background opacity-60" : "bg-white"}`}>
-                  <div className="flex flex-wrap items-center gap-1">
-                    <b className="text-xs">{displayName(name)}</b>
-                    {getGender(name) && getGender(name) !== "게스트" ? <Badge>{getGender(name)}</Badge> : null}
-                    {!isPaused && getWaitMinutes(name) >= 10 ? <Badge tone="amber">우선</Badge> : null}
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1">
+                        <b className="truncate text-xs">{displayName(name)}</b>
+                        {getGender(name) && getGender(name) !== "게스트" ? <Badge>{getGender(name)}</Badge> : null}
+                        {!isPaused && getWaitMinutes(name) >= 10 ? <Badge tone="amber">우선</Badge> : null}
+                      </div>
+                      <p className="mt-1 text-xs leading-5 text-baeruri-muted">점수 {getScore(name)} · {getWaitMinutes(name)}분</p>
+                    </div>
+                    <label className="shrink-0">
+                      <span className="sr-only">{displayName(name)} 대기열 상태</span>
+                      <select
+                        value={isPaused ? "resting" : "playing"}
+                        onChange={(event) => changeQueueStatus(name, isPaused, event.target.value)}
+                        disabled={disabled}
+                        className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-text outline-none focus:border-baeruri-pink focus:ring-2 focus:ring-baeruri-pink-soft disabled:opacity-40"
+                      >
+                        {queueStatusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                      </select>
+                    </label>
                   </div>
-                  <p className="mt-1 text-xs leading-5 text-baeruri-muted">점수 {getScore(name)} · {getWaitMinutes(name)}분{isPaused ? " · 휴식" : ""}</p>
                   <div className="mt-2 grid grid-cols-2 gap-1">
-                    <button onClick={() => togglePaused(name)} disabled={disabled} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">{isPaused ? "복귀" : "휴식"}</button>
-                    <button onClick={() => moveQueue(name, -1)} disabled={disabled || idx === 0} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">앞으로</button>
-                    <button onClick={() => moveQueue(name, 1)} disabled={disabled || idx === queue.length - 1} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">뒤로</button>
-                    <button onClick={() => removeQueue(name)} disabled={disabled} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">제외</button>
+                    <button type="button" onClick={() => moveQueue(name, -1)} disabled={disabled || idx === 0} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">앞으로</button>
+                    <button type="button" onClick={() => moveQueue(name, 1)} disabled={disabled || idx === queue.length - 1} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">뒤로</button>
                   </div>
                 </div>
               );

@@ -10,10 +10,13 @@ const OPERATOR_ROLES = new Set([OPERATOR_ROLE, "일정담당", "회비담당", "
 export const allTabs = [
   { name: "홈", roles: ALL_ROLES },
   { name: "내정보", roles: ALL_ROLES },
+  { name: "마이페이지", roles: ALL_ROLES },
   { name: "팀원", roles: ALL_ROLES },
   { name: "참석투표", roles: ALL_ROLES },
   { name: "게스트모집", roles: ALL_ROLES },
   { name: "공지사항", roles: ALL_ROLES },
+  { name: "게시판", roles: ALL_ROLES },
+  { name: "운동", roles: ALL_ROLES },
   { name: "가입링크", roles: STAFF_ROLES },
   { name: "회원", roles: STAFF_ROLES },
   { name: "가입신청", roles: STAFF_ROLES },

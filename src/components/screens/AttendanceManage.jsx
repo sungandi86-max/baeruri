@@ -11,7 +11,7 @@ import { BAERURI_STORAGE_KEYS } from "../../constants/storage";
 import { ATTENDANCE_VOTE, getAttendanceLabel } from "../../utils/attendance";
 import { getMemberDisplayName } from "../../utils/identity";
 
-export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, onManageAttendance = null, attendanceSaving = false }) {
+export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, canManage = false, onManageAttendance = null, attendanceSaving = false }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [notes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
@@ -41,6 +41,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
 
   const keyOf = (row) => `${selectedEvent?.id}-${row.id}`;
   const setStatus = async (row, status) => {
+    if (!canManage) return;
     if (onManageAttendance && row.member) {
       const result = await onManageAttendance({ meetingId: selectedEvent.id, memberId: row.id, attendanceType: "attending", checkedIn: status === "출석" });
       showToast(result.ok ? `${row.name} ${status} 처리` : result.message, result.ok ? "green" : "amber");
@@ -51,6 +52,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
   };
 
   const setApplicationStatus = async (row, vote) => {
+    if (!canManage) return;
     if (onManageAttendance && row.member && row.participantType === "회원 참가자") {
       const attendanceType = vote === ATTENDANCE_VOTE.confirmed ? "attending" : vote === ATTENDANCE_VOTE.waiting ? "waiting" : "cancelled";
       const result = await onManageAttendance({ meetingId: selectedEvent.id, memberId: row.id, attendanceType, checkedIn: false });
@@ -69,6 +71,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
   };
 
   const markAllPresent = async () => {
+    if (!canManage) return;
     const confirmedRows = rows.filter((row) => row.type === ATTENDANCE_VOTE.confirmed);
     if (confirmedRows.length === 0) {
       showToast("처리할 신청자가 없습니다", "amber");
@@ -115,7 +118,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
 
       <Card className="rounded-[24px] border-baeruri-border shadow-sm">
         <CardContent className="p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{["전체", "회원 참가자", "게스트 참가자", "대기자", "불참자", "취소자"].map((item) => <Button key={item} onClick={() => setFilter(item)} variant="outline" className={`rounded-full ${filter === item ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : ""}`}>{item}</Button>)}</div><Button disabled={attendanceSaving} onClick={markAllPresent} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : "확정자 전체 출석"}</Button></div>
+          <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{["전체", "회원 참가자", "게스트 참가자", "대기자", "불참자", "취소자"].map((item) => <Button key={item} onClick={() => setFilter(item)} variant="outline" className={`rounded-full ${filter === item ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : ""}`}>{item}</Button>)}</div>{canManage ? <Button disabled={attendanceSaving} onClick={markAllPresent} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : "확정자 전체 출석"}</Button> : null}</div>
 
           <details className="mt-4 rounded-2xl border border-baeruri-border bg-white">
             <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">요청 / 비고 {noteCount}건 <span className="shrink-0 text-xs text-baeruri-pink">{noteCount ? "모아보기" : "등록 없음"}</span></summary>
@@ -144,12 +147,12 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
                       {row.absenceReason ? <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary"><span className="font-semibold text-baeruri-text">불참 사유</span> · {row.absenceReason}</p> : null}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {row.participantType === "회원 참가자" ? <>
+                      {canManage && row.participantType === "회원 참가자" ? <>
                         <Button disabled={attendanceSaving} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.confirmed)} variant="outline" className="rounded-full">확정</Button>
                         <Button disabled={attendanceSaving} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.waiting)} variant="outline" className="rounded-full">대기</Button>
                         <Button disabled={attendanceSaving} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">취소</Button>
-                      </> : <span className="flex min-h-10 items-center text-xs text-baeruri-muted">신청 상태는 게스트 모집에서 관리</span>}
-                      <Button onClick={() => setStatus(row, "출석")} disabled={attendanceSaving || row.type !== ATTENDANCE_VOTE.confirmed} className="rounded-full bg-baeruri-pink text-white disabled:opacity-40">현장 출석</Button>
+                      </> : <span className="flex min-h-10 items-center text-xs text-baeruri-muted">{canManage ? "신청 상태는 게스트 모집에서 관리" : "조회 전용"}</span>}
+                      {canManage ? <Button onClick={() => setStatus(row, "출석")} disabled={attendanceSaving || row.type !== ATTENDANCE_VOTE.confirmed} className="rounded-full bg-baeruri-pink text-white disabled:opacity-40">현장 출석</Button> : null}
                     </div>
                   </div>
                 </div>
