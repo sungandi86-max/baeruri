@@ -188,11 +188,10 @@ export function getVisibleNavigationHubs(userRoles, surface, currentMember = nul
 export function getMobileNavigationHubs(userRoles, currentMember = null) {
   const visible = getVisibleNavigationHubs(userRoles, "mobile", currentMember);
   const preferredIds = isStaffRole(userRoles)
-    ? ["home", "meeting", "guest", "game", "all-menu"]
+    ? ["home", "guest", "board", "exercise", "all-menu"]
     : getMemberNavigationIds(currentMember);
   return preferredIds.map((id) => {
     const hub = visible.find((item) => item.id === id);
-    if (id === "meeting" && hub && isStaffRole(userRoles)) return { ...hub, tab: "일정등록" };
     return hub;
   }).filter(Boolean);
 }
