@@ -10,7 +10,7 @@ import { getBaeruriMemberType } from "../../utils/baeruriFees";
 
 const tabs = ["참가자", "게임", "기록", "결과"];
 
-export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, viewerMemberId = null, currentMember = null, attendanceManage = null }) {
+export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
@@ -69,7 +69,7 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
 
       <div className="pt-6">
         {activeTab === "참가자" && <ParticipantsTab event={event} participants={participants} onNavigate={onNavigate} canManage={canManage} attendanceManage={attendanceManage} participantQueue={participantQueue} statusMessage={participantStatusMessage} setStatusMessage={setParticipantStatusMessage} />}
-        {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} viewerMemberId={viewerMemberId} currentMember={currentMember} onUpdateCourtCount={onUpdateCourtCount} />}
+        {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} canMutate={canMutate} viewerMemberId={viewerMemberId} currentMember={currentMember} onUpdateCourtCount={onUpdateCourtCount} />}
         {activeTab === "기록" && <RecordsTab results={eventResults} />}
         {activeTab === "결과" && <ResultsTab results={eventResults} participants={participants} />}
       </div>
