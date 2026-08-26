@@ -10,11 +10,11 @@ import { GameHistory } from "./GameHistory";
 import { MemberGameStatus } from "./MemberGameStatus";
 import { ManualMatchDetails, OperatingSettings, PartnerRequestDetails, QueueDetails } from "./OperatorTools";
 
-export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, viewerMemberId = null, currentMember = null, onNavigate = null, onUpdateCourtCount = null, eventId = "", courtMatchId = null }) {
+export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, canMutate = canManage, viewerMemberId = null, currentMember = null, onNavigate = null, onUpdateCourtCount = null, eventId = "", courtMatchId = null }) {
   const showToast = useToast();
   const [courtCountSaving, setCourtCountSaving] = useState(false);
   const [courtCountError, setCourtCountError] = useState("");
-  const court = useCourt({ members, events, votes, attendance, currentMember, canManage, eventId });
+  const court = useCourt({ members, events, votes, attendance, currentMember, canManage: canMutate, eventId });
   const {
     selectedEventId, setSelectedEventId,
     matchType, setMatchType,
@@ -147,6 +147,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 
   return (
     <div className="space-y-6">
+      {!canMutate && canManage ? <p className="rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 출석관리 권한이 없어 게임 운영 작업은 서버에 반영되지 않습니다.</p> : null}
       <section className="border-b border-baeruri-border pb-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>

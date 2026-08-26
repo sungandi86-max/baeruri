@@ -4,6 +4,7 @@ import { MEMBER_ROLE, OPERATOR_ROLE, isStaffRole } from "../../constants/roles";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { Icon } from "../ui/Icon";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
+import { QaPreviewSwitcher } from "../ui/QaPreviewSwitcher";
 
 const DEFAULT_PERMISSIONS = Object.freeze({
   memberManage: false,
@@ -11,7 +12,7 @@ const DEFAULT_PERMISSIONS = Object.freeze({
   feeManage: false,
 });
 
-export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset, authenticated = false, currentMember = null, permissions = DEFAULT_PERMISSIONS, onSignOut, pendingJoinCount: pendingJoinCountProp }) {
+export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRoleSelect, onBackup, onRestore, onReset, authenticated = false, currentMember = null, permissions = DEFAULT_PERMISSIONS, onSignOut, pendingJoinCount: pendingJoinCountProp, qaPreview = null }) {
   const [joinRequests] = useLocalStorageState("funcock-join-requests", []);
   const visibleNames = visibleTabs.map((tab) => tab.name);
   const isMemberMode = !isStaffRole(currentRoles);
@@ -31,6 +32,8 @@ export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRol
       <MenuGroups groups={mobileMenuGroups} visibleNames={visibleNames} onNavigate={onNavigate} badges={{ "가입 승인": pendingJoinCount }} className="grid gap-4 min-[1200px]:hidden" />
 
       <MenuGroups groups={filterMenuByPermissions(filterAttendanceMenu(isMemberMode ? MEMBER_MENU_GROUPS : OPERATIONS_MENU_GROUPS, isGuestAccount), allowedPermissions)} visibleNames={visibleNames} onNavigate={onNavigate} className="hidden gap-4 min-[1200px]:grid min-[1200px]:grid-cols-3" />
+
+      {qaPreview ? <QaPreviewSwitcher {...qaPreview} /> : null}
 
       <section className="baeruri-panel p-5 sm:p-6" aria-labelledby="admin-mode-title">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

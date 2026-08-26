@@ -7,7 +7,6 @@ import { exportLocalPrototype, importLocalPrototype } from "../../utils/backup";
 import { AppAdminAuthDialog } from "./AppAdminAuthDialog";
 import { AppScreenRouter } from "./AppScreenRouter";
 import { BottomNavigation, DesktopSidebar, MobileHeader } from "./AppShellNavigation";
-import { getWritePermissions } from "./appShellPermissions";
 import { NotificationMutationNotice } from "../ui/NotificationBell";
 import { usePendingMembers } from "../../hooks/usePendingMembers";
 import { useSupabaseMembers } from "../../hooks/useSupabaseMembers";
@@ -17,6 +16,9 @@ import { getPrimaryEvent, mergeAttendanceStatus, mergeAttendanceVotes, mergeAuth
 import { useNotifications } from "../../hooks/useNotifications";
 import { useNotificationNavigation } from "../../hooks/useNotificationNavigation";
 import { useAnnouncements } from "../../hooks/useAnnouncements";
+import { QA_PREVIEW_MODE } from "../../constants/qaPreview";
+import { QaPreviewBanner } from "../ui/QaPreviewSwitcher";
+import { useQaPreview } from "../../hooks/useQaPreview";
 
 export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null }) {
   const [activeTab, setActiveTab] = useState("홈");
@@ -29,7 +31,9 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const [attendance, setAttendance] = useLocalStorageState("funcock-attendance", {});
   const [archivedEventIds, setArchivedEventIds] = useLocalStorageState(BAERURI_STORAGE_KEYS.archivedEventIds, []);
   const [legacyRoles, setCurrentRoles] = useState(["회원"]);
-  const currentRoles = normalizeUserRoles(authMember?.role || legacyRoles);
+  const qa = useQaPreview({ authMember, legacyRoles, onSignOut, setActiveTab });
+  const { actualRoles, actualIsStaff, actualPermissions, mode: qaPreviewMode, preview: qaPreview } = qa;
+  const currentRoles = qaPreview.roles;
   const [adminPassword] = useLocalStorageState("funcock-admin-password", "fc2026");
   const [pendingRole, setPendingRole] = useState(null);
   const [pendingTab, setPendingTab] = useState("홈");
@@ -57,12 +61,12 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   };
   const cancelPassword = () => { setPendingRole(null); setPendingTab("홈"); setPwInput(""); setPwError(false); };
   const isStaff = isStaffRole(currentRoles);
-  const permissions = getWritePermissions(authMember, isStaff);
+  const permissions = qaPreview.permissions;
   const notificationNavigation = useNotificationNavigation({ isStaff, setActiveTab });
-  const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember), currentAuthUserId: authMember?.authUserId, managementMode: isStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
+  const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember), currentAuthUserId: authMember?.authUserId, managementMode: actualIsStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
   const membersViewSource = authMember ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
-  const meetingDirectory = useSupabaseMeetings({ enabled: Boolean(authMember), includeCancelled: isStaff });
+  const meetingDirectory = useSupabaseMeetings({ enabled: Boolean(authMember), includeCancelled: actualIsStaff });
   const meetingSource = authMember ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const events = meetingSource === "supabase" ? meetingDirectory.events : storedEvents;
   const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
@@ -76,11 +80,13 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const handledPushNotificationId = useRef("");
   const announcementDirectory = useAnnouncements({ enabled: Boolean(authMember), isStaff });
   const isMemberMode = !isStaff;
-  const pendingMembers = usePendingMembers(Boolean(authMember && isStaff));
+  const pendingMembers = usePendingMembers(Boolean(authMember && actualIsStaff));
   const refreshMembershipData = async () => Promise.all([pendingMembers.refresh(), memberDirectory.refresh()]);
   const refreshOwnProfile = async () => Promise.all([onRefreshAuthMember?.(), memberDirectory.refresh()]);
-  const desktopNavigation = getVisibleNavigationHubs(currentRoles, "desktop", authMember);
-  const bottomNavigation = getMobileNavigationHubs(currentRoles, authMember);
+  const desktopNavigation = getVisibleNavigationHubs(actualRoles, "desktop", authMember);
+  const bottomNavigation = getMobileNavigationHubs(currentRoles, qaPreview.member);
+  const changeQaPreviewMode = qa.changeMode;
+  const handleSignOut = qa.signOut;
   const navigateTo = (tabName) => {
     notificationNavigation.clearContextForRoute(tabName);
     if (tabName === "현장모드" && isMemberMode) {
@@ -169,7 +175,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   }, [authMember, notificationDirectory.loading]);
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
   const screen = { activeTab, eventDetailTab };
-  const viewer = { authMember, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, permissions, viewerMemberId };
+  const viewer = { authMember, viewMember: qaPreview.member, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, permissions, actualPermissions, viewerMemberId, qaPreviewMode, canUseQaPreview: Boolean(authMember?.qaRoleSwitch) };
   const directories = {
     announcements: announcementDirectory,
     attendance: attendanceDirectory,
@@ -196,7 +202,8 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     exportLocalPrototype,
     handleRoleSelect,
     importLocalPrototype,
-    onSignOut,
+    onSignOut: handleSignOut,
+    onQaPreviewChange: changeQaPreviewMode,
     refreshMembershipData,
     refreshOwnProfile,
     reset,
@@ -218,9 +225,11 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   return (
     <div className="fixed inset-0 flex h-[100dvh] min-h-[100dvh] w-full flex-col overflow-hidden bg-baeruri-background text-baeruri-text min-[1200px]:static min-[1200px]:block min-[1200px]:h-auto min-[1200px]:overflow-visible">
       <a href="#main-content" className="skip-link">본문으로 건너뛰기</a>
-      <DesktopSidebar activeTab={activeTab} authMember={authMember} currentRoles={currentRoles} desktopNavigation={desktopNavigation} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} />
+      <DesktopSidebar activeTab={activeTab} authMember={authMember} currentRoles={actualRoles} desktopNavigation={desktopNavigation} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} />
 
       <MobileHeader activeTab={activeTab} authMember={authMember} isMemberMode={isMemberMode} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} />
+
+      <QaPreviewBanner mode={qaPreviewMode} onReset={() => changeQaPreviewMode(QA_PREVIEW_MODE.actual)} />
 
       <main ref={mainScrollRef} id="main-content" className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 sm:px-6 sm:py-8 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14">
         <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />

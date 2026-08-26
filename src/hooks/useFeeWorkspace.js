@@ -8,7 +8,7 @@ import {
   setMonthlyFeePaid,
 } from "../services/fees";
 
-export function useFeeWorkspace({ billingMonth, currentMember, canManage }) {
+export function useFeeWorkspace({ billingMonth, currentMember, canManage, canMutate = canManage }) {
   const [data, setData] = useState({ settings: null, members: [], payments: [] });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -45,6 +45,7 @@ export function useFeeWorkspace({ billingMonth, currentMember, canManage }) {
   }), [data.settings]);
 
   const updateSettings = async (nextPolicy) => {
+    if (!canMutate) return { ok: false, message: "실제 회비관리 권한이 필요한 작업이에요." };
     if (mutationInFlight.current) return { ok: false, message: "다른 회비 작업을 처리하고 있어요." };
     mutationInFlight.current = true;
     setSaving(true);
@@ -69,6 +70,7 @@ export function useFeeWorkspace({ billingMonth, currentMember, canManage }) {
   };
 
   const ensurePayment = async (memberId) => {
+    if (!canMutate) return { ok: false, payment: null, message: "실제 회비관리 권한이 필요한 작업이에요." };
     if (mutationInFlight.current) return { ok: false, payment: null, message: "다른 회비 작업을 처리하고 있어요." };
     mutationInFlight.current = true;
     setSaving(true);
@@ -85,6 +87,7 @@ export function useFeeWorkspace({ billingMonth, currentMember, canManage }) {
   };
 
   const updatePayment = async ({ memberId, paid }) => {
+    if (!canMutate) return { ok: false, payment: null, message: "실제 회비관리 권한이 필요한 작업이에요." };
     if (mutationInFlight.current) return { ok: false, payment: null, message: "다른 회비 작업을 처리하고 있어요." };
     mutationInFlight.current = true;
     setSaving(true);
@@ -101,6 +104,7 @@ export function useFeeWorkspace({ billingMonth, currentMember, canManage }) {
   };
 
   const sendPaymentNotice = async ({ memberId, kind }) => {
+    if (!canMutate) return { ok: false, notificationId: null, message: "실제 회비관리 권한이 필요한 작업이에요." };
     if (mutationInFlight.current) return { ok: false, notificationId: null, message: "다른 회비 작업을 처리하고 있어요." };
     mutationInFlight.current = true;
     setSaving(true);

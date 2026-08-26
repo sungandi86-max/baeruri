@@ -49,6 +49,7 @@
 - 현재 색상, 타이포그래피, 로고/캐릭터, app bar, bottom navigation, desktop sidebar와 카드/리스트 톤을 유지한다.
 - 모바일/태블릿은 현장 운영, desktop은 운영진 관리와 대회 계획을 우선한다.
 - 프론트 실사용 권한은 `회원`/`운영진` 두 단계로 사용한다. DB의 `representative_operator`와 legacy `대표운영진`·`일정담당`·`회비담당`은 모두 `운영진`으로 호환해 읽고, `representative_operator`만 UI에서 `모임장` 대표 badge를 추가 표시한다. 모든 운영진은 다른 회원의 앱 권한 변경과 대표 모임장 지정을 전용 RPC로 수행하며 자기 권한은 직접 변경하지 않는다.
+- `qa_role_switch` 기반 베타 화면 전환은 모바일 navigation과 UI 검수에만 사용한다. 관리 권한 preview는 화면만 노출하고 실제 permission이 없으면 쓰기를 비활성화한다. preview role/member type/permission을 RPC·RLS 권한 근거로 전달하거나 실제 `members` 값을 변경하지 않는다.
 - 인증된 운영진의 회원 목록은 Supabase 승인 회원을 primary source로 사용하고 `funcock-members`는 비인증/연결 실패 호환 fallback으로만 사용한다.
 - 기능 변경은 가장 작은 범위로 구현하고 불필요한 dependency 또는 대규모 router/refactor를 추가하지 않는다.
 - 변경 후 `npm run build`, 관련 화면의 실제 browser QA, 가로 overflow와 기존 기능 진입 경로를 확인한다.

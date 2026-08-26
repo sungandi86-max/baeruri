@@ -7,7 +7,7 @@ import { EmptyState } from "../ui/EmptyState";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useToast } from "../../hooks/useToast";
 
-export function LeaveManage({ members, setMembers }) {
+export function LeaveManage({ members, setMembers, canMutate = true }) {
   const showToast = useToast();
   const [leaveHistory, setLeaveHistory] = useLocalStorageState("funcock-leave-history", []);
   const [selectedId, setSelectedId] = useState("");
@@ -16,6 +16,7 @@ export function LeaveManage({ members, setMembers }) {
   const activeMembers = members.filter((m) => m.status !== "탈퇴");
 
   const processLeave = () => {
+    if (!canMutate) return showToast("실제 회원관리 권한이 필요한 작업이에요.", "amber");
     if (!selectedId) {
       showToast("탈퇴 회원을 선택해주세요", "amber");
       return;
@@ -52,6 +53,7 @@ export function LeaveManage({ members, setMembers }) {
         <CardContent className="p-6">
           <p className="text-sm font-bold text-sky-700">탈퇴관리</p>
           <h3 className="mb-4 text-xl font-black">회원 탈퇴 처리</h3>
+          {!canMutate ? <p className="mb-4 rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 회원관리 권한이 없어 탈퇴 처리는 비활성화됩니다.</p> : null}
 
           <div className="grid gap-3 md:grid-cols-[240px_1fr_auto]">
             <select value={selectedId} onChange={(e) => setSelectedId(e.target.value)} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none">
@@ -63,7 +65,7 @@ export function LeaveManage({ members, setMembers }) {
 
             <input value={reason} onChange={(e) => setReason(e.target.value)} className="rounded-2xl border border-slate-200 px-4 py-3 text-sm outline-none" placeholder="탈퇴 사유" />
 
-            <Button onClick={processLeave} className="rounded-2xl bg-slate-950 text-white">탈퇴 처리</Button>
+            <Button onClick={processLeave} disabled={!canMutate} className="rounded-2xl bg-slate-950 text-white disabled:opacity-40">탈퇴 처리</Button>
           </div>
         </CardContent>
       </Card>

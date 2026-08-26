@@ -22,7 +22,7 @@ export function useSupabaseAuth() {
     }
     const { data, error } = await supabase
       .from("members")
-      .select("id, auth_user_id, name, level, birth_date, birth_year, gender, avatar_path, referral_source, referral_source_detail, member_type, sponsor_type, role, approval_status, status, approved_at, withdrawn_at, member_manage, attendance_manage, fee_manage, guest_payment_manage, created_at, updated_at")
+      .select("id, auth_user_id, name, level, birth_date, birth_year, gender, avatar_path, referral_source, referral_source_detail, member_type, sponsor_type, role, approval_status, status, approved_at, withdrawn_at, member_manage, attendance_manage, fee_manage, guest_payment_manage, qa_role_switch, created_at, updated_at")
       .eq("auth_user_id", authUser.id)
       .maybeSingle();
     if (error) throw error;

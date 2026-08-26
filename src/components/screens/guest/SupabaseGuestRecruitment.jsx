@@ -24,15 +24,17 @@ import {
   getSupabaseGuestSeatSummary,
 } from "./SupabaseGuestApplicationList";
 
-export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, members, currentMember, adminMode, onGuestApplicationsChanged, selectedGuestApplicationId = null, selectedApplicationId = selectedGuestApplicationId }) {
+export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, members, currentMember, adminMode, canViewGuestPayments = null, canMutateGuestPayments = null, onGuestApplicationsChanged, selectedGuestApplicationId = null, selectedApplicationId = selectedGuestApplicationId }) {
   const [guestDetails, setGuestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [feePolicy] = useLocalStorageState("baeruri-fee-policy", BAERURI_FEE_POLICY);
   const [feedback, setFeedback] = useState("");
   const [checkedApplicationIds, setCheckedApplicationIds] = useState([]);
   const event = events.find((item) => String(item.id) === String(eventId)) || pickEvent(events);
   const guestData = useGuestApplications({ event, currentMember });
-  const canManageGuestPayments = Boolean(currentMember?.permissions?.guestPaymentManage);
-  const guestFees = useGuestFeePayments({ meetingId: guestData.meeting?.id, enabled: adminMode });
+  const actualGuestPaymentPermission = Boolean(currentMember?.permissions?.guestPaymentManage);
+  const canManageGuestPayments = canViewGuestPayments ?? actualGuestPaymentPermission;
+  const canWriteGuestPayments = canMutateGuestPayments ?? actualGuestPaymentPermission;
+  const guestFees = useGuestFeePayments({ meetingId: guestData.meeting?.id, enabled: adminMode && canWriteGuestPayments });
 
   useEffect(() => {
     if (!event || !guestData.applications.length) return;
@@ -129,7 +131,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
   };
 
   const changeGuestFee = async (application, paid) => {
-    if (!canManageGuestPayments) return setFeedback("게스트비 입금 확인 권한이 필요해요.");
+    if (!canWriteGuestPayments) return setFeedback("실제 게스트 입금관리 권한이 필요한 작업이에요.");
     const result = await guestFees.updatePaid({ applicationId: application.id, paid });
     if (result.ok) await Promise.all([guestData.refresh(), onGuestApplicationsChanged?.()]);
     return setFeedback(result.message);
@@ -178,6 +180,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
             <h2 id="guest-list-title" className="font-baeruri-display text-[22px]">게스트 신청 현황</h2>
             {adminMode ? <button type="button" onClick={guestData.refresh} disabled={guestData.loading} className="min-h-12 px-2 text-sm font-semibold text-baeruri-pink disabled:opacity-50">새로고침</button> : null}
           </div>
+          {!canWriteGuestPayments && canManageGuestPayments ? <p className="mb-3 rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 게스트 입금관리 권한이 없어 입금 변경은 비활성화됩니다.</p> : null}
           <SupabaseGuestList
             adminMode={adminMode}
             loading={guestData.loading}
@@ -185,6 +188,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
             checkedApplicationIds={checkedWaitingIds}
             allWaitingChecked={allWaitingChecked}
             canManageGuestPayments={canManageGuestPayments}
+            canMutateGuestPayments={canWriteGuestPayments}
             guestFees={guestFees}
             guestSaving={guestData.saving}
             remaining={seatSummary.remaining}

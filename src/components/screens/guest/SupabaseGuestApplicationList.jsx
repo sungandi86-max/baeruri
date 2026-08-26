@@ -28,7 +28,7 @@ export function SupabaseGuestAction({ phase, application, saving, onApply, onCan
   return <button type="button" disabled={!phase.canApply || saving} onClick={onApply} className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:bg-baeruri-border disabled:text-baeruri-muted">{saving ? "신청 저장 중" : phase.actionLabel}</button>;
 }
 
-export function SupabaseGuestList({ adminMode, loading, applications, checkedApplicationIds, allWaitingChecked, canManageGuestPayments, guestFees, guestSaving, remaining, selectedApplicationId, selectedOverCapacity, onFinalizeSelection, onPaidChange, onStatus, onToggleAllWaiting, onToggleApplication }) {
+export function SupabaseGuestList({ adminMode, loading, applications, checkedApplicationIds, allWaitingChecked, canManageGuestPayments, canMutateGuestPayments = canManageGuestPayments, guestFees, guestSaving, remaining, selectedApplicationId, selectedOverCapacity, onFinalizeSelection, onPaidChange, onStatus, onToggleAllWaiting, onToggleApplication }) {
   if (!adminMode) return <GuestListMessage>내 신청 상태만 확인할 수 있어요. 신청자 정보는 운영진에게만 표시됩니다.</GuestListMessage>;
   if (loading) return <GuestListMessage>신청자 목록을 불러오고 있어요.</GuestListMessage>;
   if (!applications.length) return <GuestEmpty />;
@@ -61,6 +61,7 @@ export function SupabaseGuestList({ adminMode, loading, applications, checkedApp
             feeSaving={guestFees.savingApplicationId === application.id}
             feeLoading={guestFees.loading}
             canManagePayment={canManageGuestPayments}
+            canMutatePayment={canMutateGuestPayments}
             onCheckedChange={(checked) => onToggleApplication(application.id, checked)}
             onStatus={(status) => onStatus(application, status)}
             onPaidChange={(paid) => onPaidChange(application, paid)}
@@ -97,7 +98,7 @@ export function getSupabaseGuestSeatSummary({ event, votes, members, application
   };
 }
 
-function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading, canManagePayment, onStatus, onPaidChange, checked = false, selectable = false, selected = false, onCheckedChange = () => {} }) {
+function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading, canManagePayment, canMutatePayment, onStatus, onPaidChange, checked = false, selectable = false, selected = false, onCheckedChange = () => {} }) {
   const member = application.member || {};
   const displayName = member.name || "게스트 회원";
   const appliedAt = application.applied_at ? new Date(application.applied_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "신청일 미기록";
@@ -133,7 +134,7 @@ function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading,
         <div className="grid grid-cols-2 gap-2 sm:flex sm:max-w-sm sm:flex-wrap sm:justify-end">
           {canSetWaiting ? <button type="button" disabled={saving || feeSaving} onClick={() => onStatus("waiting")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold disabled:opacity-40">대기 전환</button> : null}
           {canReject ? <button type="button" disabled={saving || feeSaving} onClick={() => onStatus("rejected")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">미선정</button> : null}
-          {paymentManaged && canManagePayment ? <button type="button" disabled={saving || feeSaving || feeLoading || !payment} onClick={() => onPaidChange(!paid)} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-baeruri-secondary disabled:opacity-40">{feeSaving ? "처리 중" : paid ? "미입금 전환" : "입금 확인"}</button> : null}
+          {paymentManaged && canManagePayment ? <button type="button" disabled={saving || feeSaving || feeLoading || !payment || !canMutatePayment} onClick={() => onPaidChange(!paid)} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-baeruri-secondary disabled:opacity-40">{feeSaving ? "처리 중" : paid ? "미입금 전환" : "입금 확인"}</button> : null}
           {paymentManaged && !canManagePayment ? <span className="flex min-h-12 items-center justify-center rounded-full border border-baeruri-border px-4 text-xs font-semibold text-baeruri-muted">입금 권한 없음</span> : null}
         </div>
       </div>

@@ -8,6 +8,7 @@ import { getMemberDisplayName, isValidBirthDate } from "../../utils/identity";
 import { Badge } from "../ui/Badge";
 import { Icon } from "../ui/Icon";
 import { PushNotificationCard } from "../ui/PushNotificationCard";
+import { QaPreviewSwitcher } from "../ui/QaPreviewSwitcher";
 
 const LEVELS = ["S", "A", "B", "C", "D", "E"];
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -24,6 +25,7 @@ export function MyProfile({
   monthlyMeetings = EMPTY_MONTHLY_MEETINGS,
   monthlyAttendanceRows = EMPTY_MONTHLY_ATTENDANCE_ROWS,
   monthlyFeeWorkspace = null,
+  qaPreview = null,
 }) {
   const [form, setForm] = useState(() => getInitialForm(member));
   const [photo, setPhoto] = useState(null);
@@ -110,6 +112,7 @@ export function MyProfile({
       </header>
 
       <ProfileDisplayCard member={member} image={image} memberType={memberType} genderLabel={genderLabel} age={age} role={role} onSignOut={onSignOut} />
+      {qaPreview ? <QaPreviewSwitcher {...qaPreview} /> : null}
       <PushNotificationCard memberId={member?.id} />
       <MonthlySummaryCard monthly={monthly} member={member} />
 

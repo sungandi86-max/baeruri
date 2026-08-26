@@ -76,6 +76,7 @@ export function adaptSupabaseMember(member, avatarUrl = "", currentAuthUserId = 
     status: member.status === "withdrawn" ? "탈퇴" : member.status === "leave" ? "휴회" : "활동중",
     approvalStatus: member.approval_status,
     permissions: adaptMemberPermissions(member),
+    qaRoleSwitch: Boolean(member.qa_role_switch),
     isCurrentUser: Boolean(currentAuthUserId && member.auth_user_id === currentAuthUserId),
     supabaseMember: member,
   };

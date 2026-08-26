@@ -12,7 +12,7 @@ import { supabase } from "../../lib/supabase";
 
 const MEMBER_TYPES = ["게스트", "스폰", "미스폰"];
 
-export function JoinRequests({ members, setMembers, supabaseRequests = null, supabaseLoading = false, supabaseError = "", onSupabaseRefresh }) {
+export function JoinRequests({ members, setMembers, supabaseRequests = null, supabaseLoading = false, supabaseError = "", onSupabaseRefresh, canMutate = true }) {
   const showToast = useToast();
   const [filter, setFilter] = useState("전체");
   const [approvalMemberTypes, setApprovalMemberTypes] = useState({});
@@ -21,6 +21,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
   const requests = isSupabaseMode ? supabaseRequests.map(mapSupabaseRequest) : localRequests;
 
   const approve = async (request) => {
+    if (!canMutate) return showToast("실제 회원관리 권한이 필요한 작업이에요.", "amber");
     const memberType = approvalMemberTypes[request.id] || (MEMBER_TYPES.includes(request.memberType) ? request.memberType : "게스트");
     if (!hasRequiredMemberProfile({ ...request, memberType }, { requireExtended: isSupabaseMode, requireReferral: isSupabaseMode }) || (isSupabaseMode && !request.avatar_path)) return showToast("사진·실명·생년월일·성별·급수·유입 경로·회원 유형을 확인해주세요", "amber");
     if (isSupabaseMode) {
@@ -59,6 +60,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
   };
 
   const reject = async (request) => {
+    if (!canMutate) return showToast("실제 회원관리 권한이 필요한 작업이에요.", "amber");
     if (isSupabaseMode) {
       const { error } = await supabase.rpc("reject_member", { target_member_id: request.id });
       if (error) return showToast("가입 거절을 처리하지 못했어요. 권한과 연결 상태를 확인해주세요", "amber");
@@ -86,6 +88,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
 
       <Card className="rounded-[24px] border-baeruri-border shadow-sm">
         <CardContent className="p-6">
+          {!canMutate ? <p className="mb-4 rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 회원관리 권한이 없어 승인·거절 작업은 비활성화됩니다.</p> : null}
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap gap-2">
               {["전체", "대기", "승인", "거절"].map((item) => (
@@ -147,7 +150,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
                             aria-label={`${getMemberDisplayName(request)} 승인 회원 유형`}
                             value={approvalMemberType}
                             onChange={(event) => setApprovalMemberTypes((current) => ({ ...current, [request.id]: event.target.value }))}
-                            disabled={request.status === "승인"}
+                            disabled={request.status === "승인" || !canMutate}
                             className="baeruri-input w-full min-w-36 bg-white disabled:bg-baeruri-background disabled:text-baeruri-secondary"
                           >
                             {MEMBER_TYPES.map((type) => <option key={type}>{type}</option>)}
@@ -155,14 +158,14 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
                         </label>
                         <Button
                           onClick={() => approve(request)}
-                          disabled={request.status === "승인" || !canApprove}
+                          disabled={request.status === "승인" || !canApprove || !canMutate}
                           className="min-h-12 self-end rounded-full bg-baeruri-pink text-white disabled:opacity-40"
                         >
                           승인
                         </Button>
                         <Button
                           onClick={() => reject(request)}
-                          disabled={request.status === "거절" || request.status === "승인"}
+                          disabled={request.status === "거절" || request.status === "승인" || !canMutate}
                           variant="outline"
                           className="min-h-12 self-end rounded-full disabled:opacity-40"
                         >
