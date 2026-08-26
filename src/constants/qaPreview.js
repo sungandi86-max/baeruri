@@ -31,6 +31,13 @@ export const QA_PREVIEW_GROUPS = Object.freeze([
   ] },
 ]);
 
+export const QA_PROFILE_PREVIEW_OPTIONS = Object.freeze(
+  QA_PREVIEW_GROUPS.flatMap((group) => group.options.map((option) => ({
+    mode: option.mode,
+    label: `${getQaPreviewLabel(option.mode)} 마이페이지`,
+  }))),
+);
+
 export function getQaPreviewLabel(mode) {
   if (mode === QA_PREVIEW_MODE.guest) return "게스트";
   if (mode === QA_PREVIEW_MODE.member) return "정회원";

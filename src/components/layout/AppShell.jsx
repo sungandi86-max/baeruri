@@ -32,7 +32,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const [archivedEventIds, setArchivedEventIds] = useLocalStorageState(BAERURI_STORAGE_KEYS.archivedEventIds, []);
   const [legacyRoles, setCurrentRoles] = useState(["회원"]);
   const qa = useQaPreview({ authMember, legacyRoles, onSignOut, setActiveTab });
-  const { actualRoles, actualIsStaff, actualPermissions, mode: qaPreviewMode, preview: qaPreview } = qa;
+  const { actualRoles, actualIsStaff, actualPermissions, mode: qaPreviewMode, surface: qaPreviewSurface, preview: qaPreview } = qa;
   const currentRoles = qaPreview.roles;
   const [adminPassword] = useLocalStorageState("funcock-admin-password", "fc2026");
   const [pendingRole, setPendingRole] = useState(null);
@@ -175,7 +175,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   }, [authMember, notificationDirectory.loading]);
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
   const screen = { activeTab, eventDetailTab };
-  const viewer = { authMember, viewMember: qaPreview.member, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, permissions, actualPermissions, viewerMemberId, qaPreviewMode, canUseQaPreview: Boolean(authMember?.qaRoleSwitch) };
+  const viewer = { authMember, viewMember: qaPreview.member, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, permissions, actualPermissions, viewerMemberId, qaPreviewMode, qaPreviewSurface, canUseQaPreview: Boolean(authMember?.qaRoleSwitch) };
   const directories = {
     announcements: announcementDirectory,
     attendance: attendanceDirectory,
@@ -203,7 +203,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     handleRoleSelect,
     importLocalPrototype,
     onSignOut: handleSignOut,
-    onQaPreviewChange: changeQaPreviewMode,
+    onQaPreviewChange: changeQaPreviewMode, onQaProfilePreview: (mode) => changeQaPreviewMode(mode, "마이페이지"), onQaProfileBack: qa.leaveProfile, onQaProfileNavigate: qa.leaveProfile,
     refreshMembershipData,
     refreshOwnProfile,
     reset,
@@ -229,7 +229,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
 
       <MobileHeader activeTab={activeTab} authMember={authMember} isMemberMode={isMemberMode} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} />
 
-      <QaPreviewBanner mode={qaPreviewMode} onReset={() => changeQaPreviewMode(QA_PREVIEW_MODE.actual)} />
+      <QaPreviewBanner mode={qaPreviewMode} profilePreview={qaPreviewSurface === "profile"} onReset={() => changeQaPreviewMode(QA_PREVIEW_MODE.actual)} />
 
       <main ref={mainScrollRef} id="main-content" className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 sm:px-6 sm:py-8 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14">
         <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />

@@ -8,22 +8,32 @@ export function useQaPreview({ authMember, legacyRoles, onSignOut, setActiveTab 
   const actualIsStaff = isStaffRole(actualRoles);
   const actualPermissions = getWritePermissions(authMember, actualIsStaff);
   const [mode, setMode] = useState(QA_PREVIEW_MODE.actual);
+  const [surface, setSurface] = useState("screen");
   const preview = getQaPreviewView({ mode, actualMember: authMember, actualRoles, actualPermissions });
 
-  useEffect(() => setMode(QA_PREVIEW_MODE.actual), [authMember?.authUserId]);
+  useEffect(() => {
+    setMode(QA_PREVIEW_MODE.actual);
+    setSurface("screen");
+  }, [authMember?.authUserId]);
   useEffect(() => {
     if (!authMember?.qaRoleSwitch && mode !== QA_PREVIEW_MODE.actual) setMode(QA_PREVIEW_MODE.actual);
   }, [authMember?.qaRoleSwitch, mode]);
 
-  const changeMode = (nextMode) => {
+  const changeMode = (nextMode, targetTab = "홈") => {
     const next = getQaPreviewView({ mode: nextMode, actualMember: authMember, actualRoles, actualPermissions });
     setMode(next.mode);
-    setActiveTab("홈");
+    setSurface(next.mode !== QA_PREVIEW_MODE.actual && targetTab === "마이페이지" ? "profile" : "screen");
+    setActiveTab(next.mode === QA_PREVIEW_MODE.actual ? "홈" : targetTab);
+  };
+  const leaveProfile = (targetTab = "더보기") => {
+    setSurface("screen");
+    setActiveTab(targetTab);
   };
   const signOut = async () => {
     setMode(QA_PREVIEW_MODE.actual);
+    setSurface("screen");
     await onSignOut?.();
   };
 
-  return { actualRoles, actualIsStaff, actualPermissions, mode, preview, changeMode, signOut };
+  return { actualRoles, actualIsStaff, actualPermissions, mode, surface, preview, changeMode, leaveProfile, signOut };
 }

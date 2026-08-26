@@ -50,7 +50,7 @@ export function AppScreenRouter({
   }
 
   if (screen.activeTab === "홈") return renderHomeRoute({ data, directories, navigation, viewer });
-  if (screen.activeTab === "내정보" || screen.activeTab === "마이페이지") return <MyProfile member={viewer.viewMember || viewer.authMember} onSaved={localActions.refreshOwnProfile} onBack={() => navigation.setActiveTab("더보기")} onSignOut={localActions.onSignOut} qaPreview={getQaPreviewProps(viewer, localActions)} />;
+  if (screen.activeTab === "내정보" || screen.activeTab === "마이페이지") return <MyProfile member={viewer.viewMember || viewer.authMember} permissions={permissions} currentRoles={viewer.currentRoles} onNavigate={viewer.qaPreviewSurface === "profile" ? localActions.onQaProfileNavigate : navigation.navigateTo} onSaved={localActions.refreshOwnProfile} onBack={viewer.qaPreviewSurface === "profile" ? localActions.onQaProfileBack : () => navigation.setActiveTab("더보기")} onSignOut={localActions.onSignOut} qaPreview={getQaPreviewProps(viewer, localActions)} />;
   if (screen.activeTab === "알림센터") return <NotificationCenter directory={directories.notifications} isStaff={viewer.isStaff} onNavigate={navigation.notification.openNotificationTarget} />;
   if (screen.activeTab === "공지사항" || screen.activeTab === "게시판") {
     return (
@@ -121,5 +121,6 @@ function getQaPreviewProps(viewer, localActions) {
   return {
     mode: viewer.qaPreviewMode,
     onChange: localActions.onQaPreviewChange,
+    onOpenProfile: localActions.onQaProfilePreview,
   };
 }

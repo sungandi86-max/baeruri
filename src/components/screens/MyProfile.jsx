@@ -9,12 +9,14 @@ import { Badge } from "../ui/Badge";
 import { Icon } from "../ui/Icon";
 import { PushNotificationCard } from "../ui/PushNotificationCard";
 import { QaPreviewSwitcher } from "../ui/QaPreviewSwitcher";
+import { GuestProfileNotice, ProfileManagementLinks } from "./myProfile/ProfileAccessSections";
 
 const LEVELS = ["S", "A", "B", "C", "D", "E"];
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
 const EMPTY_MONTHLY_MEETINGS = [];
 const EMPTY_MONTHLY_ATTENDANCE_ROWS = [];
+const EMPTY_PERMISSIONS = Object.freeze({ memberManage: false, attendanceManage: false, feeManage: false, guestPaymentManage: false });
 
 export function MyProfile({
   member,
@@ -25,6 +27,9 @@ export function MyProfile({
   monthlyMeetings = EMPTY_MONTHLY_MEETINGS,
   monthlyAttendanceRows = EMPTY_MONTHLY_ATTENDANCE_ROWS,
   monthlyFeeWorkspace = null,
+  permissions = EMPTY_PERMISSIONS,
+  currentRoles = [],
+  onNavigate = null,
   qaPreview = null,
 }) {
   const [form, setForm] = useState(() => getInitialForm(member));
@@ -112,9 +117,11 @@ export function MyProfile({
       </header>
 
       <ProfileDisplayCard member={member} image={image} memberType={memberType} genderLabel={genderLabel} age={age} role={role} onSignOut={onSignOut} />
-      {qaPreview ? <QaPreviewSwitcher {...qaPreview} /> : null}
+      {qaPreview ? <QaPreviewSwitcher {...qaPreview} profileOnly /> : null}
       <PushNotificationCard memberId={member?.id} />
+      {memberType === "게스트" ? <GuestProfileNotice onNavigate={onNavigate} /> : null}
       <MonthlySummaryCard monthly={monthly} member={member} />
+      <ProfileManagementLinks member={member} permissions={permissions} currentRoles={currentRoles} onNavigate={onNavigate} />
 
       <form onSubmit={submit} className="baeruri-panel p-5 sm:p-6">
         <div className="flex items-center gap-4 border-b border-baeruri-border pb-5">
