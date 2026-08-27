@@ -7,15 +7,14 @@ export function buildIndividualSchedule(entries, targetGames, courtCount) {
 
   const appearances = new Map(players.map((player) => [player.id, 0]));
   const lastPlayed = new Map(players.map((player) => [player.id, -2]));
+  const sharedMatchCounts = new Map();
   const partnerCounts = new Map();
   const opponentCounts = new Map();
   const matchCount = Math.floor((players.length * goal) / 4);
   const matches = [];
 
   for (let index = 0; index < matchCount; index += 1) {
-    const selected = [...players]
-      .sort((left, right) => participantPriority(left, right, appearances, lastPlayed, index))
-      .slice(0, 4);
+    const selected = selectParticipants(players, { appearances, lastPlayed, sharedMatchCounts, matchIndex: index });
     if (selected.length < 4) break;
     const pairing = bestPairing(selected, partnerCounts, opponentCounts);
     const ids = pairing.flat().map((player) => player.id);
@@ -23,6 +22,7 @@ export function buildIndividualSchedule(entries, targetGames, courtCount) {
       appearances.set(id, appearances.get(id) + 1);
       lastPlayed.set(id, index);
     });
+    ids.forEach((left, leftIndex) => ids.slice(leftIndex + 1).forEach((right) => incrementPair(sharedMatchCounts, left, right)));
     incrementPair(partnerCounts, pairing[0][0].id, pairing[0][1].id);
     incrementPair(partnerCounts, pairing[1][0].id, pairing[1][1].id);
     pairing[0].forEach((teamA) => pairing[1].forEach((teamB) => incrementPair(opponentCounts, teamA.id, teamB.id)));
@@ -35,6 +35,22 @@ export function buildIndividualSchedule(entries, targetGames, courtCount) {
     });
   }
   return matches;
+}
+
+function selectParticipants(players, context) {
+  const selected = [];
+  while (selected.length < 4) {
+    const next = players.filter((player) => !selected.includes(player)).sort((left, right) => {
+      const leftShared = selected.reduce((sum, player) => sum + getPairCount(context.sharedMatchCounts, left.id, player.id), 0);
+      const rightShared = selected.reduce((sum, player) => sum + getPairCount(context.sharedMatchCounts, right.id, player.id), 0);
+      return context.appearances.get(left.id) - context.appearances.get(right.id)
+        || leftShared - rightShared
+        || participantPriority(left, right, context.appearances, context.lastPlayed, context.matchIndex);
+    })[0];
+    if (!next) break;
+    selected.push(next);
+  }
+  return selected;
 }
 
 export function validateIndividualMatch(match) {
