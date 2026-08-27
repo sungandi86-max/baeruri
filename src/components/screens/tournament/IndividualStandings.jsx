@@ -1,0 +1,12 @@
+import React, { useMemo } from "react";
+import { EmptyState } from "../../ui/EmptyState";
+import { calculateIndividualStandings } from "../../../utils/tournamentIndividualSchedule";
+
+export function IndividualStandings({ tournament, entries, matches }) {
+  const finished = matches.filter((match) => match.status === "finished");
+  const rows = useMemo(() => calculateIndividualStandings(entries, matches, tournament.individual_win_points, tournament.individual_loss_points), [entries, matches, tournament.individual_loss_points, tournament.individual_win_points]);
+  if (!finished.length) return <EmptyState title="아직 종료된 개인 경기가 없어요." desc="경기를 종료하면 개인 승점과 순위가 자동으로 계산됩니다." />;
+  return <section className="baeruri-panel overflow-hidden"><div className="border-b border-baeruri-border px-5 py-5"><p className="text-xs font-semibold text-baeruri-pink">승리 +{tournament.individual_win_points} · 패배 +{tournament.individual_loss_points}</p><h2 className="font-baeruri-display mt-1 text-[20px]">개인 순위</h2></div><div className="space-y-3 p-4 sm:hidden">{rows.map((row) => <article key={row.entry.id} className="rounded-2xl border border-baeruri-border p-4"><div className="flex items-center justify-between"><strong className="text-base">{row.rank}위 · {row.entry.name}</strong><span className="rounded-full bg-baeruri-pink-soft px-3 py-1 text-sm font-bold text-baeruri-pink-strong">{row.points}점</span></div><p className="mt-2 text-sm text-baeruri-secondary">{row.wins}승 {row.losses}패 · 득실 {formatDifference(row.difference)}</p></article>)}</div><div className="hidden overflow-x-auto sm:block"><table className="w-full min-w-[680px] text-left text-sm"><thead className="bg-baeruri-background text-xs text-baeruri-secondary"><tr>{["순위", "참가자", "경기", "승", "패", "승점", "득점", "실점", "득실"].map((label) => <th key={label} className="px-4 py-3 font-semibold">{label}</th>)}</tr></thead><tbody className="divide-y divide-baeruri-border">{rows.map((row) => <tr key={row.entry.id}><td className="px-4 py-4 font-bold text-baeruri-pink-strong">{row.rank}</td><td className="px-4 py-4 font-semibold">{row.entry.name}</td><td className="px-4 py-4">{row.played}</td><td className="px-4 py-4">{row.wins}</td><td className="px-4 py-4">{row.losses}</td><td className="px-4 py-4 font-bold">{row.points}</td><td className="px-4 py-4">{row.scored}</td><td className="px-4 py-4">{row.conceded}</td><td className="px-4 py-4 font-semibold">{formatDifference(row.difference)}</td></tr>)}</tbody></table></div></section>;
+}
+
+function formatDifference(value) { return value > 0 ? `+${value}` : value; }

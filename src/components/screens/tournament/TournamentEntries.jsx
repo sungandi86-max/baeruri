@@ -8,7 +8,7 @@ import { TournamentPairDialog } from "./TournamentPairDialog";
 const FILTERS = Object.freeze([["all", "전체"], ["pending", "대기"], ["paired", "팀 배정 완료"], ["rejected", "거절"], ["cancelled", "취소"]]);
 const STATUS_LABELS = Object.freeze({ pending: "대기", paired: "팀 배정 완료", rejected: "거절", cancelled: "취소" });
 
-export function TournamentEntries({ tournament, entries, teams, loading, saving, errorMessage, canMutate, onPair, onUnpair, onSetStatus }) {
+export function TournamentEntries({ tournament, entries, teams, loading, saving, errorMessage, canMutate, pairingEnabled = true, onPair, onUnpair, onSetStatus }) {
   const showToast = useToast();
   const [filter, setFilter] = useState("all");
   const [selectedIds, setSelectedIds] = useState([]);
@@ -53,32 +53,32 @@ export function TournamentEntries({ tournament, entries, teams, loading, saving,
   return (
     <section className="baeruri-panel p-4 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div><p className="text-xs font-semibold text-baeruri-pink">외부 참가 신청</p><h2 className="font-baeruri-display mt-1 text-[21px]">참가자 {entries.length}명</h2><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">개별 신청자 두 명을 선택해 기존 자체대회 팀으로 연결합니다.</p></div>
+        <div><p className="text-xs font-semibold text-baeruri-pink">외부 참가 신청</p><h2 className="font-baeruri-display mt-1 text-[21px]">참가자 {entries.length}명</h2><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">{pairingEnabled ? "개별 신청자 두 명을 선택해 기존 자체대회 팀으로 연결합니다." : "개인 참가자를 확인하고 경기 구성에 사용할 대기 상태를 관리합니다."}</p></div>
         <Button type="button" variant="outline" className="shrink-0" onClick={copyApplicationLink}>참가 신청 링크 복사</Button>
       </div>
 
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1" aria-label="참가자 상태 필터">{FILTERS.map(([key, label]) => <button key={key} type="button" onClick={() => setFilter(key)} className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${filter === key ? "bg-baeruri-pink-soft text-baeruri-pink-strong" : "bg-baeruri-background text-baeruri-secondary"}`}>{label} {countStatus(entries, key)}</button>)}</div>
 
-      {selectedIds.length ? <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-baeruri-lavender p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm font-semibold">대기 참가자 {selectedIds.length}/2명 선택</p><div className="flex gap-2"><Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={() => setSelectedIds([])}>선택 해제</Button><Button type="button" className="flex-1 sm:flex-none" disabled={selectedIds.length !== 2 || !canMutate} onClick={() => setPairing(true)}>팀 만들기</Button></div></div> : null}
+      {pairingEnabled && selectedIds.length ? <div className="mt-4 flex flex-col gap-3 rounded-2xl bg-baeruri-lavender p-4 sm:flex-row sm:items-center sm:justify-between"><p className="text-sm font-semibold">대기 참가자 {selectedIds.length}/2명 선택</p><div className="flex gap-2"><Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={() => setSelectedIds([])}>선택 해제</Button><Button type="button" className="flex-1 sm:flex-none" disabled={selectedIds.length !== 2 || !canMutate} onClick={() => setPairing(true)}>팀 만들기</Button></div></div> : null}
       {errorMessage ? <p className="mt-4 rounded-xl bg-baeruri-pink-soft px-4 py-3 text-sm text-baeruri-pink-strong" role="alert">{errorMessage}</p> : null}
 
       {loading ? <p className="py-10 text-center text-sm text-baeruri-secondary" role="status">참가 신청자를 불러오고 있어요.</p> : filteredEntries.length ? (
         <div className="mt-5 overflow-hidden rounded-2xl border border-baeruri-border">
           <div className="hidden grid-cols-[48px_1fr_72px_1fr_1.2fr_160px_150px] gap-3 bg-baeruri-background px-4 py-3 text-xs font-semibold text-baeruri-secondary min-[1000px]:grid"><span /><span>이름</span><span>급수</span><span>연락처</span><span>비고</span><span>상태</span><span className="text-right">관리</span></div>
-          <div className="divide-y divide-baeruri-border">{filteredEntries.map((entry) => <EntryRow key={entry.id} entry={entry} team={teamMap.get(entry.team_id)} showUnpair={entry.status === "paired" && entries.find((item) => item.team_id === entry.team_id)?.id === entry.id} selected={selectedIds.includes(entry.id)} saving={saving} canMutate={canMutate} onToggle={() => toggle(entry.id)} onStatus={(status) => changeStatus(entry, status)} onUnpair={() => unpair(entry)} />)}</div>
+          <div className="divide-y divide-baeruri-border">{filteredEntries.map((entry) => <EntryRow key={entry.id} entry={entry} team={teamMap.get(entry.team_id)} pairingEnabled={pairingEnabled} showUnpair={pairingEnabled && entry.status === "paired" && entries.find((item) => item.team_id === entry.team_id)?.id === entry.id} selected={selectedIds.includes(entry.id)} saving={saving} canMutate={canMutate} onToggle={() => toggle(entry.id)} onStatus={(status) => changeStatus(entry, status)} onUnpair={() => unpair(entry)} />)}</div>
         </div>
       ) : <div className="mt-5"><EmptyState title={filter === "pending" ? "파트너 배정을 기다리는 참가자가 없어요." : "아직 참가 신청자가 없어요."} desc="참가 신청 링크를 공지에 공유해보세요." /></div>}
 
-      {pairing ? <TournamentPairDialog entries={selectedEntries} saving={saving} onClose={() => setPairing(false)} onConfirm={async (values) => { const result = await onPair(selectedIds, values); if (result.ok) { setSelectedIds([]); showToast("팀을 만들었어요.", "green"); } return result; }} /> : null}
+      {pairingEnabled && pairing ? <TournamentPairDialog entries={selectedEntries} saving={saving} onClose={() => setPairing(false)} onConfirm={async (values) => { const result = await onPair(selectedIds, values); if (result.ok) { setSelectedIds([]); showToast("팀을 만들었어요.", "green"); } return result; }} /> : null}
     </section>
   );
 }
 
-function EntryRow({ entry, team, showUnpair, selected, saving, canMutate, onToggle, onStatus, onUnpair }) {
+function EntryRow({ entry, team, pairingEnabled, showUnpair, selected, saving, canMutate, onToggle, onStatus, onUnpair }) {
   const isPending = entry.status === "pending";
   return (
     <article className="grid gap-3 px-4 py-4 text-sm min-[1000px]:grid-cols-[48px_1fr_72px_1fr_1.2fr_160px_150px] min-[1000px]:items-center">
-      <label className={`flex min-h-12 items-center gap-3 ${isPending ? "" : "opacity-45"}`}><input type="checkbox" className="h-5 w-5 accent-baeruri-pink" checked={selected} disabled={!isPending || !canMutate || saving} onChange={onToggle} /><span className="min-[1000px]:sr-only">선택</span></label>
+      {pairingEnabled ? <label className={`flex min-h-12 items-center gap-3 ${isPending ? "" : "opacity-45"}`}><input type="checkbox" className="h-5 w-5 accent-baeruri-pink" checked={selected} disabled={!isPending || !canMutate || saving} onChange={onToggle} /><span className="min-[1000px]:sr-only">선택</span></label> : <span aria-hidden="true" />}
       <div><strong className="text-base">{entry.name}</strong><span className="ml-2 text-xs text-baeruri-muted">{formatAppliedAt(entry.created_at)}</span></div>
       <p><span className="min-[1000px]:hidden text-baeruri-muted">급수 </span>{entry.level || "—"}</p>
       <p className="break-all text-baeruri-secondary"><span className="min-[1000px]:hidden text-baeruri-muted">연락처 </span>{entry.phone || "미입력"}</p>

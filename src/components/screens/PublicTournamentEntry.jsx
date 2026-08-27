@@ -60,7 +60,7 @@ export function PublicTournamentEntry({ tournamentId }) {
           <div className="border-b border-baeruri-border bg-baeruri-pink-soft px-5 py-6 sm:px-7">
             <p className="text-sm font-semibold text-baeruri-pink-strong">TEAM BAERURI</p>
             <h1 className="font-baeruri-display mt-2 break-keep text-[24px] leading-8">자체대회 참가 신청</h1>
-            <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">회원가입 없이 개인으로 신청할 수 있어요. 파트너는 운영진이 신청자 확인 후 안내합니다.</p>
+            <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">회원가입 없이 개인으로 신청할 수 있어요. 대회 방식과 참가 안내는 아래에서 확인해주세요.</p>
           </div>
 
           <div className="space-y-5 px-5 py-6 sm:px-7">
@@ -87,8 +87,10 @@ function TournamentSummary({ tournament }) {
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
         <div><dt className="text-xs text-baeruri-muted">개최일</dt><dd className="mt-1 font-semibold">{formatHeldOn(tournament.held_on)}</dd></div>
         <div><dt className="text-xs text-baeruri-muted">종목</dt><dd className="mt-1 font-semibold">{eventLabel}</dd></div>
+        <div className="col-span-2"><dt className="text-xs text-baeruri-muted">운영 방식</dt><dd className="mt-1 font-semibold">{tournament.competition_type === "individual_points" ? "개인 점수전" : "팀 대회"}</dd></div>
         <div className="col-span-2"><dt className="text-xs text-baeruri-muted">신청 상태</dt><dd className={`mt-1 font-semibold ${tournament.is_entry_open ? "text-emerald-700" : "text-baeruri-secondary"}`}>{tournament.is_entry_open ? "참가 신청 접수 중" : "현재 참가 신청을 받고 있지 않습니다."}</dd></div>
       </dl>
+      <p className="mt-3 break-keep rounded-xl bg-baeruri-background px-4 py-3 text-sm leading-6 text-baeruri-secondary">{tournament.competition_type === "individual_points" ? "개인 단위로 신청하며, 대회 당일 여러 파트너와 경기한 결과를 개인 점수로 합산합니다." : "개인으로 신청한 뒤 운영진이 파트너를 배정해 팀 대회를 진행합니다."}</p>
       <p className="mt-3 break-keep text-xs leading-5 text-baeruri-muted">최종 신청 가능 여부는 제출할 때 대회 운영 상태를 기준으로 확인합니다.</p>
     </section>
   );

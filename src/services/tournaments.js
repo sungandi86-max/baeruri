@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabase";
 
-const TOURNAMENT_SELECT = "id, name, event_type, format, court_count, game_point, group_count, status, held_on, note, created_at, updated_at";
+const TOURNAMENT_SELECT = "id, name, event_type, format, competition_type, individual_win_points, individual_loss_points, court_count, game_point, group_count, status, held_on, note, created_at, updated_at";
 const TEAM_SELECT = "id, tournament_id, team_name, player1, player2, level, note, group_code, seed, created_at, updated_at";
 const MATCH_SELECT = "id, tournament_id, group_code, match_number, team_a_id, team_b_id, court_number, team_a_score, team_b_score, winner_team_id, status, started_at, finished_at, created_at, updated_at, stage, round_number, bracket_position";
 
