@@ -103,6 +103,7 @@ export function useTournaments({ enabled, canMutate }) {
     matches: detailTournamentId === selectedTournamentId ? matches : [],
     loading, saving, errorMessage,
     refresh: async () => { await refreshList(selectedTournamentId); await refreshDetail(); },
+    refreshDetail,
     createTournament: (values) => mutate(() => createTournament(values), "list"),
     updateTournament: (values) => mutate(() => updateTournament(selectedTournamentId, values), "list"),
     deleteTournament: () => mutate(async () => { await deleteTournament(selectedTournamentId); return null; }, "list"),

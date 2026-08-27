@@ -2,10 +2,11 @@ import React from "react";
 import { TOURNAMENT_STATUS_LABELS } from "../../../utils/tournaments";
 
 export const TOURNAMENT_STEPS = Object.freeze([
-  ["settings", "설정"], ["teams", "팀"], ["groups", "조"], ["schedule", "경기표"], ["operation", "운영"], ["results", "결과"],
+  ["settings", "설정"], ["entries", "참가자"], ["teams", "팀"], ["groups", "조"], ["schedule", "경기표"], ["operation", "운영"], ["results", "결과"],
 ]);
 
-export function TournamentHeader({ tournaments, selectedId, onSelect, onCreateNew, tournament, activeStep, onStepChange, availability, canManage }) {
+export function TournamentHeader({ tournaments, selectedId, onSelect, onCreateNew, tournament, activeStep, onStepChange, availability, canManage, canViewEntries }) {
+  const steps = canViewEntries ? TOURNAMENT_STEPS : TOURNAMENT_STEPS.filter(([key]) => key !== "entries");
   return (
     <>
       <header className="flex flex-col gap-4 px-1 sm:flex-row sm:items-end sm:justify-between">
@@ -19,7 +20,7 @@ export function TournamentHeader({ tournaments, selectedId, onSelect, onCreateNe
 
       <nav className="-mx-4 overflow-x-auto border-y border-baeruri-border bg-white px-4 sm:mx-0 sm:rounded-2xl sm:border" aria-label="자체대회 진행 단계">
         <div className="flex min-w-max sm:min-w-0 sm:justify-between">
-          {TOURNAMENT_STEPS.map(([key, label]) => {
+          {steps.map(([key, label]) => {
             const enabled = key === "settings" || Boolean(availability[key]);
             return (
               <button key={key} type="button" disabled={!enabled} onClick={() => onStepChange(key)} className={`min-h-12 min-w-[68px] border-b-2 px-3 text-sm font-semibold transition ${activeStep === key ? "border-baeruri-pink text-baeruri-pink" : "border-transparent text-baeruri-secondary"} disabled:cursor-not-allowed disabled:opacity-35`}>

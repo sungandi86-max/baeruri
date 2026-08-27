@@ -1,0 +1,106 @@
+import React, { useMemo, useState } from "react";
+import { Button } from "../ui/Button";
+import { submitTournamentEntry, getTournamentEntryErrorMessage } from "../../services/tournamentEntries";
+import { TOURNAMENT_EVENT_OPTIONS, TOURNAMENT_STATUS_LABELS } from "../../utils/tournaments";
+
+const EMPTY_FORM = Object.freeze({ name: "", level: "D", phone: "", note: "" });
+
+export function PublicTournamentEntry({ tournamentId }) {
+  const [form, setForm] = useState(EMPTY_FORM);
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const summary = useMemo(readPublicSummary, []);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    const name = form.name.trim();
+    const phone = form.phone.trim();
+    if (!name) return setErrorMessage("이름을 입력해주세요.");
+    if (!phone) return setErrorMessage("대회 안내를 받을 연락처를 입력해주세요.");
+    setSaving(true);
+    setErrorMessage("");
+    try {
+      await submitTournamentEntry(tournamentId, { ...form, name, phone, note: form.note.trim() });
+      setSubmitted(true);
+    } catch (error) {
+      setErrorMessage(getTournamentEntryErrorMessage(error));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <main className="min-h-[100dvh] bg-baeruri-background px-4 py-6 text-baeruri-text sm:px-6 sm:py-10">
+      <section className="mx-auto w-full max-w-xl">
+        <header className="mb-5 flex items-center justify-between gap-4">
+          <span className="baeruri-logo-crop h-12 w-32"><img src="/brand/baeruri-logo.png" alt="TEAM BAERURI" width="800" height="800" /></span>
+          <span className="rounded-full bg-baeruri-pink-soft px-3 py-1.5 text-xs font-semibold text-baeruri-pink-strong">자체대회</span>
+        </header>
+
+        <div className="baeruri-panel overflow-hidden">
+          <div className="border-b border-baeruri-border bg-baeruri-pink-soft px-5 py-6 sm:px-7">
+            <p className="text-sm font-semibold text-baeruri-pink-strong">TEAM BAERURI</p>
+            <h1 className="font-baeruri-display mt-2 break-keep text-[24px] leading-8">자체대회 참가 신청</h1>
+            <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">회원가입 없이 개인으로 신청할 수 있어요. 파트너는 운영진이 신청자 확인 후 안내합니다.</p>
+          </div>
+
+          <div className="space-y-5 px-5 py-6 sm:px-7">
+            <TournamentSummary summary={summary} />
+            {submitted ? <SuccessState /> : <EntryForm form={form} setForm={setForm} saving={saving} errorMessage={errorMessage} onSubmit={submit} />}
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function TournamentSummary({ summary }) {
+  return (
+    <section aria-label="대회 정보">
+      <p className="text-xs font-semibold text-baeruri-pink">공유된 대회 안내</p>
+      <h2 className="font-baeruri-display text-[20px]">{summary.name}</h2>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+        <div><dt className="text-xs text-baeruri-muted">개최일</dt><dd className="mt-1 font-semibold">{summary.date || "운영진 안내 예정"}</dd></div>
+        <div><dt className="text-xs text-baeruri-muted">종목</dt><dd className="mt-1 font-semibold">{summary.eventLabel}</dd></div>
+        <div className="col-span-2"><dt className="text-xs text-baeruri-muted">상태</dt><dd className="mt-1 font-semibold">{summary.statusLabel}</dd></div>
+      </dl>
+      <p className="mt-3 break-keep text-xs leading-5 text-baeruri-muted">최종 신청 가능 여부는 제출할 때 대회 운영 상태를 기준으로 확인합니다.</p>
+    </section>
+  );
+}
+
+function EntryForm({ form, setForm, saving, errorMessage, onSubmit }) {
+  return (
+    <form className="border-t border-baeruri-border pt-5" onSubmit={onSubmit}>
+      <div className="space-y-4">
+        <Field label="이름" required value={form.name} onChange={(value) => setForm({ ...form, name: value })} placeholder="실명을 입력해주세요" autoComplete="name" />
+        <label className="block text-sm font-semibold text-baeruri-secondary">급수<select className="baeruri-input mt-2" value={form.level} onChange={(event) => setForm({ ...form, level: event.target.value })}>{["S", "A", "B", "C", "D", "E"].map((level) => <option key={level}>{level}</option>)}</select></label>
+        <Field label="연락처" required value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} placeholder="010-0000-0000" inputMode="tel" autoComplete="tel" />
+        <label className="block text-sm font-semibold text-baeruri-secondary">비고 <span className="font-normal text-baeruri-muted">선택</span><textarea className="baeruri-input mt-2 min-h-24 resize-y" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="운영진에게 전달할 내용을 입력해주세요" /></label>
+      </div>
+      {errorMessage ? <p className="mt-4 rounded-xl bg-baeruri-pink-soft px-4 py-3 text-sm text-baeruri-pink-strong" role="alert">{errorMessage}</p> : null}
+      <Button type="submit" className="mt-5 w-full" disabled={saving}>{saving ? "신청 중..." : "참가 신청하기"}</Button>
+    </form>
+  );
+}
+
+function Field({ label, required = false, value, onChange, ...props }) {
+  return <label className="block text-sm font-semibold text-baeruri-secondary">{label}{required ? <span className="ml-1 text-baeruri-pink-strong">필수</span> : null}<input className="baeruri-input mt-2" required={required} value={value} onChange={(event) => onChange(event.target.value)} {...props} /></label>;
+}
+
+function SuccessState() {
+  return <section className="border-t border-baeruri-border py-8 text-center" aria-live="polite"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-baeruri-mint text-xl font-bold text-emerald-700">✓</div><h2 className="font-baeruri-display mt-4 text-[22px]">참가 신청이 완료되었습니다.</h2><p className="mt-3 break-keep text-sm leading-6 text-baeruri-secondary">파트너 배정과 대회 관련 안내는 운영진 안내를 확인해주세요.</p></section>;
+}
+
+function readPublicSummary() {
+  const params = new URLSearchParams(window.location.search);
+  const eventType = params.get("event") || "";
+  const status = params.get("status") || "open";
+  return {
+    name: params.get("name") || "TEAM BAERURI 자체대회",
+    date: params.get("date") || "",
+    eventLabel: TOURNAMENT_EVENT_OPTIONS.find(([value]) => value === eventType)?.[1] || "운영진 안내 예정",
+    statusLabel: TOURNAMENT_STATUS_LABELS[status] || "운영진 안내 확인",
+  };
+}

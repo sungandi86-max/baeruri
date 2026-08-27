@@ -102,6 +102,7 @@ export function getTournamentStepAvailability(tournament, teams, matches) {
   const hasGroups = tournament?.format !== "tournament";
   return {
     settings: true,
+    entries: Boolean(tournament),
     teams: Boolean(tournament),
     groups: Boolean(tournament && hasGroups && teams.length >= 2),
     schedule: Boolean(tournament && teams.length >= 2 && (!hasGroups || teams.every((team) => team.group_code))),
