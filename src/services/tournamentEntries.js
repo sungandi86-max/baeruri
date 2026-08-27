@@ -14,6 +14,14 @@ export async function submitTournamentEntry(tournamentId, values) {
   return Array.isArray(data) ? data[0] : data;
 }
 
+export async function fetchPublicTournamentEntryInfo(tournamentId) {
+  const { data, error } = await supabase.rpc("get_public_tournament_entry_info", {
+    target_tournament_id: tournamentId,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] || null : data || null;
+}
+
 export async function fetchTournamentEntries(tournamentId) {
   const { data, error } = await supabase
     .from("tournament_entries")
@@ -66,10 +74,5 @@ export function getTournamentEntryErrorMessage(error) {
 }
 
 export function buildTournamentApplicationUrl(tournament) {
-  const url = new URL(`/tournament/${tournament.id}/apply`, window.location.origin);
-  url.searchParams.set("name", tournament.name || "TEAM BAERURI 자체대회");
-  if (tournament.held_on) url.searchParams.set("date", tournament.held_on);
-  if (tournament.event_type) url.searchParams.set("event", tournament.event_type);
-  if (tournament.status) url.searchParams.set("status", tournament.status);
-  return url.toString();
+  return new URL(`/tournament/${tournament.id}/apply`, window.location.origin).toString();
 }

@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Button } from "../ui/Button";
-import { submitTournamentEntry, getTournamentEntryErrorMessage } from "../../services/tournamentEntries";
-import { TOURNAMENT_EVENT_OPTIONS, TOURNAMENT_STATUS_LABELS } from "../../utils/tournaments";
+import { fetchPublicTournamentEntryInfo, submitTournamentEntry, getTournamentEntryErrorMessage } from "../../services/tournamentEntries";
+import { TOURNAMENT_EVENT_OPTIONS } from "../../utils/tournaments";
 
 const EMPTY_FORM = Object.freeze({ name: "", level: "D", phone: "", note: "" });
 
@@ -10,7 +10,25 @@ export function PublicTournamentEntry({ tournamentId }) {
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const summary = useMemo(readPublicSummary, []);
+  const [tournament, setTournament] = useState(null);
+  const [tournamentState, setTournamentState] = useState("loading");
+
+  useEffect(() => {
+    let active = true;
+    setTournamentState("loading");
+    fetchPublicTournamentEntryInfo(tournamentId)
+      .then((data) => {
+        if (!active) return;
+        setTournament(data);
+        setTournamentState(data ? "ready" : "missing");
+      })
+      .catch(() => {
+        if (!active) return;
+        setTournament(null);
+        setTournamentState("error");
+      });
+    return () => { active = false; };
+  }, [tournamentId]);
 
   const submit = async (event) => {
     event.preventDefault();
@@ -46,8 +64,13 @@ export function PublicTournamentEntry({ tournamentId }) {
           </div>
 
           <div className="space-y-5 px-5 py-6 sm:px-7">
-            <TournamentSummary summary={summary} />
-            {submitted ? <SuccessState /> : <EntryForm form={form} setForm={setForm} saving={saving} errorMessage={errorMessage} onSubmit={submit} />}
+            {tournamentState === "loading" ? <PublicInfoState message="대회 정보를 불러오고 있어요." /> : null}
+            {tournamentState === "missing" ? <PublicInfoState message="대회 정보를 찾을 수 없습니다." /> : null}
+            {tournamentState === "error" ? <PublicInfoState message="대회 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요." tone="error" /> : null}
+            {tournamentState === "ready" ? <TournamentSummary tournament={tournament} /> : null}
+            {tournamentState === "ready" && tournament?.is_entry_open && submitted ? <SuccessState /> : null}
+            {tournamentState === "ready" && tournament?.is_entry_open && !submitted ? <EntryForm form={form} setForm={setForm} saving={saving} errorMessage={errorMessage} onSubmit={submit} /> : null}
+            {tournamentState === "ready" && !tournament?.is_entry_open ? <ClosedState /> : null}
           </div>
         </div>
       </section>
@@ -55,15 +78,16 @@ export function PublicTournamentEntry({ tournamentId }) {
   );
 }
 
-function TournamentSummary({ summary }) {
+function TournamentSummary({ tournament }) {
+  const eventLabel = TOURNAMENT_EVENT_OPTIONS.find(([value]) => value === tournament.event_type)?.[1] || "종목 미정";
   return (
     <section aria-label="대회 정보">
-      <p className="text-xs font-semibold text-baeruri-pink">공유된 대회 안내</p>
-      <h2 className="font-baeruri-display text-[20px]">{summary.name}</h2>
+      <p className="text-xs font-semibold text-baeruri-pink">대회 안내</p>
+      <h2 className="font-baeruri-display text-[20px]">{tournament.name}</h2>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-        <div><dt className="text-xs text-baeruri-muted">개최일</dt><dd className="mt-1 font-semibold">{summary.date || "운영진 안내 예정"}</dd></div>
-        <div><dt className="text-xs text-baeruri-muted">종목</dt><dd className="mt-1 font-semibold">{summary.eventLabel}</dd></div>
-        <div className="col-span-2"><dt className="text-xs text-baeruri-muted">상태</dt><dd className="mt-1 font-semibold">{summary.statusLabel}</dd></div>
+        <div><dt className="text-xs text-baeruri-muted">개최일</dt><dd className="mt-1 font-semibold">{formatHeldOn(tournament.held_on)}</dd></div>
+        <div><dt className="text-xs text-baeruri-muted">종목</dt><dd className="mt-1 font-semibold">{eventLabel}</dd></div>
+        <div className="col-span-2"><dt className="text-xs text-baeruri-muted">신청 상태</dt><dd className={`mt-1 font-semibold ${tournament.is_entry_open ? "text-emerald-700" : "text-baeruri-secondary"}`}>{tournament.is_entry_open ? "참가 신청 접수 중" : "현재 참가 신청을 받고 있지 않습니다."}</dd></div>
       </dl>
       <p className="mt-3 break-keep text-xs leading-5 text-baeruri-muted">최종 신청 가능 여부는 제출할 때 대회 운영 상태를 기준으로 확인합니다.</p>
     </section>
@@ -93,14 +117,17 @@ function SuccessState() {
   return <section className="border-t border-baeruri-border py-8 text-center" aria-live="polite"><div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-baeruri-mint text-xl font-bold text-emerald-700">✓</div><h2 className="font-baeruri-display mt-4 text-[22px]">참가 신청이 완료되었습니다.</h2><p className="mt-3 break-keep text-sm leading-6 text-baeruri-secondary">파트너 배정과 대회 관련 안내는 운영진 안내를 확인해주세요.</p></section>;
 }
 
-function readPublicSummary() {
-  const params = new URLSearchParams(window.location.search);
-  const eventType = params.get("event") || "";
-  const status = params.get("status") || "open";
-  return {
-    name: params.get("name") || "TEAM BAERURI 자체대회",
-    date: params.get("date") || "",
-    eventLabel: TOURNAMENT_EVENT_OPTIONS.find(([value]) => value === eventType)?.[1] || "운영진 안내 예정",
-    statusLabel: TOURNAMENT_STATUS_LABELS[status] || "운영진 안내 확인",
-  };
+function PublicInfoState({ message, tone = "neutral" }) {
+  return <p className={`rounded-2xl px-4 py-5 text-center text-sm leading-6 ${tone === "error" ? "bg-baeruri-pink-soft text-baeruri-pink-strong" : "bg-baeruri-background text-baeruri-secondary"}`} role={tone === "error" ? "alert" : "status"}>{message}</p>;
+}
+
+function ClosedState() {
+  return <section className="border-t border-baeruri-border py-7 text-center"><h2 className="font-baeruri-display text-[20px]">신청 접수가 마감되었어요.</h2><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">현재 참가 신청을 받고 있지 않습니다.</p></section>;
+}
+
+function formatHeldOn(value) {
+  if (!value) return "운영진 안내 예정";
+  const [year, month, day] = value.split("-").map(Number);
+  if (!year || !month || !day) return value;
+  return `${year}. ${month}. ${day}.`;
 }
