@@ -175,7 +175,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   }, [authMember, notificationDirectory.loading]);
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
   const screen = { activeTab, eventDetailTab };
-  const viewer = { authMember, viewMember: qaPreview.member, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, permissions, actualPermissions, viewerMemberId, qaPreviewMode, qaPreviewSurface, canUseQaPreview: Boolean(authMember?.qaRoleSwitch) };
+  const viewer = { authMember, viewMember: qaPreview.member, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, actualIsStaff, permissions, actualPermissions, viewerMemberId, qaPreviewMode, qaPreviewSurface, canUseQaPreview: Boolean(authMember?.qaRoleSwitch) };
   const directories = {
     announcements: announcementDirectory,
     attendance: attendanceDirectory,
