@@ -1,7 +1,45 @@
 import React from "react";
 import { getBaeruriMemberType } from "../../../utils/baeruriFees";
 import { Icon } from "../../ui/Icon";
+import { TOURNAMENT_EVENT_OPTIONS } from "../../../utils/tournaments";
 import { formatMeetingDate, formatMeetingDateLong, getDday, getHomeAttendanceLabel, getHomeGuestStatus } from "./homeUtils";
+
+const TOURNAMENT_EVENT_LABELS = new Map(TOURNAMENT_EVENT_OPTIONS);
+
+export function OpenTournamentCard({ tournament, onApply, desktop = false }) {
+  const heldOn = formatTournamentDate(tournament.held_on);
+  const competitionLabel = tournament.competition_type === "individual_points" ? "개인 점수전" : "팀 대회";
+  const eventLabel = TOURNAMENT_EVENT_LABELS.get(tournament.event_type) || "자체대회";
+
+  return (
+    <section className={desktop ? "mt-8" : "mt-6 border-t border-baeruri-border pt-5"} aria-labelledby={`open-tournament-title-${desktop ? "desktop" : "mobile"}`}>
+      <div className={desktop ? "flex items-center justify-between border-b border-baeruri-text pb-3" : "flex items-center justify-between gap-3 px-1"}>
+        <h2 id={`open-tournament-title-${desktop ? "desktop" : "mobile"}`} className={`font-baeruri-display ${desktop ? "text-[23px]" : "text-[19px]"}`}>자체대회 참가 신청</h2>
+        <span className="rounded-full bg-baeruri-pink-soft px-3 py-1.5 text-xs font-bold text-baeruri-pink">접수 중</span>
+      </div>
+      <article className={`${desktop ? "mt-4" : "mt-3"} rounded-[20px] border border-baeruri-border bg-white p-4`}>
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="trophy" size={21} /></span>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-baeruri-display break-keep text-lg text-baeruri-text">{tournament.name}</h3>
+            <p className="mt-1 text-sm font-medium tabular-nums text-baeruri-secondary">{heldOn}</p>
+            <p className="mt-1 text-xs text-baeruri-muted">{competitionLabel} · {eventLabel}</p>
+          </div>
+        </div>
+        <button type="button" onClick={onApply} className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-baeruri-pink px-4 text-sm font-bold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink focus-visible:ring-offset-2">
+          참가 신청 <Icon name="chevronRight" size={17} />
+        </button>
+      </article>
+    </section>
+  );
+}
+
+function formatTournamentDate(value) {
+  if (!value) return "개최일 확인 중";
+  const [year, month, day] = String(value).split("-").map(Number);
+  if (!year || !month || !day) return String(value);
+  return new Date(year, month - 1, day).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
+}
 
 export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onNavigate, onOpenEvent, onOpenGuest }) {
   const title = event.title || "배루리 정모";

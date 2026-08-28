@@ -5,8 +5,10 @@ import { isActivePartnerRequest } from "../../utils/partnerRequests";
 import { useGuestApplications } from "../../hooks/useGuestApplications";
 import { Icon } from "../ui/Icon";
 import { useMeetingGuestPayments } from "../../hooks/useMeetingGuestPayments";
+import { useOpenTournament } from "../../hooks/useOpenTournament";
+import { buildTournamentApplicationUrl } from "../../services/tournamentEntries";
 import { PinnedAnnouncementCard } from "../announcements/PinnedAnnouncementCard";
-import { DashboardRow, DesktopEventRow, DesktopMenuRow, EmptyMeeting, MeetingLoading, MobileOperatorSummary, MobileWeeklyMeeting, MyStatus, NextMeeting, ProfileCompletionNotice } from "./home/HomeSections";
+import { DashboardRow, DesktopEventRow, DesktopMenuRow, EmptyMeeting, MeetingLoading, MobileOperatorSummary, MobileWeeklyMeeting, MyStatus, NextMeeting, OpenTournamentCard, ProfileCompletionNotice } from "./home/HomeSections";
 import { getDday, getEventSummary, getHomeEvents, getMobileSchedule, getSessionViewerMemberId, isViewerInPartnerRequest } from "./home/homeUtils";
 
 const quickMenus = [
@@ -37,6 +39,11 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
   const isSupabaseGuest = Boolean(currentMember?.supabaseMember && getBaeruriMemberType(currentMember) === "게스트");
   const homeGuestApplications = useGuestApplications({ event: viewerStatusEvent, currentMember, enabled: Boolean(currentMember?.supabaseMember && (isSupabaseGuest || adminMode)) });
   const meetingGuestPayments = useMeetingGuestPayments({ meetingId: weeklyEvent?.id, enabled: Boolean(adminMode && currentMember?.supabaseMember && weeklyEvent) });
+  const openTournament = useOpenTournament(Boolean(currentMember?.supabaseMember));
+  const openTournamentApplication = () => {
+    if (!openTournament) return;
+    window.location.assign(buildTournamentApplicationUrl(openTournament));
+  };
   const viewerVote = viewerStatusEvent && viewerMember ? votes[viewerStatusEvent.id]?.[viewerMember.id] : null;
   const viewerOnsiteStatus = viewerStatusEvent && viewerMember ? attendance?.[`${viewerStatusEvent.id}-${viewerMember.id}`] : null;
   const viewerAttendanceType = viewerStatusEvent && viewerMember ? attendanceTypes?.[viewerStatusEvent.id]?.[viewerMember.id] : null;
@@ -98,6 +105,8 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
           />
         ) : null}
 
+        {openTournament ? <OpenTournamentCard tournament={openTournament} onApply={openTournamentApplication} /> : null}
+
         {currentMember && (!currentMember.birthDate || !currentMember.genderCode) ? <ProfileCompletionNotice onNavigate={onNavigate} /> : null}
 
         {viewerMember ? (
@@ -138,6 +147,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
             {homeEvents.length ? homeEvents.map((event) => (
               <DesktopEventRow key={event.id} event={event} summary={getEventSummary(event, votes, guestDetails, members)} onOpenEvent={onOpenEvent} onOpenGuest={onOpenGuest} adminMode={adminMode} viewerMember={viewerMember} />
             )) : eventsLoading ? <MeetingLoading /> : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} desktop />}
+            {openTournament ? <OpenTournamentCard tournament={openTournament} onApply={openTournamentApplication} desktop /> : null}
           </section>
           <div className="space-y-8">
             <section aria-labelledby="check-title">
