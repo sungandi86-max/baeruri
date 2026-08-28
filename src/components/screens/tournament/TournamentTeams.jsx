@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "../../ui/Button";
 import { EmptyState } from "../../ui/EmptyState";
+import { BAERURI_LEVELS } from "../../../constants/levels";
 
 const EMPTY_TEAM = Object.freeze({ team_name: "", player1: "", player2: "", level: "D", note: "", seed: "" });
 
@@ -54,4 +55,4 @@ function TeamRow({ team, canManage, canMutate, onEdit, onDelete }) {
   return <article className="grid gap-2 px-4 py-4 text-sm min-[900px]:grid-cols-[minmax(110px,1fr)_1.4fr_64px_64px_120px] min-[900px]:items-center min-[900px]:gap-3"><div className="flex items-center gap-2"><strong>{team.team_name}</strong>{team.seed ? <span className="rounded-full bg-baeruri-yellow px-2 py-0.5 text-[11px]">시드 {team.seed}</span> : null}</div><p className="text-baeruri-secondary">{team.player1} · {team.player2}</p><p><span className="min-[900px]:hidden">급수 </span>{team.level || "—"}</p><p><span className="min-[900px]:hidden">조 </span>{team.group_code ? `${team.group_code}조` : "미편성"}</p>{canManage ? <div className="flex justify-end gap-2"><button type="button" disabled={!canMutate} className="min-h-11 rounded-xl border border-baeruri-border px-3 font-semibold disabled:opacity-40" onClick={onEdit}>수정</button><button type="button" disabled={!canMutate} className="min-h-11 rounded-xl px-3 font-semibold text-baeruri-pink-strong disabled:opacity-40" onClick={onDelete}>삭제</button></div> : null}</article>;
 }
 function Input({ label, value, onChange, ...props }) { return <label className="text-xs font-semibold text-baeruri-secondary">{label}<input className="baeruri-input mt-2" value={value} onChange={(event) => onChange(event.target.value)} {...props} /></label>; }
-function SelectLevel({ value, onChange }) { return <label className="text-xs font-semibold text-baeruri-secondary">급수<select className="baeruri-input mt-2" value={value} onChange={(event) => onChange(event.target.value)}>{["S", "A", "B", "C", "D", "E"].map((level) => <option key={level}>{level}</option>)}</select></label>; }
+function SelectLevel({ value, onChange }) { return <label className="text-xs font-semibold text-baeruri-secondary">급수<select className="baeruri-input mt-2" value={value} onChange={(event) => onChange(event.target.value)}>{BAERURI_LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>; }

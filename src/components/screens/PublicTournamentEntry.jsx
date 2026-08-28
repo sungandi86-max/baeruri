@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Button } from "../ui/Button";
 import { fetchPublicTournamentEntryInfo, submitTournamentEntry, getTournamentEntryErrorMessage } from "../../services/tournamentEntries";
 import { TOURNAMENT_EVENT_OPTIONS } from "../../utils/tournaments";
+import { BAERURI_LEVELS } from "../../constants/levels";
 
 const EMPTY_FORM = Object.freeze({ name: "", level: "D", phone: "", note: "" });
 
@@ -101,7 +102,7 @@ function EntryForm({ form, setForm, saving, errorMessage, onSubmit }) {
     <form className="border-t border-baeruri-border pt-5" onSubmit={onSubmit}>
       <div className="space-y-4">
         <Field label="이름" required value={form.name} onChange={(value) => setForm({ ...form, name: value })} placeholder="실명을 입력해주세요" autoComplete="name" />
-        <label className="block text-sm font-semibold text-baeruri-secondary">급수<select className="baeruri-input mt-2" value={form.level} onChange={(event) => setForm({ ...form, level: event.target.value })}>{["S", "A", "B", "C", "D", "E"].map((level) => <option key={level}>{level}</option>)}</select></label>
+        <label className="block text-sm font-semibold text-baeruri-secondary">급수<select className="baeruri-input mt-2" value={form.level} onChange={(event) => setForm({ ...form, level: event.target.value })}>{BAERURI_LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>
         <Field label="연락처" required value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} placeholder="010-0000-0000" inputMode="tel" autoComplete="tel" />
         <label className="block text-sm font-semibold text-baeruri-secondary">비고 <span className="font-normal text-baeruri-muted">선택</span><textarea className="baeruri-input mt-2 min-h-24 resize-y" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="운영진에게 전달할 내용을 입력해주세요" /></label>
       </div>

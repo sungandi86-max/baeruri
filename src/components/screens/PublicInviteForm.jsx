@@ -4,6 +4,7 @@ import { Button } from "../ui/Button";
 import { ToastProvider, useToast } from "../../hooks/useToast";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { isValidBirthDate } from "../../utils/identity";
+import { BAERURI_LEVELS } from "../../constants/levels";
 
 function PublicInviteFormInner() {
   const showToast = useToast();
@@ -120,7 +121,7 @@ function PublicInviteFormInner() {
               <InviteField label="생년월일" required><input type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={form.birthDate} onChange={(e) => setForm((p) => ({ ...p, birthDate: e.target.value }))} className="baeruri-input w-full bg-white tabular-nums" /></InviteField>
               <InviteField label="성별" required><select value={form.gender} onChange={(e) => setForm((p) => ({ ...p, gender: e.target.value }))} className="baeruri-input w-full bg-white"><option value="">성별 선택 *</option><option value="female">여성</option><option value="male">남성</option></select></InviteField>
               <InviteField label="급수" required><select value={form.level} onChange={(e) => setForm((p) => ({ ...p, level: e.target.value }))} className="baeruri-input w-full bg-white">
-                <option value="">급수 선택 *</option><option>S</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option>
+                <option value="">급수 선택 *</option>{BAERURI_LEVELS.map((level) => <option key={level}>{level}</option>)}
               </select></InviteField>
               <p className="break-keep rounded-2xl bg-baeruri-background px-4 py-3 text-xs leading-5 text-baeruri-secondary">회원 유형은 운영진 승인 단계에서 <span className="whitespace-nowrap">게스트·스폰·미스폰</span> 중 하나로 지정됩니다.</p>
               <Button onClick={submit} disabled={photoPending} className="w-full rounded-2xl bg-baeruri-pink py-6 text-white disabled:opacity-50">가입 신청하기</Button>

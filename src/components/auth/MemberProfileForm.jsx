@@ -3,8 +3,8 @@ import { isValidBirthDate } from "../../utils/identity";
 import { removeMemberAvatar, uploadMemberAvatar } from "../../lib/memberAvatars";
 import { supabase } from "../../lib/supabase";
 import { hasValidReferralSource, REFERRAL_SOURCE_OPTIONS } from "../../constants/referrals";
+import { BAERURI_LEVELS } from "../../constants/levels";
 
-const LEVELS = ["S", "A", "B", "C", "D", "E"];
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_AVATAR_BYTES = 8 * 1024 * 1024;
 
@@ -128,7 +128,7 @@ export function MemberProfileForm({ authUser, existingMember = null, onSubmitted
             </ProfileField>
             <ProfileField label="생년월일"><input type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} value={form.birthDate} onChange={(event) => setForm((current) => ({ ...current, birthDate: event.target.value }))} className="baeruri-input w-full bg-white tabular-nums" /></ProfileField>
             <ProfileField label="성별"><select value={form.gender} onChange={(event) => setForm((current) => ({ ...current, gender: event.target.value }))} className="baeruri-input w-full bg-white"><option value="">성별 선택</option><option value="female">여성</option><option value="male">남성</option></select></ProfileField>
-            <ProfileField label="급수"><select value={form.level} onChange={(event) => setForm((current) => ({ ...current, level: event.target.value }))} className="baeruri-input w-full bg-white"><option value="">급수 선택</option>{LEVELS.map((level) => <option key={level}>{level}</option>)}</select></ProfileField>
+            <ProfileField label="급수"><select value={form.level} onChange={(event) => setForm((current) => ({ ...current, level: event.target.value }))} className="baeruri-input w-full bg-white"><option value="">급수 선택</option>{BAERURI_LEVELS.map((level) => <option key={level}>{level}</option>)}</select></ProfileField>
             <fieldset>
               <legend className="mb-2 text-sm font-semibold">배루리를 어디서 알게 되셨나요?<span className="ml-1 text-baeruri-pink-strong">*</span></legend>
               <div className="grid grid-cols-2 gap-2">

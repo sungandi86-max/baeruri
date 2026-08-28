@@ -1,6 +1,5 @@
 import React from "react";
-
-const LEVELS = ["S", "A", "B", "C", "D", "E"];
+import { BAERURI_LEVELS } from "../../../constants/levels";
 
 export function ProfileEditForm({
   member,
@@ -78,7 +77,7 @@ export function ProfileEditForm({
             className="baeruri-input w-full bg-white"
           >
             <option value="">급수 선택</option>
-            {LEVELS.map((level) => (
+            {BAERURI_LEVELS.map((level) => (
               <option key={level}>{level}</option>
             ))}
           </select>

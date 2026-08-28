@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Button } from "../../ui/Button";
+import { BAERURI_LEVELS } from "../../../constants/levels";
 
 export function TournamentPairDialog({ entries, saving, onClose, onConfirm }) {
   const [form, setForm] = useState({ teamName: "", level: "D", note: "" });
@@ -27,7 +28,7 @@ export function TournamentPairDialog({ entries, saving, onClose, onConfirm }) {
         <div className="mt-4 grid grid-cols-2 gap-3">{entries.map((entry, index) => <div key={entry.id} className="rounded-2xl bg-baeruri-background p-4"><p className="text-xs text-baeruri-muted">선수 {index + 1}</p><strong className="mt-1 block break-keep">{entry.name}</strong><span className="mt-1 block text-sm text-baeruri-secondary">{entry.level || "급수 미입력"}</span></div>)}</div>
         <form className="mt-5 space-y-4" onSubmit={submit}>
           <Field label="팀명" value={form.teamName} onChange={(value) => setForm({ ...form, teamName: value })} />
-          <label className="block text-sm font-semibold text-baeruri-secondary">팀 급수<select className="baeruri-input mt-2" value={form.level} onChange={(event) => setForm({ ...form, level: event.target.value })}>{["S", "A", "B", "C", "D", "E"].map((level) => <option key={level}>{level}</option>)}</select></label>
+          <label className="block text-sm font-semibold text-baeruri-secondary">팀 급수<select className="baeruri-input mt-2" value={form.level} onChange={(event) => setForm({ ...form, level: event.target.value })}>{BAERURI_LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>
           <Field label="비고" value={form.note} onChange={(value) => setForm({ ...form, note: value })} placeholder="선택 입력" />
           {message ? <p className="text-sm text-baeruri-pink-strong" role="alert">{message}</p> : null}
           <div className="flex gap-2"><Button type="button" variant="outline" className="flex-1" onClick={onClose}>취소</Button><Button type="submit" className="flex-1" disabled={saving}>{saving ? "팀 생성 중..." : "팀 만들기"}</Button></div>

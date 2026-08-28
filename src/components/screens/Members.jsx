@@ -6,8 +6,9 @@ import { Icon } from "../ui/Icon";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
 import { getMemberDisplayName } from "../../utils/identity";
 import { CLUB_LEADER_ROLE, MEMBER_ROLE, OPERATOR_ROLE, isRepresentativeOperatorRole, normalizeUserRoles } from "../../constants/roles";
+import { BAERURI_LEVELS } from "../../constants/levels";
 
-const LEVELS = ["전체", "S", "A", "B", "C", "D", "E"];
+const LEVEL_FILTERS = ["전체", ...BAERURI_LEVELS];
 const MEMBER_TYPES = ["전체", "스폰", "미스폰", "게스트"];
 
 export function Members({
@@ -111,7 +112,7 @@ export function Members({
       <div className="border-b border-baeruri-border p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px_140px]">
           <label className="relative"><span className="sr-only">회원 검색</span><Icon name="users" size={18} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-baeruri-muted" /><input value={keyword} onChange={(event) => setKeyword(event.target.value)} className="baeruri-input w-full !pl-11" placeholder="실명 검색" /></label>
-          <select aria-label="급수 필터" value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)} className="baeruri-input w-full bg-white">{LEVELS.map((level) => <option key={level} value={level}>{level === "전체" ? "전체 급수" : `${level}급`}</option>)}</select>
+          <select aria-label="급수 필터" value={levelFilter} onChange={(event) => setLevelFilter(event.target.value)} className="baeruri-input w-full bg-white">{LEVEL_FILTERS.map((level) => <option key={level} value={level}>{level === "전체" ? "전체 급수" : `${level}급`}</option>)}</select>
           <select aria-label="회원 유형 필터" value={memberTypeFilter} onChange={(event) => setMemberTypeFilter(event.target.value)} className="baeruri-input w-full bg-white">{MEMBER_TYPES.map((type) => <option key={type}>{type === "전체" ? "전체 유형" : type}</option>)}</select>
         </div><p className="mt-3 text-xs text-baeruri-secondary">검색 결과 {filtered.length}명</p>
       </div>
