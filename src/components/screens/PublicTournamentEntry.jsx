@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/Button";
+import { useSupabaseAuth } from "../../hooks/useSupabaseAuth";
 import { fetchPublicTournamentEntryInfo, submitTournamentEntry, getTournamentEntryErrorMessage } from "../../services/tournamentEntries";
 import { TOURNAMENT_EVENT_OPTIONS } from "../../utils/tournaments";
 import { BAERURI_LEVELS } from "../../constants/levels";
@@ -7,12 +8,35 @@ import { BAERURI_LEVELS } from "../../constants/levels";
 const EMPTY_FORM = Object.freeze({ name: "", level: "D", phone: "", note: "" });
 
 export function PublicTournamentEntry({ tournamentId }) {
+  const auth = useSupabaseAuth();
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [tournament, setTournament] = useState(null);
   const [tournamentState, setTournamentState] = useState("loading");
+  const appliedMemberId = useRef("");
+  const touchedFields = useRef(new Set());
+
+  const approvedMember = auth.currentMember?.approvalStatus === "approved"
+    && auth.currentMember?.supabaseMember?.status === "active"
+    ? auth.currentMember
+    : null;
+
+  useEffect(() => {
+    if (!approvedMember?.id || appliedMemberId.current === approvedMember.id) return;
+    appliedMemberId.current = approvedMember.id;
+    setForm((current) => ({
+      ...current,
+      name: touchedFields.current.has("name") ? current.name : approvedMember.name || current.name,
+      level: touchedFields.current.has("level") || !BAERURI_LEVELS.includes(approvedMember.level) ? current.level : approvedMember.level,
+    }));
+  }, [approvedMember]);
+
+  const updateFormField = (field, value) => {
+    touchedFields.current.add(field);
+    setForm((current) => ({ ...current, [field]: value }));
+  };
 
   useEffect(() => {
     let active = true;
@@ -70,7 +94,7 @@ export function PublicTournamentEntry({ tournamentId }) {
             {tournamentState === "error" ? <PublicInfoState message="대회 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요." tone="error" /> : null}
             {tournamentState === "ready" ? <TournamentSummary tournament={tournament} /> : null}
             {tournamentState === "ready" && tournament?.is_entry_open && submitted ? <SuccessState /> : null}
-            {tournamentState === "ready" && tournament?.is_entry_open && !submitted ? <EntryForm form={form} setForm={setForm} saving={saving} errorMessage={errorMessage} onSubmit={submit} /> : null}
+            {tournamentState === "ready" && tournament?.is_entry_open && !submitted ? <EntryForm form={form} onFieldChange={updateFormField} saving={saving} errorMessage={errorMessage} onSubmit={submit} memberPrefilled={Boolean(approvedMember)} /> : null}
             {tournamentState === "ready" && !tournament?.is_entry_open ? <ClosedState /> : null}
           </div>
         </div>
@@ -97,14 +121,15 @@ function TournamentSummary({ tournament }) {
   );
 }
 
-function EntryForm({ form, setForm, saving, errorMessage, onSubmit }) {
+function EntryForm({ form, onFieldChange, saving, errorMessage, onSubmit, memberPrefilled = false }) {
   return (
     <form className="border-t border-baeruri-border pt-5" onSubmit={onSubmit}>
+      {memberPrefilled ? <p className="mb-4 break-keep rounded-xl bg-baeruri-pink-soft px-4 py-3 text-sm leading-5 text-baeruri-pink-strong">회원 정보로 일부 항목을 자동 입력했어요.</p> : null}
       <div className="space-y-4">
-        <Field label="이름" required value={form.name} onChange={(value) => setForm({ ...form, name: value })} placeholder="실명을 입력해주세요" autoComplete="name" />
-        <label className="block text-sm font-semibold text-baeruri-secondary">급수<select className="baeruri-input mt-2" value={form.level} onChange={(event) => setForm({ ...form, level: event.target.value })}>{BAERURI_LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>
-        <Field label="연락처" required value={form.phone} onChange={(value) => setForm({ ...form, phone: value })} placeholder="010-0000-0000" inputMode="tel" autoComplete="tel" />
-        <label className="block text-sm font-semibold text-baeruri-secondary">비고 <span className="font-normal text-baeruri-muted">선택</span><textarea className="baeruri-input mt-2 min-h-24 resize-y" value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} placeholder="운영진에게 전달할 내용을 입력해주세요" /></label>
+        <Field label="이름" required value={form.name} onChange={(value) => onFieldChange("name", value)} placeholder="실명을 입력해주세요" autoComplete="name" />
+        <label className="block text-sm font-semibold text-baeruri-secondary">급수<select className="baeruri-input mt-2" value={form.level} onChange={(event) => onFieldChange("level", event.target.value)}>{BAERURI_LEVELS.map((level) => <option key={level}>{level}</option>)}</select></label>
+        <Field label="연락처" required value={form.phone} onChange={(value) => onFieldChange("phone", value)} placeholder="010-0000-0000" inputMode="tel" autoComplete="tel" />
+        <label className="block text-sm font-semibold text-baeruri-secondary">비고 <span className="font-normal text-baeruri-muted">선택</span><textarea className="baeruri-input mt-2 min-h-24 resize-y" value={form.note} onChange={(event) => onFieldChange("note", event.target.value)} placeholder="운영진에게 전달할 내용을 입력해주세요" /></label>
       </div>
       {errorMessage ? <p className="mt-4 rounded-xl bg-baeruri-pink-soft px-4 py-3 text-sm text-baeruri-pink-strong" role="alert">{errorMessage}</p> : null}
       <Button type="submit" className="mt-5 w-full" disabled={saving}>{saving ? "신청 중..." : "참가 신청하기"}</Button>
