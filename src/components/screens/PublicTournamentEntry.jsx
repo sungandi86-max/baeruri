@@ -1,14 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/Button";
-import { useSupabaseAuth } from "../../hooks/useSupabaseAuth";
 import { fetchPublicTournamentEntryInfo, submitTournamentEntry, getTournamentEntryErrorMessage } from "../../services/tournamentEntries";
 import { TOURNAMENT_EVENT_OPTIONS } from "../../utils/tournaments";
 import { BAERURI_LEVELS } from "../../constants/levels";
 
 const EMPTY_FORM = Object.freeze({ name: "", level: "D", phone: "", note: "" });
 
-export function PublicTournamentEntry({ tournamentId }) {
-  const auth = useSupabaseAuth();
+export function PublicTournamentEntry({ tournamentId, auth }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -94,7 +92,8 @@ export function PublicTournamentEntry({ tournamentId }) {
             {tournamentState === "error" ? <PublicInfoState message="대회 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요." tone="error" /> : null}
             {tournamentState === "ready" ? <TournamentSummary tournament={tournament} /> : null}
             {tournamentState === "ready" && tournament?.is_entry_open && submitted ? <SuccessState /> : null}
-            {tournamentState === "ready" && tournament?.is_entry_open && !submitted ? <EntryForm form={form} onFieldChange={updateFormField} saving={saving} errorMessage={errorMessage} onSubmit={submit} memberPrefilled={Boolean(approvedMember)} /> : null}
+            {tournamentState === "ready" && tournament?.is_entry_open && !submitted && auth.initialLoading ? <PublicInfoState message="회원 정보를 확인하고 있어요." /> : null}
+            {tournamentState === "ready" && tournament?.is_entry_open && !submitted && !auth.initialLoading ? <EntryForm form={form} onFieldChange={updateFormField} saving={saving} errorMessage={errorMessage} onSubmit={submit} memberPrefilled={Boolean(approvedMember)} /> : null}
             {tournamentState === "ready" && !tournament?.is_entry_open ? <ClosedState /> : null}
           </div>
         </div>

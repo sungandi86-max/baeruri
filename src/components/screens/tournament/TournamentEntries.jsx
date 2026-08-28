@@ -37,6 +37,10 @@ export function TournamentEntries({ tournament, entries, teams, loading, saving,
     }
   };
 
+  const openApplicationLink = () => {
+    window.location.assign(buildTournamentApplicationUrl(tournament));
+  };
+
   const changeStatus = async (entry, status) => {
     const result = await onSetStatus(entry.id, status);
     showToast(result.ok ? statusMessage(status) : result.message, result.ok ? "green" : "amber");
@@ -54,7 +58,10 @@ export function TournamentEntries({ tournament, entries, teams, loading, saving,
     <section className="baeruri-panel p-4 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div><p className="text-xs font-semibold text-baeruri-pink">외부 참가 신청</p><h2 className="font-baeruri-display mt-1 text-[21px]">참가자 {entries.length}명</h2><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">{pairingEnabled ? "개별 신청자 두 명을 선택해 기존 자체대회 팀으로 연결합니다." : "개인 참가자를 확인하고 경기 구성에 사용할 대기 상태를 관리합니다."}</p></div>
-        <Button type="button" variant="outline" className="shrink-0" onClick={copyApplicationLink}>참가 신청 링크 복사</Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button type="button" variant="outline" className="shrink-0" onClick={openApplicationLink}>신청 링크 열기</Button>
+          <Button type="button" variant="outline" className="shrink-0" onClick={copyApplicationLink}>참가 신청 링크 복사</Button>
+        </div>
       </div>
 
       <div className="mt-5 flex gap-2 overflow-x-auto pb-1" aria-label="참가자 상태 필터">{FILTERS.map(([key, label]) => <button key={key} type="button" onClick={() => setFilter(key)} className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${filter === key ? "bg-baeruri-pink-soft text-baeruri-pink-strong" : "bg-baeruri-background text-baeruri-secondary"}`}>{label} {countStatus(entries, key)}</button>)}</div>

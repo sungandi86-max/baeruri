@@ -1,13 +1,10 @@
 import React from "react";
-import { useSupabaseAuth } from "../../hooks/useSupabaseAuth";
 import { MemberProfileForm } from "./MemberProfileForm";
 import { AuthStatusScreen } from "./AuthStatusScreen";
 import { AppShell } from "../layout/AppShell";
 import { hasRequiredMemberProfile } from "../../utils/identity";
 
-export function AuthGate() {
-  const auth = useSupabaseAuth();
-
+export function AuthGate({ auth }) {
   if (auth.initialLoading) return <AuthStatusScreen mode="loading" />;
 
   if (!auth.session) {
