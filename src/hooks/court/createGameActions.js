@@ -1,3 +1,4 @@
+import { validateDrawPlayers } from "../../utils/drawSafety";
 import { applyCompletedGameToPartnerRequests } from "../../utils/partnerRequests";
 import { parseCourtNumber } from "./courtModel";
 
@@ -11,14 +12,17 @@ export function createGameActions(context) {
   } = context;
 
   const startManualGame = async () => {
-    if (!canManage) return showToast("운영진만 자유대진을 시작할 수 있어요", "amber");
+    const live = context.getCurrentState?.() || context;
+    if (String(live.selectedEvent?.id) !== String(selectedEvent?.id)) return showToast("정모가 변경됐어요. 다시 확인해주세요", "amber");
+    if (!live.canManage) return showToast("운영진만 자유대진을 시작할 수 있어요", "amber");
     if (supabaseMode && !queueWritable) return showToast("Supabase 대기열 연결을 확인한 뒤 다시 시도해주세요", "amber");
     if (!selectedEvent?.id) return showToast("먼저 정모를 선택해주세요", "amber");
     const players = manualPlayers.filter(Boolean);
     if (players.length !== 4 || new Set(players).size !== 4) return showToast("서로 다른 선수 4명을 선택해주세요", "amber");
-    if (players.some((player) => !activeQueue.includes(player))) return showToast("현재 대기 중인 선수만 자유대진에 배정할 수 있어요", "amber");
+    if (validateDrawPlayers(players, { members: live.members, guestDetails: live.guestDetails, playing: live.currentCourtPlayers }) || players.some((id) => !live.isParticipantEligible(id))) return showToast("참석 상태를 다시 확인해주세요", "amber");
+    if (players.some((player) => !live.activeQueue.includes(player))) return showToast("현재 대기 중인 선수만 자유대진에 배정할 수 있어요", "amber");
     if (players.some((player) => currentCourtPlayers.includes(player))) return showToast("이미 경기 중인 선수는 자유대진에 배정할 수 없어요", "amber");
-    const openCourt = activeCourts.find((court) => court.status !== "경기중");
+    const openCourt = live.activeCourts.find((court) => court.status !== "경기중");
     if (!openCourt) return showToast("비어 있는 코트가 없습니다", "amber");
     let startedAt = Date.now();
     let gameId = `${selectedEvent.id}-${openCourt.name}-${startedAt}`;
@@ -41,11 +45,15 @@ export function createGameActions(context) {
   };
 
   const replaceCourtPlayer = async (courtName, currentPlayer, replacementPlayer) => {
-    if (!canManage) return showToast("운영진만 선수를 교체할 수 있어요", "amber");
+    const live = context.getCurrentState?.() || context;
+    if (String(live.selectedEvent?.id) !== String(selectedEvent?.id)) return showToast("정모가 변경됐어요. 다시 확인해주세요", "amber");
+    if (!live.canManage) return showToast("운영진만 선수를 교체할 수 있어요", "amber");
     if (supabaseMode && !queueWritable) return showToast("Supabase 대기열 연결을 확인한 뒤 다시 시도해주세요", "amber");
     if (!replacementPlayer || currentPlayer === replacementPlayer) return;
-    const court = activeCourts.find((item) => item.name === courtName);
-    if (!court || court.status !== "경기중" || !activeQueue.includes(replacementPlayer)) return showToast("현재 대기 중인 선수만 교체할 수 있어요", "amber");
+    if (!live.isParticipantEligible(replacementPlayer) || live.currentCourtPlayers.includes(replacementPlayer)) return showToast("현재 참석한 대기 선수만 교체할 수 있어요", "amber");
+    const court = live.activeCourts.find((item) => item.name === courtName);
+    if (!court || court.status !== "경기중" || !live.activeQueue.includes(replacementPlayer)) return showToast("현재 대기 중인 선수만 교체할 수 있어요", "amber");
+    if (![...court.a, ...court.b].includes(currentPlayer)) return showToast("선수가 변경됐어요. 코트를 다시 확인해주세요", "amber");
     const nextA = court.a.map((player) => player === currentPlayer ? replacementPlayer : player);
     const nextB = court.b.map((player) => player === currentPlayer ? replacementPlayer : player);
     if (supabaseMode) {
@@ -55,22 +63,30 @@ export function createGameActions(context) {
       if (!result.ok) return showToast(result.message, "amber");
       await supabaseQueue.refresh();
     }
+    const returning = live.isParticipantEligible(currentPlayer) ? [currentPlayer] : [];
     setCourts((current) => current.map((item) => item.name === courtName ? { ...item, a: nextA, b: nextB } : item));
     if (!supabaseMode) {
-      setQueue((current) => [currentPlayer, ...current.filter((player) => player !== replacementPlayer && player !== currentPlayer)]);
-      markQueueJoined([currentPlayer]);
+      setQueue((current) => [...returning, ...current.filter((player) => player !== replacementPlayer && player !== currentPlayer)]);
+      markQueueJoined(returning);
       clearQueueJoined([replacementPlayer]);
     }
     showToast(`${displayName(currentPlayer)} → ${displayName(replacementPlayer)} 교체 완료`, "green");
   };
 
   const startGame = async () => {
+    const live = context.getCurrentState?.() || context;
+    if (!live.canManage) return showToast("운영진만 경기를 시작할 수 있어요", "amber");
+    if (String(live.selectedEvent?.id) !== String(selectedEvent?.id)) return showToast("정모가 변경됐어요. 대진을 다시 확인해주세요", "amber");
     if (supabaseMode && !queueWritable) return showToast("Supabase 대기열 연결을 확인한 뒤 다시 시도해주세요", "amber");
     if (!selectedEvent?.id) return showToast("먼저 정모를 선택해주세요", "amber");
     if (!next) return showToast("대기열에 4명 이상 필요합니다", "amber");
     if (next.court === "대기") return showToast("비어 있는 코트가 없습니다", "amber");
-    if (next.matchId && activeCourts.some((court) => court.name === next.court && court.status === "경기중")) return showToast("해당 코트의 현재 경기를 먼저 종료해주세요", "amber");
+    const target = live.activeCourts.find((court) => court.name === next.court);
+    if (!target || target.status !== "대기") return showToast("해당 코트의 현재 경기를 먼저 종료해주세요", "amber");
+    if (!Array.isArray(next.a) || !Array.isArray(next.b) || next.a.length !== 2 || next.b.length !== 2) return showToast("서로 다른 선수 4명이 필요합니다", "amber");
     const players = [...next.a, ...next.b];
+    const invalid = validateDrawPlayers(players, { members: live.members, guestDetails: live.guestDetails, playing: live.currentCourtPlayers });
+    if (invalid || players.some((id) => !live.isParticipantEligible(id) || !live.activeQueue.includes(id))) return showToast("참석 상태와 대기열이 변경됐어요. 대진을 다시 확인해주세요", "amber");
     let startedAt = Date.now();
     let gameId = `${selectedEvent.id}-${next.court}-${startedAt}`;
     if (supabaseMode) {
@@ -100,8 +116,11 @@ export function createGameActions(context) {
   };
 
   const endGame = async (courtName, winner = "무기록") => {
+    const live = context.getCurrentState?.() || context;
+    if (String(live.selectedEvent?.id) !== String(selectedEvent?.id)) return showToast("정모가 변경됐어요. 다시 확인해주세요", "amber");
+    if (!live.canManage) return;
     if (!selectedEvent?.id) return showToast("먼저 정모를 선택해주세요", "amber");
-    const court = (supabaseMode ? activeCourts : safeCourts).find((item) => item.name === courtName);
+    const court = (supabaseMode ? live.activeCourts : live.safeCourts).find((item) => item.name === courtName);
     if (!court || court.status !== "경기중") return;
     const gameId = court.gameId || `${selectedEvent.id}-${courtName}-${court.startedAt || Date.now()}`;
     if (supabaseMode) {
@@ -117,8 +136,9 @@ export function createGameActions(context) {
     setGameResults((current) => [completedGame, ...current.filter((game) => String(game.id) !== String(gameId))].slice(0, 50));
     setPartnerRequests((current) => applyCompletedGameToPartnerRequests(current, { eventId: selectedEvent.id, game: completedGame }));
     if (!supabaseMode) {
-      setQueue((current) => [...current, ...[...court.a, ...court.b].filter((player) => !current.includes(player))]);
-      markQueueJoined([...court.a, ...court.b]);
+      const returning = [...court.a, ...court.b].filter(live.isParticipantEligible);
+      setQueue((current) => [...current, ...returning.filter((player) => !current.includes(player))]);
+      markQueueJoined(returning);
     }
     setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
     showToast(`${courtName} 경기 종료 · ${winner}`, "amber");

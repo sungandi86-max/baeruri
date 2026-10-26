@@ -1,3 +1,4 @@
+import { validateDrawPlayers } from "./drawSafety";
 import { isActivePartnerRequest } from "./partnerRequests";
 
 export function makeNext({
@@ -15,6 +16,7 @@ export function makeNext({
   supportBeginner,
   levelScores,
 }) {
+  if (validateDrawPlayers(activeQueue, { members, guestDetails, playing: activeCourts.filter((court) => court.status === "경기중").flatMap((court) => [...court.a, ...court.b]) })) return null;
   if (activeQueue.length < 4) return null;
 
   const findGuest = (name) => {

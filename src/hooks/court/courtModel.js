@@ -22,7 +22,8 @@ export function normalizeCourt(court, index) {
 
 export function buildSupabaseCourts(matches, courtCount) {
   const playing = matches.filter((match) => match.status === "playing");
-  return Array.from({ length: courtCount }, (_, index) => {
+  const visibleCount = Math.max(courtCount, ...playing.map((match) => Number(match.court_number)));
+  return Array.from({ length: visibleCount }, (_, index) => {
     const courtNumber = index + 1;
     const match = playing.find((item) => Number(item.court_number) === courtNumber);
     if (!match) return { name: `${courtNumber}코트`, status: "대기", a: [], b: [], startedAt: null, gameId: null };
@@ -61,4 +62,13 @@ export function combineRealtimeStatus(matchStatus, queueStatus) {
 
 export function resolveExternalCourtEventId(eventId, events) {
   return eventId || events[0]?.id || "";
+}
+
+// Keep in-flight games visible even if another screen changes the configured count.
+export function selectActiveCourts(courts, count) {
+  return courts.filter((court) => court.name !== "직코").filter((court, index) => index < count || court.status === "경기중");
+}
+
+export function canReduceCourtCount(courts, count) {
+  return !courts.filter((court) => court.name !== "직코").slice(count).some((court) => court.status === "경기중");
 }

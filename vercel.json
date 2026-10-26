@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "codex/meeting-safety-phase1": false } },
   "headers": [
     {
       "source": "/sw.js",

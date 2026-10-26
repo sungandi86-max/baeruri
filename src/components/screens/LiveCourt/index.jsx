@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { CourtCountSelector } from "../../ui/CourtCountSelector";
+import { canReduceCourtCount } from "../../../hooks/court/courtModel";
 import { useCourt } from "../../../hooks/useCourt";
 import { useToast } from "../../../hooks/useToast";
 import { getMeetingMutationErrorMessage } from "../../../services/meetings";
@@ -78,6 +79,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   useEffect(() => { setCourtCountError(""); }, [selectedEvent?.id, selectedEvent?.courtCount]);
   const changeCourtCount = async (nextCourtCount) => {
     if (!selectedEvent || !onUpdateCourtCount || Number(selectedEvent.courtCount) === nextCourtCount) return;
+    if (!canReduceCourtCount(court.activeCourts, nextCourtCount)) return showToast("줄이려는 코트의 경기를 먼저 종료해주세요", "amber");
     setCourtCountSaving(true);
     setCourtCountError("");
     try {
