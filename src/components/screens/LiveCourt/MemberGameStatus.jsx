@@ -63,9 +63,9 @@ export function MemberGameStatus({ activeCourts, next, queue, paused, viewerMemb
         {next ? <p className="mt-3 break-keep text-sm font-semibold leading-6">{displayTeam(next.a)} <span className="mx-2 text-baeruri-muted">vs</span> {displayTeam(next.b)}</p> : <p className="mt-3 text-sm text-baeruri-secondary">대기 인원을 반영해 다음 경기를 준비하고 있어요.</p>}
       </section>
 
-      <section className="flex items-center justify-between gap-3 border-y border-baeruri-border py-3" aria-label="내 게임 상태">
-        <div><p className="text-xs font-semibold text-baeruri-pink">내 상태</p><p className="mt-1 text-sm font-semibold">{viewerStatus}</p></div>
-        <span className="shrink-0 text-xs text-baeruri-muted">기록·결과는 상단 탭</span>
+      <section className="flex flex-col gap-2 border-y border-baeruri-border py-3 min-[390px]:flex-row min-[390px]:items-center min-[390px]:justify-between min-[390px]:gap-3" aria-label="내 게임 상태">
+        <div className="min-w-0"><p className="text-xs font-semibold text-baeruri-pink">내 상태</p><p className="mt-1 break-keep text-sm font-semibold">{viewerStatus}</p></div>
+        <span className="text-xs text-baeruri-muted min-[390px]:shrink-0">기록·결과는 상단 탭</span>
       </section>
     </div>
   );

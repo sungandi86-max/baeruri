@@ -20,9 +20,18 @@ import { QA_PREVIEW_MODE } from "../../constants/qaPreview";
 import { QaPreviewBanner } from "../ui/QaPreviewSwitcher";
 import { useQaPreview } from "../../hooks/useQaPreview";
 
-export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null }) {
-  const [activeTab, setActiveTab] = useState("홈");
-  const [eventDetailTab, setEventDetailTab] = useState("참가자");
+const APP_HISTORY_STATE_KEY = "baeruriAppScreen";
+
+export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null, initialTab = "홈", initialEventDetailTab = "참가자", initialRoles = ["회원"], remoteDataEnabled = true }) {
+  const initialHistoryScreen = useRef(readAppHistoryScreen()).current;
+  const [activeTab, setActiveTab] = useState(initialHistoryScreen?.activeTab || initialTab);
+  const [eventDetailTab, setEventDetailTab] = useState(initialHistoryScreen?.eventDetailTab || initialEventDetailTab);
+  const [activeNavigationOwnerId, setActiveNavigationOwnerId] = useState(initialHistoryScreen?.ownerId || null);
+  const currentScreenRef = useRef({
+    activeTab: initialHistoryScreen?.activeTab || initialTab,
+    eventDetailTab: initialHistoryScreen?.eventDetailTab || initialEventDetailTab,
+    ownerId: initialHistoryScreen?.ownerId || null,
+  });
   const [announcementCreateRequested, setAnnouncementCreateRequested] = useState(false);
   const [storedMembers, setMembers] = useLocalStorageState("funcock-members", []);
   const [storedEvents, setStoredEvents] = useLocalStorageState("funcock-events", []);
@@ -30,8 +39,25 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const [payments, setPayments] = useLocalStorageState("funcock-payments", []);
   const [attendance, setAttendance] = useLocalStorageState("funcock-attendance", {});
   const [archivedEventIds, setArchivedEventIds] = useLocalStorageState(BAERURI_STORAGE_KEYS.archivedEventIds, []);
-  const [legacyRoles, setCurrentRoles] = useState(["회원"]);
-  const qa = useQaPreview({ authMember, legacyRoles, onSignOut, setActiveTab });
+  const [legacyRoles, setCurrentRoles] = useState(initialRoles);
+  const commitNavigation = (nextTab, options = {}) => {
+    const current = currentScreenRef.current;
+    const next = {
+      activeTab: nextTab,
+      eventDetailTab: options.eventDetailTab || current.eventDetailTab,
+      ownerId: options.ownerId ?? null,
+    };
+    const sameScreen = current.activeTab === next.activeTab && current.eventDetailTab === next.eventDetailTab;
+    if (sameScreen && current.ownerId === next.ownerId) return;
+
+    const nextHistoryState = { ...window.history.state, [APP_HISTORY_STATE_KEY]: next };
+    window.history[sameScreen || options.replace ? "replaceState" : "pushState"](nextHistoryState, "", window.location.href);
+    currentScreenRef.current = next;
+    setActiveTab(next.activeTab);
+    setEventDetailTab(next.eventDetailTab);
+    setActiveNavigationOwnerId(next.ownerId);
+  };
+  const qa = useQaPreview({ authMember, legacyRoles, onSignOut, setActiveTab: commitNavigation });
   const { actualRoles, actualIsStaff, actualPermissions, mode: qaPreviewMode, surface: qaPreviewSurface, preview: qaPreview } = qa;
   const currentRoles = qaPreview.roles;
   const [adminPassword] = useLocalStorageState("funcock-admin-password", "fc2026");
@@ -40,6 +66,20 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const [pwInput, setPwInput] = useState("");
   const [pwError, setPwError] = useState(false);
   const mainScrollRef = useRef(null);
+  useEffect(() => {
+    const initialScreen = currentScreenRef.current;
+    window.history.replaceState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: initialScreen }, "", window.location.href);
+    const handlePopState = (event) => {
+      const restored = readAppHistoryScreen(event.state);
+      if (!restored) return;
+      currentScreenRef.current = restored;
+      setActiveTab(restored.activeTab);
+      setEventDetailTab(restored.eventDetailTab);
+      setActiveNavigationOwnerId(restored.ownerId);
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
   useEffect(() => {
     document.documentElement.classList.add("baeruri-app-shell-active");
     document.body.classList.add("baeruri-app-shell-active");
@@ -52,61 +92,63 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     if (mainScrollRef.current) mainScrollRef.current.scrollTop = 0;
   }, [activeTab]);
   const handleRoleSelect = (value, targetTab = "홈") => {
-    if (value === MEMBER_ROLE) { setCurrentRoles([MEMBER_ROLE]); setActiveTab("홈"); return; }
+    if (value === MEMBER_ROLE) { setCurrentRoles([MEMBER_ROLE]); commitNavigation("홈", { ownerId: "home" }); return; }
     setPendingRole(value); setPendingTab(targetTab); setPwInput(""); setPwError(false);
   };
   const confirmPassword = () => {
-    if (pwInput === adminPassword) { setCurrentRoles(normalizeUserRoles([pendingRole])); setActiveTab(pendingTab); setPendingRole(null); setPendingTab("홈"); setPwInput(""); }
+    if (pwInput === adminPassword) { setCurrentRoles(normalizeUserRoles([pendingRole])); commitNavigation(pendingTab); setPendingRole(null); setPendingTab("홈"); setPwInput(""); }
     else setPwError(true);
   };
   const cancelPassword = () => { setPendingRole(null); setPendingTab("홈"); setPwInput(""); setPwError(false); };
   const isStaff = isStaffRole(currentRoles);
   const permissions = qaPreview.permissions;
-  const notificationNavigation = useNotificationNavigation({ isStaff, setActiveTab });
-  const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember), currentAuthUserId: authMember?.authUserId, managementMode: actualIsStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
-  const membersViewSource = authMember ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
+  const notificationNavigation = useNotificationNavigation({ isStaff, setActiveTab: commitNavigation });
+  const remoteAuthEnabled = Boolean(authMember && remoteDataEnabled);
+  const memberDirectory = useSupabaseMembers({ enabled: remoteAuthEnabled, currentAuthUserId: authMember?.authUserId, managementMode: actualIsStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = remoteAuthEnabled && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
+  const membersViewSource = remoteAuthEnabled ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
-  const meetingDirectory = useSupabaseMeetings({ enabled: Boolean(authMember), includeCancelled: actualIsStaff });
-  const meetingSource = authMember ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
+  const meetingDirectory = useSupabaseMeetings({ enabled: remoteAuthEnabled, includeCancelled: actualIsStaff });
+  const meetingSource = remoteAuthEnabled ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const events = meetingSource === "supabase" ? meetingDirectory.events : storedEvents;
   const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
   const archivedIdSet = new Set(archivedEventIds.map(String));
   const visibleEvents = meetingSource === "supabase" ? events : events.filter((event) => !archivedIdSet.has(String(event.id)));
-  const attendanceDirectory = useMeetingAttendance({ enabled: Boolean(authMember && meetingSource === "supabase"), events: visibleEvents });
+  const attendanceDirectory = useMeetingAttendance({ enabled: Boolean(remoteAuthEnabled && meetingSource === "supabase"), events: visibleEvents });
   const effectiveVotes = mergeAttendanceVotes(votes, attendanceDirectory.voteMap);
   const effectiveAttendance = mergeAttendanceStatus(attendance, attendanceDirectory.onsiteMap);
   const viewerMemberId = authMember?.id ?? members.find((member) => member?.isCurrentUser === true)?.id ?? null;
-  const notificationDirectory = useNotifications({ enabled: Boolean(authMember), recipientMemberId: viewerMemberId });
+  const notificationDirectory = useNotifications({ enabled: remoteAuthEnabled, recipientMemberId: viewerMemberId });
   const handledPushNotificationId = useRef("");
-  const announcementDirectory = useAnnouncements({ enabled: Boolean(authMember), isStaff });
+  const announcementDirectory = useAnnouncements({ enabled: remoteAuthEnabled, isStaff });
   const isMemberMode = !isStaff;
-  const pendingMembers = usePendingMembers(Boolean(authMember && actualIsStaff));
+  const pendingMembers = usePendingMembers(Boolean(remoteAuthEnabled && actualIsStaff));
   const refreshMembershipData = async () => Promise.all([pendingMembers.refresh(), memberDirectory.refresh()]);
   const refreshOwnProfile = async () => Promise.all([onRefreshAuthMember?.(), memberDirectory.refresh()]);
   const desktopNavigation = getVisibleNavigationHubs(actualRoles, "desktop", authMember);
   const bottomNavigation = getMobileNavigationHubs(currentRoles, qaPreview.member);
   const changeQaPreviewMode = qa.changeMode;
   const handleSignOut = qa.signOut;
-  const navigateTo = (tabName) => {
+  const navigateTo = (tabName, options = {}) => {
     notificationNavigation.clearContextForRoute(tabName);
+    const ownerId = options.ownerId ?? (currentScreenRef.current.activeTab === "홈" ? "home" : currentScreenRef.current.activeTab === "더보기" ? "all-menu" : null);
     if (tabName === "현장모드" && isMemberMode) {
       const event = getPrimaryEvent(visibleEvents);
-      if (!event) { setActiveTab("참석투표"); return; }
+      if (!event) { commitNavigation("참석투표", { ownerId }); return; }
       notificationNavigation.selectEvent(event.id);
-      setEventDetailTab("참가자");
-      setActiveTab("정모상세");
+      commitNavigation("정모상세", { eventDetailTab: "참가자", ownerId });
       return;
     }
     const tab = allTabs.find((item) => item.name === tabName);
-    if (!tab || hasRoleAccess(tab.roles, currentRoles)) { setActiveTab(tabName); return; }
+    if (!tab || hasRoleAccess(tab.roles, currentRoles)) { commitNavigation(tabName, { ownerId }); return; }
     handleRoleSelect(OPERATOR_ROLE, tabName);
   };
-  const openEvent = (eventId, tab = "참가자") => { notificationNavigation.selectEvent(eventId); setEventDetailTab(tab); setActiveTab("정모상세"); };
+  const openEvent = (eventId, tab = "참가자") => { notificationNavigation.selectEvent(eventId); commitNavigation("정모상세", { eventDetailTab: tab, ownerId: currentScreenRef.current.activeTab === "홈" ? "home" : null }); };
+  const openAttendance = (eventId) => { notificationNavigation.selectEvent(eventId); commitNavigation("참석투표", { ownerId: currentScreenRef.current.activeTab === "홈" ? "home" : null }); };
   const openAnnouncementCreate = () => {
     if (!isStaff) return;
     setAnnouncementCreateRequested(true);
     notificationNavigation.openAnnouncement(null);
-    setActiveTab("공지사항");
+    commitNavigation("공지사항");
   };
   const archiveEvent = (eventId) => setArchivedEventIds((current) => current.some((id) => String(id) === String(eventId)) ? current : [...current, eventId]);
   const createMeetingEvent = async (event) => {
@@ -147,7 +189,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     return meetingId;
   };
   useEffect(() => {
-    if (!authMember || notificationDirectory.loading) return;
+    if (!remoteAuthEnabled || notificationDirectory.loading) return;
     const notificationId = new URLSearchParams(window.location.search).get("pushNotificationId") || "";
     if (!notificationId || handledPushNotificationId.current === notificationId) return;
     handledPushNotificationId.current = notificationId;
@@ -161,18 +203,19 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
         try {
           await notificationDirectory.markAsRead(notification.id);
         } catch {
-          notificationNavigation.openNotificationTarget(notification);
           clearPushNotificationParam();
+          notificationNavigation.openNotificationTarget(notification);
           return;
         }
+        clearPushNotificationParam();
         notificationNavigation.openNotificationTarget(notification);
       } else {
-        setActiveTab("알림센터");
+        clearPushNotificationParam();
+        commitNavigation("알림센터");
       }
-      clearPushNotificationParam();
     };
     void openPushTarget();
-  }, [authMember, notificationDirectory.loading]);
+  }, [remoteAuthEnabled, notificationDirectory.loading]);
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
   const screen = { activeTab, eventDetailTab };
   const viewer = { authMember, viewMember: qaPreview.member, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, actualIsStaff, permissions, actualPermissions, viewerMemberId, qaPreviewMode, qaPreviewSurface, canUseQaPreview: Boolean(authMember?.qaRoleSwitch) };
@@ -218,16 +261,17 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     navigateTo,
     notification: notificationNavigation,
     openAnnouncementCreate,
+    openAttendance,
     openEvent,
-    setActiveTab,
+    setActiveTab: commitNavigation,
   };
 
   return (
     <div className="fixed inset-0 flex h-[100dvh] min-h-[100dvh] w-full flex-col overflow-hidden bg-baeruri-background text-baeruri-text min-[1200px]:static min-[1200px]:block min-[1200px]:h-auto min-[1200px]:overflow-visible">
       <a href="#main-content" className="skip-link">본문으로 건너뛰기</a>
-      <DesktopSidebar activeTab={activeTab} authMember={authMember} currentRoles={actualRoles} desktopNavigation={desktopNavigation} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} />
+      <DesktopSidebar activeTab={activeTab} authMember={authMember} currentRoles={actualRoles} desktopNavigation={desktopNavigation} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={commitNavigation} />
 
-      <MobileHeader activeTab={activeTab} authMember={authMember} isMemberMode={isMemberMode} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} />
+      <MobileHeader activeTab={activeTab} authMember={authMember} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={commitNavigation} />
 
       <QaPreviewBanner mode={qaPreviewMode} profilePreview={qaPreviewSurface === "profile"} onReset={() => changeQaPreviewMode(QA_PREVIEW_MODE.actual)} />
 
@@ -235,9 +279,9 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
         <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />
       </main>
 
-      {activeTab !== "알림센터" ? <NotificationMutationNotice message={notificationDirectory.mutationErrorMessage} onOpen={() => setActiveTab("알림센터")} /> : null}
+      {activeTab !== "알림센터" ? <NotificationMutationNotice message={notificationDirectory.mutationErrorMessage} onOpen={() => commitNavigation("알림센터")} /> : null}
 
-      <BottomNavigation activeTab={activeTab} bottomNavigation={bottomNavigation} navigateTo={navigateTo} />
+      <BottomNavigation activeTab={activeTab} activeNavigationOwnerId={activeNavigationOwnerId} bottomNavigation={bottomNavigation} navigateTo={navigateTo} />
 
       <AppAdminAuthDialog
         pendingRole={pendingRole}
@@ -254,5 +298,15 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
 function clearPushNotificationParam() {
   const url = new URL(window.location.href);
   url.searchParams.delete("pushNotificationId");
-  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+function readAppHistoryScreen(state = window.history.state) {
+  const screen = state?.[APP_HISTORY_STATE_KEY];
+  if (!screen || typeof screen.activeTab !== "string") return null;
+  return {
+    activeTab: screen.activeTab,
+    eventDetailTab: typeof screen.eventDetailTab === "string" ? screen.eventDetailTab : "참가자",
+    ownerId: typeof screen.ownerId === "string" ? screen.ownerId : null,
+  };
 }

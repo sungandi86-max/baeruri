@@ -24,7 +24,7 @@ export function GameHistory({ gameResults, deleteGameResult, displayTeam }) {
                   </div>
                   <Button onClick={() => deleteGameResult(game.id)} variant="outline" className="rounded-full">삭제</Button>
                 </div>
-                <p className="mt-2 text-slate-600">A팀 {displayTeam(game.a)} vs B팀 {displayTeam(game.b)}</p>
+                <p className="mt-2 break-keep leading-6 text-slate-600">A팀 {displayTeam(game.a)} vs B팀 {displayTeam(game.b)}</p>
               </div>
             ))}
           </div>

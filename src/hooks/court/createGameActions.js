@@ -35,8 +35,8 @@ export function createGameActions(context) {
       startedAt = result.match.started_at ? new Date(result.match.started_at).getTime() : startedAt;
       await supabaseQueue.refresh();
     }
-    setCourts((current) => current.map((court) => court.name === openCourt.name ? { ...court, status: "경기중", a: players.slice(0, 2), b: players.slice(2, 4), startedAt, gameId } : court));
     if (!supabaseMode) {
+      setCourts((current) => current.map((court) => court.name === openCourt.name ? { ...court, status: "경기중", a: players.slice(0, 2), b: players.slice(2, 4), startedAt, gameId } : court));
       setQueue((current) => current.filter((name) => !players.includes(name)));
       clearQueueJoined(players);
     }
@@ -64,8 +64,8 @@ export function createGameActions(context) {
       await supabaseQueue.refresh();
     }
     const returning = live.isParticipantEligible(currentPlayer) ? [currentPlayer] : [];
-    setCourts((current) => current.map((item) => item.name === courtName ? { ...item, a: nextA, b: nextB } : item));
     if (!supabaseMode) {
+      setCourts((current) => current.map((item) => item.name === courtName ? { ...item, a: nextA, b: nextB } : item));
       setQueue((current) => [...returning, ...current.filter((player) => player !== replacementPlayer && player !== currentPlayer)]);
       markQueueJoined(returning);
       clearQueueJoined([replacementPlayer]);
@@ -101,8 +101,8 @@ export function createGameActions(context) {
       startedAt = result.match.started_at ? new Date(result.match.started_at).getTime() : startedAt;
       await supabaseQueue.refresh();
     }
-    setCourts((current) => current.map((court) => court.name === next.court ? { ...court, status: "경기중", a: next.a, b: next.b, startedAt, gameId } : court));
     if (!supabaseMode) {
+      setCourts((current) => current.map((court) => court.name === next.court ? { ...court, status: "경기중", a: next.a, b: next.b, startedAt, gameId } : court));
       setQueue((current) => current.filter((name) => !players.includes(name)));
       clearQueueJoined(players);
     }
@@ -133,14 +133,14 @@ export function createGameActions(context) {
     const pairKey = (team) => [...team].sort().join("+");
     const completedPairKeys = [pairKey(court.a), pairKey(court.b)];
     setRecentPairs((current) => [...completedPairKeys, ...current.filter((key) => !completedPairKeys.includes(key))].slice(0, 10));
-    setGameResults((current) => [completedGame, ...current.filter((game) => String(game.id) !== String(gameId))].slice(0, 50));
+    if (!supabaseMode) setGameResults((current) => [completedGame, ...current.filter((game) => String(game.id) !== String(gameId))].slice(0, 50));
     setPartnerRequests((current) => applyCompletedGameToPartnerRequests(current, { eventId: selectedEvent.id, game: completedGame }));
     if (!supabaseMode) {
       const returning = [...court.a, ...court.b].filter(live.isParticipantEligible);
       setQueue((current) => [...current, ...returning.filter((player) => !current.includes(player))]);
       markQueueJoined(returning);
+      setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
     }
-    setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
     showToast(`${courtName} 경기 종료 · ${winner}`, "amber");
   };
 
@@ -158,8 +158,8 @@ export function createGameActions(context) {
       const returning = [...court.a, ...court.b].filter(live.isParticipantEligible);
       setQueue((current) => [...current, ...returning.filter((player) => !current.includes(player))]);
       markQueueJoined(returning);
+      setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
     }
-    setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
     showToast(`${courtName} 경기를 취소했어요`, "amber");
   };
 
