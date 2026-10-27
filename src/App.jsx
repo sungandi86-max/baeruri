@@ -7,7 +7,7 @@ import { AuthStatusScreen } from "./components/auth/AuthStatusScreen";
 import { useSupabaseAuth } from "./hooks/useSupabaseAuth";
 import { isSupabaseConfigured } from "./lib/supabase";
 import { AppShell } from "./components/layout/AppShell";
-import { installSupabasePreviewGuard, seedUiPreview } from "./previewData";
+import { getPreviewAuthMember, installSupabasePreviewGuard, seedUiPreview } from "./previewData";
 
 const uiPreviewEnabled = import.meta.env.DEV && import.meta.env.VITE_UI_PREVIEW === "1";
 
@@ -34,6 +34,8 @@ function UiPreview() {
   const screen = params.get("screen") || "홈";
   const detail = params.get("detail") || "참가자";
   const role = params.get("role") === "operator" ? "운영진" : "회원";
+  const persona = params.get("persona") || params.get("role") || "member";
+  const previewAuthMember = role === "운영진" ? null : getPreviewAuthMember(persona);
   seedUiPreview();
   installSupabasePreviewGuard();
 
@@ -41,5 +43,5 @@ function UiPreview() {
     return <AuthStatusScreen mode="signedOut" configured onPrimary={() => {}} />;
   }
 
-  return <ToastProvider><AppShell initialTab={screen} initialEventDetailTab={detail} initialRoles={[role]} /></ToastProvider>;
+  return <ToastProvider><AppShell authMember={previewAuthMember} remoteDataEnabled={false} initialTab={screen} initialEventDetailTab={detail} initialRoles={[role]} /></ToastProvider>;
 }

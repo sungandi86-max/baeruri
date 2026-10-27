@@ -105,6 +105,7 @@ function renderHomeRoute({ data, directories, navigation, viewer }) {
       payments={data.payments}
       navigateTo={navigation.navigateTo}
       openEvent={navigation.openEvent}
+      openAttendance={navigation.openAttendance}
       notificationNavigation={navigation.notification}
       announcementDirectory={directories.announcements}
       onCreateAnnouncement={navigation.openAnnouncementCreate}

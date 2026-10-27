@@ -41,7 +41,7 @@ function formatTournamentDate(value) {
   return new Date(year, month - 1, day).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
-export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onNavigate, onOpenEvent, onOpenGuest }) {
+export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onNavigate, onOpenAttendance, onOpenEvent, onOpenGuest }) {
   const title = event.title || "배루리 정모";
   const thumbnail = event.thumbnail || event.image || event.imageUrl;
   const attendanceLabel = viewerKnown ? getHomeAttendanceLabel(viewerVote, viewerOnsiteStatus, viewerAttendanceType) : null;
@@ -68,7 +68,7 @@ export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, v
       </div>
 
       <div className={`mt-4 grid gap-2 ${isGuestMember ? "grid-cols-1" : "grid-cols-2"}`}>
-        {!isGuestMember ? <EventAction icon="heart" label={visibleAttendanceLabel ? (visibleAttendanceLabel === "미신청" ? "참석하기" : visibleAttendanceLabel) : "참석 확인"} onClick={() => onNavigate("참석투표")} primary={visibleAttendanceLabel === "미신청"} /> : null}
+        {!isGuestMember ? <EventAction icon="heart" label={visibleAttendanceLabel ? (visibleAttendanceLabel === "미신청" ? "참석하기" : visibleAttendanceLabel) : "참석 확인"} onClick={() => onOpenAttendance ? onOpenAttendance(event.id) : onNavigate("참석투표")} primary={visibleAttendanceLabel === "미신청"} /> : null}
         <EventAction icon="calendar" label="정모 보기" onClick={() => onOpenEvent(event.id, "참가자")} />
       </div>
 

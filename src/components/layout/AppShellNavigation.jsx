@@ -35,7 +35,7 @@ export function DesktopSidebar({ activeTab, authMember, currentRoles, desktopNav
   );
 }
 
-export function MobileHeader({ activeTab, authMember, isMemberMode, navigateTo, notificationDirectory, setActiveTab }) {
+export function MobileHeader({ activeTab, authMember, navigateTo, notificationDirectory, setActiveTab }) {
   return (
     <header className="baeruri-mobile-header z-30 shrink-0 border-b border-baeruri-border bg-white/95 min-[1200px]:hidden">
       <div className="baeruri-mobile-header-row mx-auto flex h-14 max-w-5xl items-center justify-between">
@@ -45,30 +45,28 @@ export function MobileHeader({ activeTab, authMember, isMemberMode, navigateTo, 
         <div className="flex items-center gap-1">
           {authMember ? <NotificationBell active={activeTab === "알림센터"} unreadCount={notificationDirectory.unreadCount} onClick={() => setActiveTab("알림센터")} /> : null}
           {authMember ? <button type="button" onClick={() => navigateTo("마이페이지")} aria-label="내 프로필 설정" className="flex h-12 w-12 items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">{authMember.profileImage ? <img src={authMember.profileImage} alt="" width="40" height="40" className="h-10 w-10 rounded-2xl object-cover" /> : <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-sm font-bold text-baeruri-pink">{String(authMember.name || "배").slice(0, 1)}</span>}</button> : null}
-          {!isMemberMode && (
-            <button type="button" onClick={() => navigateTo("더보기")} aria-label="전체 메뉴 열기" className="flex h-12 w-12 items-center justify-center rounded-2xl text-baeruri-text transition-colors hover:bg-baeruri-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink active:scale-[0.98]">
-              <Icon name="menu" />
-            </button>
-          )}
+          <button type="button" onClick={() => navigateTo("더보기", { ownerId: "all-menu" })} aria-label="전체 메뉴 열기" aria-current={activeTab === "더보기" ? "page" : undefined} className={`flex h-12 w-12 items-center justify-center rounded-2xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink active:scale-[0.98] ${activeTab === "더보기" ? "bg-baeruri-pink-soft text-baeruri-pink" : "text-baeruri-text hover:bg-baeruri-background"}`}>
+            <Icon name="menu" />
+          </button>
         </div>
       </div>
     </header>
   );
 }
 
-export function BottomNavigation({ activeTab, bottomNavigation, navigateTo }) {
+export function BottomNavigation({ activeTab, activeNavigationOwnerId, bottomNavigation, navigateTo }) {
   return (
     <nav aria-label="주요 메뉴" className="z-40 shrink-0 border-t border-baeruri-border bg-white/95 pb-[env(safe-area-inset-bottom)] min-[1200px]:hidden">
       <div className={`mx-auto grid max-w-lg gap-1 px-2 py-2 ${bottomNavigation.length === 4 ? "grid-cols-4" : "grid-cols-5"}`}>
         {bottomNavigation.map((item) => {
-          const gameHubActive = bottomNavigation.some((hub) => hub.id === "game" && isHubActive(hub, activeTab));
-          const selected = (item.id !== "meeting" || !gameHubActive) && isHubActive(item, activeTab)
-            || (item.id === "all-menu" && activeTab !== "알림센터" && !bottomNavigation.some((hub) => hub.id !== "all-menu" && isHubActive(hub, activeTab)));
+          const selected = activeNavigationOwnerId
+            ? item.id === activeNavigationOwnerId
+            : isHubActive(item, activeTab);
           return (
             <button
               key={item.label}
               type="button"
-              onClick={() => navigateTo(item.tab)}
+              onClick={() => navigateTo(item.tab, { ownerId: item.id })}
               aria-current={selected ? "page" : undefined}
               className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl text-[11px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink active:scale-[0.98] ${selected ? "bg-baeruri-pink-soft text-baeruri-pink" : "text-baeruri-muted hover:bg-baeruri-background hover:text-baeruri-secondary"}`}
             >

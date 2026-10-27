@@ -9,6 +9,7 @@ const members = [
   { id: "member-6", name: "한예린", status: "활동중", level: "C", memberType: "정회원", gender: "여성" },
   { id: "member-7", name: "윤다은", status: "활동중", level: "D", memberType: "정회원", gender: "여성" },
   { id: "member-8", name: "오하늘", status: "활동중", level: "초심", memberType: "정회원", gender: "여성" },
+  { id: "guest-member-1", name: "서지아", nick: "지아", status: "활동중", level: "D", memberType: "게스트", feeType: "게스트", gender: "여성" },
 ];
 
 const events = [
@@ -17,7 +18,7 @@ const events = [
 ];
 
 const votes = {
-  [EVENT_ID]: Object.fromEntries(members.map((member) => [member.id, "참석"])),
+  [EVENT_ID]: Object.fromEntries(members.slice(0, 8).map((member) => [member.id, "참석"])),
   "preview-meeting-2026-11-07": Object.fromEntries(members.slice(0, 4).map((member) => [member.id, "참석"])),
 };
 
@@ -57,6 +58,16 @@ export function installSupabasePreviewGuard() {
     window.__BAERURI_PREVIEW_NETWORK__.push(url);
     if (/supabase\.(co|in)/i.test(url)) return Promise.reject(new Error("UI Preview blocks Supabase network requests."));
     return originalFetch(input, init);
+  };
+}
+
+export function getPreviewAuthMember(persona = "member") {
+  const source = persona === "guest" ? members.find((member) => member.id === "guest-member-1") : members[0];
+  return {
+    ...source,
+    authUserId: `preview-${source.id}`,
+    isCurrentUser: true,
+    role: "회원",
   };
 }
 
