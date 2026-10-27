@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { resolveSupabaseMeeting } from "../services/guestApplications";
 import {
-  COURT_MATCH_STATUS,
+  cancelCourtMatch,
   createCourtMatch,
   fetchApprovedCourtMembers,
   fetchCourtMatches,
   finishCourtMatch,
+  getCourtMatchMutationErrorMessage,
   removeCourtMatchesChannel,
   sortCourtMatches,
   startCourtMatch,
@@ -23,11 +24,18 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
   const [realtimeStatus, setRealtimeStatus] = useState(enabled ? "connecting" : "off");
   const loadId = useRef(0);
   const realtimeRefreshTimer = useRef(null);
+  const matchesRef = useRef([]);
+  const mutationInFlightRef = useRef(new Set());
+
+  useEffect(() => {
+    matchesRef.current = matches;
+  }, [matches]);
 
   const refresh = useCallback(async () => {
     if (!enabled || !event) {
       setMeeting(null);
       setMatches([]);
+      matchesRef.current = [];
       setApprovedMembers([]);
       setLoading(false);
       setRealtimeStatus("off");
@@ -42,6 +50,7 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
       setMeeting(resolvedMeeting);
       if (!resolvedMeeting) {
         setMatches([]);
+        matchesRef.current = [];
         setApprovedMembers([]);
         setRealtimeStatus("unavailable");
         return null;
@@ -52,6 +61,7 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
       ]);
       if (requestId === loadId.current) {
         setMatches(rows);
+        matchesRef.current = rows;
         setApprovedMembers(memberRows);
       }
       return resolvedMeeting;
@@ -76,12 +86,19 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
         meetingId: resolvedMeeting.id,
         onChange: (payload) => {
           if (!active) return;
-          setMatches((current) => applyRealtimeChange(current, payload));
+          setMatches((current) => {
+            const nextMatches = applyRealtimeChange(current, payload);
+            matchesRef.current = nextMatches;
+            return nextMatches;
+          });
           window.clearTimeout(realtimeRefreshTimer.current);
           realtimeRefreshTimer.current = window.setTimeout(async () => {
             try {
               const rows = await fetchCourtMatches(resolvedMeeting.id);
-              if (active) setMatches(rows);
+              if (active) {
+                matchesRef.current = rows;
+                setMatches(rows);
+              }
             } catch {
               if (active) setRealtimeStatus("error");
             }
@@ -102,73 +119,71 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
     };
   }, [refresh]);
 
-  const createAndStart = async ({ courtNumber, playerIds }) => {
-    if (!meeting) return { ok: false, message: "정모의 Supabase 연결을 먼저 확인해주세요." };
+  const runMutation = async ({ key, matchId = null, operation }) => {
+    if (mutationInFlightRef.current.has(key)) return { ok: false, message: "요청을 처리하고 있어요. 잠시만 기다려주세요." };
+    mutationInFlightRef.current.add(key);
     setSaving(true);
     try {
-      const matchNumber = matches.reduce((max, match) => Math.max(max, Number(match.match_number) || 0), 0) + 1;
-      const created = await createCourtMatch({ meetingId: meeting.id, matchNumber, courtNumber, playerIds, status: COURT_MATCH_STATUS.playing });
-      setMatches((current) => upsertMatch(current, created));
-      return { ok: true, match: created };
+      const match = matchId ? matchesRef.current.find((item) => String(item.id) === String(matchId)) : null;
+      if (matchId && (!match || !Number.isInteger(Number(match.mutation_version)))) {
+        await refresh();
+        return { ok: false, message: "경기 정보가 변경됐어요. 최신 상태에서 다시 시도해주세요." };
+      }
+      const updated = await operation(match);
+      setMatches((current) => {
+        const nextMatches = upsertMatch(current, updated);
+        matchesRef.current = nextMatches;
+        return nextMatches;
+      });
+      return { ok: true, match: updated };
     } catch (error) {
-      const message = error?.code === "23505" ? "다른 운영진이 먼저 경기를 만들었어요. 최신 상태를 다시 불러와주세요." : "경기를 저장하지 못했어요. 참가자 연결과 운영진 권한을 확인해주세요.";
-      return { ok: false, message };
+      if (["40001", "23505", "23514", "55000", "P0002"].includes(error?.code)) await refresh();
+      return { ok: false, message: getCourtMatchMutationErrorMessage(error) };
     } finally {
+      mutationInFlightRef.current.delete(key);
       setSaving(false);
     }
+  };
+
+  const createAndStart = async ({ courtNumber, playerIds }) => {
+    if (!meeting) return { ok: false, message: "정모의 Supabase 연결을 먼저 확인해주세요." };
+    const matchNumber = matchesRef.current.reduce((max, match) => Math.max(max, Number(match.match_number) || 0), 0) + 1;
+    return runMutation({ key: `create:${courtNumber}`, operation: () => createCourtMatch({ meetingId: meeting.id, matchNumber, courtNumber, playerIds }) });
   };
 
   const start = async (matchId) => {
-    setSaving(true);
-    try {
-      const updated = await startCourtMatch(matchId);
-      if (!updated) return { ok: false, message: "이미 시작되었거나 상태가 변경된 경기예요." };
-      setMatches((current) => upsertMatch(current, updated));
-      return { ok: true, match: updated };
-    } catch {
-      return { ok: false, message: "경기를 시작하지 못했어요. 운영진 권한을 확인해주세요." };
-    } finally {
-      setSaving(false);
-    }
+    if (!meeting) return { ok: false, message: "정모의 Supabase 연결을 먼저 확인해주세요." };
+    return runMutation({ key: `match:${matchId}`, matchId, operation: (match) => startCourtMatch({ meetingId: meeting.id, matchId, expectedVersion: match.mutation_version }) });
   };
 
   const finish = async (matchId) => {
-    setSaving(true);
-    try {
-      const updated = await finishCourtMatch(matchId);
-      if (!updated) return { ok: false, message: "이미 종료되었거나 상태가 변경된 경기예요." };
-      setMatches((current) => upsertMatch(current, updated));
-      return { ok: true, match: updated };
-    } catch {
-      return { ok: false, message: "경기를 종료하지 못했어요. 운영진 권한을 확인해주세요." };
-    } finally {
-      setSaving(false);
-    }
+    if (!meeting) return { ok: false, message: "정모의 Supabase 연결을 먼저 확인해주세요." };
+    return runMutation({ key: `match:${matchId}`, matchId, operation: (match) => finishCourtMatch({ meetingId: meeting.id, matchId, expectedVersion: match.mutation_version }) });
   };
 
-  const replacePlayers = async (matchId, expectedPlayerIds, playerIds) => {
+  const replacePlayers = async (matchId, playerIds) => {
     if (!canManage) return { ok: false, message: "운영진만 선수를 교체할 수 있어요." };
-    setSaving(true);
-    try {
-      const updated = await updateCourtMatchPlayers(matchId, expectedPlayerIds, playerIds);
-      if (!updated) return { ok: false, message: "다른 운영진이 먼저 경기 선수를 변경했어요. 최신 상태에서 다시 시도해주세요." };
-      setMatches((current) => upsertMatch(current, updated));
-      return { ok: true, match: updated };
-    } catch {
-      return { ok: false, message: "선수를 교체하지 못했어요. 운영진 권한과 참가자 상태를 확인해주세요." };
-    } finally {
-      setSaving(false);
-    }
+    if (!meeting) return { ok: false, message: "정모의 Supabase 연결을 먼저 확인해주세요." };
+    return runMutation({ key: `match:${matchId}`, matchId, operation: (match) => updateCourtMatchPlayers({ meetingId: meeting.id, matchId, expectedVersion: match.mutation_version, playerIds }) });
+  };
+
+  const cancel = async (matchId) => {
+    if (!canManage) return { ok: false, message: "운영진만 경기를 취소할 수 있어요." };
+    if (!meeting) return { ok: false, message: "정모의 Supabase 연결을 먼저 확인해주세요." };
+    return runMutation({ key: `match:${matchId}`, matchId, operation: (match) => cancelCourtMatch({ meetingId: meeting.id, matchId, expectedVersion: match.mutation_version }) });
   };
 
   const memberMap = useMemo(() => buildMatchMemberMap(matches), [matches]);
-  return { meeting, matches, approvedMembers, memberMap, loading, saving, errorMessage, realtimeStatus, refresh, createAndStart, start, finish, replacePlayers };
+  return { meeting, matches, approvedMembers, memberMap, loading, saving, errorMessage, realtimeStatus, refresh, createAndStart, start, finish, replacePlayers, cancel };
 }
 
 function applyRealtimeChange(current, payload) {
   if (payload.eventType === "DELETE") return current.filter((match) => match.id !== payload.old?.id);
   if (!payload.new?.id) return current;
   const previous = current.find((match) => match.id === payload.new.id) || {};
+  const previousVersion = Number(previous.mutation_version);
+  const incomingVersion = Number(payload.new.mutation_version);
+  if (Number.isInteger(previousVersion) && (!Number.isInteger(incomingVersion) || previousVersion > incomingVersion)) return current;
   return upsertMatch(current, { ...previous, ...payload.new });
 }
 

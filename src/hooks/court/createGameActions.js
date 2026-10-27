@@ -59,7 +59,7 @@ export function createGameActions(context) {
     if (supabaseMode) {
       const playerIds = [...nextA, ...nextB].map(resolveMemberId);
       if (playerIds.some((id) => !id)) return showToast("Supabase 회원 ID 연결을 확인해주세요", "amber");
-      const result = await supabaseCourt.replacePlayers(court.gameId, [...court.a, ...court.b], playerIds);
+      const result = await supabaseCourt.replacePlayers(court.gameId, playerIds);
       if (!result.ok) return showToast(result.message, "amber");
       await supabaseQueue.refresh();
     }
@@ -144,5 +144,24 @@ export function createGameActions(context) {
     showToast(`${courtName} 경기 종료 · ${winner}`, "amber");
   };
 
-  return { startManualGame, replaceCourtPlayer, startGame, endGame };
+  const cancelGame = async (courtName) => {
+    const live = context.getCurrentState?.() || context;
+    if (String(live.selectedEvent?.id) !== String(selectedEvent?.id)) return showToast("정모가 변경됐어요. 다시 확인해주세요", "amber");
+    if (!live.canManage) return showToast("운영진만 경기를 취소할 수 있어요", "amber");
+    const court = (supabaseMode ? live.activeCourts : live.safeCourts).find((item) => item.name === courtName);
+    if (!court || court.status !== "경기중") return;
+    if (supabaseMode) {
+      const result = await supabaseCourt.cancel(court.gameId);
+      if (!result.ok) return showToast(result.message, "amber");
+      await supabaseQueue.refresh();
+    } else {
+      const returning = [...court.a, ...court.b].filter(live.isParticipantEligible);
+      setQueue((current) => [...current, ...returning.filter((player) => !current.includes(player))]);
+      markQueueJoined(returning);
+    }
+    setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
+    showToast(`${courtName} 경기를 취소했어요`, "amber");
+  };
+
+  return { startManualGame, replaceCourtPlayer, startGame, endGame, cancelGame };
 }

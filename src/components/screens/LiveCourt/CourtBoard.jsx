@@ -3,7 +3,7 @@ import { Card, CardContent } from "../../ui/Card";
 import { Button } from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 
-export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, displayName, displayTeam, endGame, replaceCourtPlayer, saving = false, canManage = true, targetMatchId = null }) {
+export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, displayName, displayTeam, endGame, cancelGame, replaceCourtPlayer, saving = false, canManage = true, targetMatchId = null }) {
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-2 min-[1500px]:grid-cols-3">
       {activeCourts.map((court) => {
@@ -28,10 +28,13 @@ export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, disp
                   <div className="rounded-2xl bg-baeruri-background p-3"><p className="text-xs font-bold text-baeruri-muted">B팀</p><TeamNames team={court.b} displayName={displayName} displayTeam={displayTeam} /></div>
                 </div>
                 {canManage ? <div className="mt-4 grid grid-cols-3 gap-2">
-                  <Button onClick={() => endGame(court.name, "A팀 승")} variant="outline" className="w-full min-h-[52px] rounded-full text-sm whitespace-nowrap">A승</Button>
-                  <Button onClick={() => endGame(court.name, "B팀 승")} variant="outline" className="w-full min-h-[52px] rounded-full text-sm whitespace-nowrap">B승</Button>
-                  <Button onClick={() => endGame(court.name, "무기록")} variant="outline" className="w-full min-h-[52px] rounded-full text-sm whitespace-nowrap">종료</Button>
+                  <Button disabled={saving} onClick={() => endGame(court.name, "A팀 승")} variant="outline" className="w-full min-h-[52px] rounded-full text-sm whitespace-nowrap">A승</Button>
+                  <Button disabled={saving} onClick={() => endGame(court.name, "B팀 승")} variant="outline" className="w-full min-h-[52px] rounded-full text-sm whitespace-nowrap">B승</Button>
+                  <Button disabled={saving} onClick={() => endGame(court.name, "무기록")} variant="outline" className="w-full min-h-[52px] rounded-full text-sm whitespace-nowrap">종료</Button>
                 </div> : null}
+                {canManage ? <Button disabled={saving} onClick={() => {
+                  if (window.confirm(`${court.name} 경기를 취소할까요? 선수들은 대기열로 돌아갑니다.`)) cancelGame?.(court.name);
+                }} variant="outline" className="mt-2 min-h-[48px] w-full rounded-full border-rose-200 text-sm text-rose-700 hover:bg-rose-50 disabled:text-baeruri-muted">경기 취소</Button> : null}
                 {canManage && activeQueue.length ? <PlayerSwapDetails court={court} activeQueue={activeQueue} displayName={displayName} saving={saving} onReplace={replaceCourtPlayer} /> : null}
                 </div>
               </div>

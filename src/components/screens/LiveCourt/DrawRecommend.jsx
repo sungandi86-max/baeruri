@@ -4,7 +4,7 @@ import { Button } from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 import { EmptyState } from "../../ui/EmptyState";
 
-export function DrawRecommend({ next, activeQueue, currentCourtPlayers, partnerRequests, partnerA, setPartnerA, partnerB, setPartnerB, partnerRequestType, setPartnerRequestType, addPartnerRequest, removePartnerRequest, startGame, displayName, displayTeam, teamScore, getGender, matchType, nextHasUnknownGuestGender, partnerOnly = false }) {
+export function DrawRecommend({ next, activeQueue, currentCourtPlayers, partnerRequests, partnerA, setPartnerA, partnerB, setPartnerB, partnerRequestType, setPartnerRequestType, addPartnerRequest, removePartnerRequest, startGame, displayName, displayTeam, teamScore, getGender, matchType, nextHasUnknownGuestGender, partnerOnly = false, saving = false }) {
   return (
     <>
       <Card className="rounded-[24px] border-baeruri-border">
@@ -73,7 +73,7 @@ export function DrawRecommend({ next, activeQueue, currentCourtPlayers, partnerR
                 <div className="rounded-2xl bg-white p-4"><p className="text-xs font-bold text-baeruri-muted">A팀</p><p className="mt-1 font-bold">{displayTeam(next.a)}</p><p className="text-xs text-baeruri-muted">팀 점수 {teamScore(next.a)} · {next.a.map(getGender).join("/")}</p></div>
                 <div className="rounded-2xl bg-white p-4"><p className="text-xs font-bold text-baeruri-muted">B팀</p><p className="mt-1 font-bold">{displayTeam(next.b)}</p><p className="text-xs text-baeruri-muted">팀 점수 {teamScore(next.b)} · {next.b.map(getGender).join("/")}</p></div>
               </div>
-              <Button onClick={startGame} className="mt-4 rounded-full bg-baeruri-pink text-white">경기 시작</Button>
+              <Button disabled={saving} onClick={startGame} className="mt-4 rounded-full bg-baeruri-pink text-white disabled:cursor-not-allowed disabled:bg-baeruri-border disabled:text-baeruri-muted">{saving ? "경기 저장 중" : "경기 시작"}</Button>
             </div>
           ) : (
             <EmptyState title="추천 가능한 대진이 없습니다" desc="대기열에 4명 이상 필요합니다." />
