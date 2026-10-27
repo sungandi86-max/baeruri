@@ -9,6 +9,9 @@ const actionsSource = fs.readFileSync("src/hooks/court/createGameActions.js", "u
 const boardSource = fs.readFileSync("src/components/screens/LiveCourt/CourtBoard.jsx", "utf8");
 const liveCourtSource = fs.readFileSync("src/components/screens/LiveCourt/index.jsx", "utf8");
 const drawRecommendSource = fs.readFileSync("src/components/screens/LiveCourt/DrawRecommend.jsx", "utf8");
+const attendanceManageSource = fs.readFileSync("src/components/screens/AttendanceManage.jsx", "utf8");
+const toastSource = fs.readFileSync("src/hooks/useToast.jsx", "utf8");
+const badgeSource = fs.readFileSync("src/components/ui/Badge.jsx", "utf8");
 
 assert.match(serviceSource, /mutation_version/);
 assert.match(serviceSource, /supabase\.rpc\("mutate_court_match"/);
@@ -26,6 +29,19 @@ assert.match(boardSource, /disabled=\{saving\}/);
 assert.match(liveCourtSource, /saving: courtSaving/);
 assert.match(drawRecommendSource, /disabled=\{saving\} onClick=\{startGame\}/);
 assert.match(drawRecommendSource, /saving \? "경기 저장 중" : "경기 시작"/);
+assert.match(badgeSource, /shrink-0/);
+assert.match(badgeSource, /whitespace-nowrap/);
+for (const tone of ["slate", "navy", "blue", "sky", "pink", "green", "amber", "red", "gray", "plain"]) {
+  assert.match(badgeSource, new RegExp(`\\s${tone}:`));
+}
+assert.match(badgeSource, /sky: tones\.blue/);
+assert.match(badgeSource, /gray: tones\.slate/);
+assert.match(badgeSource, /plain: tones\.slate/);
+assert.match(attendanceManageSource, /<Badge[^>]*>\{row\.participantType\}<\/Badge>/);
+assert.match(attendanceManageSource, /게스트 참가자/);
+assert.match(drawRecommendSource, /<Badge tone="navy">파트너 요청 적용<\/Badge>/);
+assert.match(toastSource, /w-\[calc\(100%-32px\)\] max-w-sm/);
+assert.match(toastSource, /min-w-0 flex-1 break-keep \[overflow-wrap:anywhere\]/);
 
 const transformedDrawRecommend = await transformWithOxc(drawRecommendSource, "DrawRecommend.jsx", { lang: "jsx" });
 const renderContext = vm.createContext({});

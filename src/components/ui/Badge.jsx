@@ -10,5 +10,10 @@ export function Badge({ children, tone = "slate" }) {
     amber: "bg-amber-50 text-amber-700 border-amber-200",
     red: "bg-rose-50 text-rose-700 border-rose-200",
   };
-  return <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-bold ${tones[tone]}`}>{children}</span>;
+  Object.assign(tones, {
+    sky: tones.blue,
+    gray: tones.slate,
+    plain: tones.slate,
+  });
+  return <span className={`inline-flex shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold ${tones[tone] || tones.slate}`}>{children}</span>;
 }
