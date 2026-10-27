@@ -162,8 +162,8 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
   };
 
   return (
-    <div className="space-y-6">
-      <section className="baeruri-panel p-5 sm:p-6">
+    <div className="space-y-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:space-y-6 min-[1200px]:pb-0">
+      <section className="baeruri-panel p-4 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold text-baeruri-pink">이번 주 정모</p>
@@ -174,7 +174,7 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
         </div>
         {selectedEventUnavailable ? <p className="mt-4 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="status">알림이 가리키는 정모가 없거나 더 이상 열려 있지 않아요. 아래에서 다른 정모를 선택할 수 있습니다.</p> : null}
         {selectedEvent ? (
-          <div className="mt-6 grid grid-cols-4 divide-x divide-baeruri-border rounded-[18px] bg-baeruri-background py-4 text-center">
+          <div className="mt-4 grid grid-cols-4 divide-x divide-baeruri-border rounded-[18px] bg-baeruri-background py-3 text-center sm:mt-6 sm:py-4">
             <PollMetric label="정원" value={selectedEvent.capacity || 0} />
             <PollMetric label="확정" value={joinedCount} />
             <PollMetric label="대기" value={waitingCount} />
@@ -224,13 +224,13 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
                           <Badge tone={member.feeType === "월비" ? "green" : "amber"}>{getFeeTypeLabel(member.feeType)}</Badge>
                           <Badge tone={current === "참석" ? "green" : current === "대기신청" ? "amber" : current === "불참" ? "red" : "slate"}>{canonicalType === "absent" ? "불참" : canonicalType === "cancelled" ? "참석 취소" : getAttendanceLabel(current)}</Badge>
                         </div>
+                        {actionFeedback ? <p className="mt-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">현재 상태 · {actionFeedback}</p> : null}
                         <p className="mt-2 text-sm text-baeruri-secondary">{[member.nick, member.gender, member.birth].filter(Boolean).join(" · ")}</p>
                         <div className="mt-4 flex flex-wrap gap-2">
                           {!hasActiveApplication ? <Button disabled={attendanceSaving} onClick={() => vote(member, ATTENDANCE_VOTE.applied)} className="min-h-12 rounded-full bg-baeruri-pink px-5 text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : "참석 신청"}</Button> : null}
                           <Button disabled={attendanceSaving} onClick={() => { setAbsenceOpen((open) => !open); setActionError(""); setActionFeedback(""); }} variant="outline" className="min-h-12 rounded-full px-5">불참</Button>
                           {hasActiveApplication ? <Button disabled={attendanceSaving} onClick={() => vote(member, ATTENDANCE_VOTE.cancelled)} variant="outline" className="min-h-12 rounded-full px-5">참석 취소</Button> : null}
                         </div>
-                        {actionFeedback ? <p className="mt-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800" role="status">현재 상태 · {actionFeedback}</p> : null}
                         {absenceOpen ? <div className="mt-3 rounded-2xl bg-baeruri-background p-3"><label className="block text-sm font-semibold text-baeruri-text">불참 사유 <span className="text-baeruri-pink-strong">*</span><textarea value={absenceReason} onChange={(event) => setAbsenceReason(event.target.value)} rows={2} maxLength={300} className="mt-2 w-full resize-none rounded-2xl border border-baeruri-border bg-white px-3 py-2 text-sm font-normal outline-none focus:border-baeruri-pink" placeholder="불참 사유를 입력해주세요." /></label><button type="button" disabled={attendanceSaving} onClick={() => submitAbsence(member)} className="mt-2 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-text outline-none focus-visible:border-baeruri-pink focus-visible:ring-2 focus-visible:ring-baeruri-pink-soft disabled:opacity-50">불참 저장</button></div> : null}
                         {actionError ? <p className="mt-3 text-sm font-semibold text-rose-700" role="alert">{actionError}</p> : null}
                         {isViewer ? <label className="mt-4 block text-sm font-semibold text-baeruri-text">비고 <span className="font-medium text-baeruri-muted">(운영진 확인 · 선택)</span><textarea aria-label="비고 (운영진 확인)" value={notes[selectedEvent.id]?.[member.id] || ""} onChange={(event) => setNote(member.id, event.target.value)} rows={2} maxLength={200} className="mt-2 w-full resize-none rounded-2xl border border-baeruri-border px-3 py-2 text-sm font-normal outline-none placeholder:text-baeruri-muted focus:border-baeruri-pink" placeholder="파트너 요청·전달사항을 적어주세요." /></label> : null}
