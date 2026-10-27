@@ -1,0 +1,179 @@
+-- Preserve the public RPC signature while assigning match numbers under the meeting lock.
+create or replace function public.mutate_court_match(
+  p_operation text,
+  p_meeting_id uuid,
+  p_match_id uuid default null,
+  p_expected_version bigint default null,
+  p_match_number integer default null,
+  p_court_number integer default null,
+  p_player_ids uuid[] default null
+) returns public.court_matches
+language plpgsql
+security definer
+set search_path = ''
+set lock_timeout = '3s'
+as $fn$
+declare
+  operator_id uuid;
+  target_match public.court_matches;
+  result_match public.court_matches;
+  roster uuid[];
+  roster_count integer;
+  next_match_number integer;
+begin
+  if auth.uid() is null then
+    raise exception 'COURT_MATCH_AUTHENTICATION_REQUIRED' using errcode = '42501';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('baeruri.court_match.operations.v1', 0)
+  );
+
+  if p_operation not in ('create', 'start', 'replace', 'finish', 'cancel') then
+    raise exception 'COURT_MATCH_UNKNOWN_OPERATION' using errcode = '22023';
+  end if;
+
+  select m.id into operator_id
+  from public.members m
+  where m.auth_user_id = auth.uid()
+    and m.approval_status = 'approved'
+    and m.status = 'active'
+    and m.role in ('operator', 'representative_operator')
+    and m.attendance_manage
+  for share;
+  if operator_id is null or not public.has_baeruri_permission('attendance_manage') then
+    raise exception 'COURT_MATCH_OPERATOR_REQUIRED' using errcode = '42501';
+  end if;
+
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('baeruri.court_match.meeting.' || p_meeting_id::text, 0)
+  );
+
+  perform 1
+  from public.saturday_meetings
+  where id = p_meeting_id and status <> 'cancelled'
+  for update;
+  if not found then
+    raise exception 'COURT_MATCH_MEETING_NOT_FOUND' using errcode = 'P0002';
+  end if;
+
+  if p_operation = 'create' then
+    select coalesce(max(cm.match_number), 0) + 1
+      into next_match_number
+    from public.court_matches cm
+    where cm.meeting_id = p_meeting_id;
+  end if;
+
+  if p_operation <> 'create' then
+    select * into target_match
+    from public.court_matches
+    where id = p_match_id and meeting_id = p_meeting_id
+    for update;
+    if target_match.id is null then
+      raise exception 'COURT_MATCH_NOT_FOUND' using errcode = 'P0002';
+    end if;
+    if p_expected_version is distinct from target_match.mutation_version then
+      raise exception 'COURT_MATCH_STALE_VERSION' using errcode = '40001';
+    end if;
+  elsif p_match_id is not null or p_expected_version is not null then
+    raise exception 'COURT_MATCH_CREATE_ARGUMENTS_INVALID' using errcode = '22023';
+  end if;
+
+  roster := case when p_operation in ('create', 'replace') then p_player_ids else
+    array[target_match.player1_member_id, target_match.player2_member_id,
+          target_match.player3_member_id, target_match.player4_member_id] end;
+
+  if p_operation in ('create', 'replace', 'start') then
+    if pg_catalog.cardinality(roster) <> 4 or array_position(roster, null) is not null then
+      raise exception 'COURT_MATCH_FOUR_PLAYERS_REQUIRED' using errcode = '23514';
+    end if;
+    select count(distinct player_id) into roster_count
+    from unnest(roster) as players(player_id);
+    if roster_count <> 4 then
+      raise exception 'COURT_MATCH_DUPLICATE_PLAYER' using errcode = '23514';
+    end if;
+
+    perform 1
+    from public.attendance
+    where meeting_id = p_meeting_id and member_id = any(roster)
+    order by member_id
+    for update;
+    if exists (
+      select 1
+      from unnest(roster) as players(player_id)
+      left join public.attendance a
+        on a.meeting_id = p_meeting_id and a.member_id = players.player_id
+      where a.id is null or a.attendance_type <> 'attending'
+    ) then
+      raise exception 'COURT_MATCH_ATTENDING_PLAYER_REQUIRED' using errcode = '23514';
+    end if;
+
+    perform 1
+    from baeruri_match_private.active_players
+    where meeting_id = p_meeting_id and member_id = any(roster)
+      and (p_match_id is null or match_id <> p_match_id)
+    order by member_id
+    for update;
+    if found then
+      raise exception 'COURT_MATCH_PLAYER_ALREADY_ACTIVE' using errcode = '23505';
+    end if;
+  end if;
+
+  case p_operation
+    when 'create' then
+      if p_court_number is null or p_court_number <= 0 then
+        raise exception 'COURT_MATCH_CREATE_ARGUMENTS_INVALID' using errcode = '22023';
+      end if;
+      insert into public.court_matches(
+        meeting_id, match_number, court_number,
+        player1_member_id, player2_member_id, player3_member_id, player4_member_id,
+        status, started_at, mutation_version
+      ) values (
+        p_meeting_id, next_match_number, p_court_number,
+        roster[1], roster[2], roster[3], roster[4],
+        'playing', pg_catalog.clock_timestamp(), 0
+      ) returning * into result_match;
+    when 'start' then
+      if target_match.status <> 'waiting' then
+        raise exception 'COURT_MATCH_INVALID_STATE' using errcode = '55000';
+      end if;
+      update public.court_matches
+      set status = 'playing', started_at = pg_catalog.clock_timestamp(), finished_at = null,
+          mutation_version = mutation_version + 1
+      where id = target_match.id returning * into result_match;
+    when 'replace' then
+      if target_match.status <> 'playing' then
+        raise exception 'COURT_MATCH_INVALID_STATE' using errcode = '55000';
+      end if;
+      update public.court_matches
+      set player1_member_id = roster[1], player2_member_id = roster[2],
+          player3_member_id = roster[3], player4_member_id = roster[4],
+          mutation_version = mutation_version + 1
+      where id = target_match.id returning * into result_match;
+    when 'finish' then
+      if target_match.status <> 'playing' then
+        raise exception 'COURT_MATCH_INVALID_STATE' using errcode = '55000';
+      end if;
+      update public.court_matches
+      set status = 'finished', finished_at = pg_catalog.clock_timestamp(),
+          mutation_version = mutation_version + 1
+      where id = target_match.id returning * into result_match;
+    when 'cancel' then
+      if target_match.status not in ('waiting', 'playing') then
+        raise exception 'COURT_MATCH_INVALID_STATE' using errcode = '55000';
+      end if;
+      update public.court_matches
+      set status = 'cancelled', finished_at = pg_catalog.clock_timestamp(),
+          mutation_version = mutation_version + 1
+      where id = target_match.id returning * into result_match;
+  end case;
+
+  return result_match;
+end;
+$fn$;
+
+revoke all on function public.mutate_court_match(text, uuid, uuid, bigint, integer, integer, uuid[]) from public, anon;
+grant execute on function public.mutate_court_match(text, uuid, uuid, bigint, integer, integer, uuid[]) to authenticated;
+
+-- Keep direct writes closed; authenticated clients must continue to use the RPC.
+revoke insert, update, delete on public.court_matches from authenticated;
