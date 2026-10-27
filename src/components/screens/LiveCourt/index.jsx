@@ -146,30 +146,33 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 pb-24 md:space-y-6 md:pb-0">
       {!canMutate && canManage ? <p className="rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 출석관리 권한이 없어 게임 운영 작업은 서버에 반영되지 않습니다.</p> : null}
       <section className="border-b border-baeruri-border pb-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <p className="text-sm font-semibold text-baeruri-pink">정모 게임</p>
             <h1 className="font-baeruri-display mt-1 text-[24px]">정모 게임 운영</h1>
-            <p className="mt-2 text-sm text-baeruri-secondary">현재 코트와 다음 경기를 먼저 확인합니다.</p>
+            <p className="mt-2 hidden text-sm text-baeruri-secondary min-[390px]:block">현재 코트와 다음 경기를 먼저 확인합니다.</p>
           </div>
           <div className="min-w-0 lg:w-[360px]">
             <select aria-label="운영 일정" value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold outline-none focus:border-baeruri-pink">{events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}</select>
           </div>
         </div>
-        {selectedEvent && <p className="mt-3 flex items-center gap-2 text-xs text-baeruri-muted"><Icon name="calendar" size={16} />{selectedEvent.title} · 전체 대기 {queue.length}명 · {matchType}</p>}
+        {selectedEvent && <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-baeruri-muted"><Icon name="calendar" size={16} />{selectedEvent.title}<span>· 경기중 {activeCourts.filter((courtItem) => courtItem.status === "경기중").length}코트</span><span>· 대기 {activeQueue.length}명</span><span>· 휴식 {paused.length}명</span><span>· {matchType}</span></p>}
       </section>
 
-      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
-        <div className="min-w-0 space-y-6">
-          <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
-          <CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} />
-          <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
-          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
+      <div className="min-w-0 space-y-4 md:space-y-6">
+        <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
+        <CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} />
+        <div className="md:hidden"><NextMatchQueue id="next-match-queue-mobile" next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} compact /></div>
+        <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
+
+        <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
+          <div className="min-w-0 space-y-4 md:space-y-6">
+            <div className="hidden md:block"><NextMatchQueue id="next-match-queue-desktop" next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} /></div>
           {canManage ? <div className="space-y-3 xl:hidden">
-            <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
+            <QuickMatchActions id="quick-match-title-mobile" activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
             <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
             <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
             <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
@@ -178,28 +181,30 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
           <div className="hidden xl:block">
             <DrawRecommend {...drawRecommendProps} />
           </div>
+          </div>
+          <div className="min-w-0 space-y-6">
+            {canManage ? <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
+              <QuickMatchActions id="quick-match-title-desktop" activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
+              <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
+              <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
+              <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} />
+            </aside> : null}
+            <GameHistory
+              gameResults={gameResults}
+              deleteGameResult={deleteGameResult}
+              displayTeam={displayTeam}
+            />
+          </div>
         </div>
-        {canManage ? <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
-          <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
-          <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
-          <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
-          <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} />
-        </aside> : null}
       </div>
-
-      <GameHistory
-        gameResults={gameResults}
-        deleteGameResult={deleteGameResult}
-        displayTeam={displayTeam}
-      />
     </div>
   );
 }
 
-function QuickMatchActions({ activeQueue, paused, next, startGame, partnerRequests, saving = false }) {
+function QuickMatchActions({ id = "quick-match-title", activeQueue, paused, next, startGame, partnerRequests, saving = false }) {
   return (
-    <section className="rounded-[20px] border border-baeruri-border bg-white p-4" aria-labelledby="quick-match-title">
-      <div className="flex items-center justify-between gap-3"><h3 id="quick-match-title" className="font-baeruri-display text-[20px]">빠른 자동대진</h3><span className="text-xs text-baeruri-muted">요청 {partnerRequests.length}건 반영</span></div>
+    <section className="rounded-[20px] border border-baeruri-border bg-white p-4" aria-labelledby={id}>
+      <div className="flex items-center justify-between gap-3"><h3 id={id} className="font-baeruri-display text-[20px]">빠른 자동대진</h3><span className="text-xs text-baeruri-muted">요청 {partnerRequests.length}건 반영</span></div>
       <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">경기 중·휴식·제외 인원을 빼고 대기 {activeQueue.length}명으로 다음 경기를 추천합니다.</p>
       <p className="mt-2 break-keep rounded-xl bg-baeruri-background px-3 py-2 text-xs leading-5 text-baeruri-secondary xl:hidden">자동 조건 · 급수·게임 수·휴식 균형 · 연속 경기·파트너·상대 반복 최소화</p>
       <button type="button" onClick={startGame} disabled={!next || saving} className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-baeruri-border disabled:text-baeruri-muted">{saving ? "경기 저장 중" : next ? "자동 추천 경기 시작" : "대기 인원 4명 필요"}</button>
@@ -240,19 +245,19 @@ function NoMeetingForGame({ onNavigate }) {
   return <section className="flex items-center gap-5 py-10"><img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-24 w-24 shrink-0 object-contain" /><div className="min-w-0"><p className="text-sm font-semibold text-baeruri-pink">게임 운영</p><h1 className="font-baeruri-display mt-1 break-keep text-[24px]">정모를 먼저 만들어주세요</h1><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">정모 일정과 코트 수가 등록되면 현장 대진을 시작할 수 있어요.</p>{onNavigate ? <button type="button" onClick={() => onNavigate("일정등록")} className="mt-3 min-h-12 rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">정모 일정 열기</button> : null}</div></section>;
 }
 
-function NextMatchQueue({ next, displayTeam, startGame, canManage }) {
+function NextMatchQueue({ id = "next-match-queue-title", next, displayTeam, startGame, canManage, compact = false }) {
   return (
-    <section aria-labelledby="next-match-queue-title">
+    <section aria-labelledby={id}>
       <div className="mb-3 flex items-center justify-between">
-        <div><p className="text-xs font-semibold text-baeruri-pink">자동 운영</p><h3 id="next-match-queue-title" className="font-baeruri-display mt-1 text-[22px]">다음 경기</h3></div>
+        <div><p className="text-xs font-semibold text-baeruri-pink">자동 운영</p><h3 id={id} className="font-baeruri-display mt-1 text-[22px]">다음 경기</h3></div>
         <span className="text-xs text-baeruri-muted">최대 2경기 준비</span>
       </div>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className={`grid gap-3 md:grid-cols-2 ${compact ? "rounded-[20px] bg-baeruri-lavender/60" : ""}`}>
         <div className="border-l-4 border-baeruri-pink bg-white px-4 py-4">
           <div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-baeruri-pink">다음 경기 1</span><span className="text-xs text-baeruri-muted">{next?.court || "코트 대기"}</span></div>
           {next ? <><p className="mt-3 break-keep text-sm font-semibold">{displayTeam(next.a)} <span className="mx-2 text-baeruri-muted">vs</span> {displayTeam(next.b)}</p>{canManage ? <button type="button" onClick={startGame} className="mt-3 min-h-12 rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">추천 경기 시작</button> : null}</> : <p className="mt-3 text-sm text-baeruri-secondary">대기 인원이 4명 이상이면 자동 추천됩니다.</p>}
         </div>
-        <div className="border-l-4 border-baeruri-border bg-white px-4 py-4">
+        <div className={`border-l-4 border-baeruri-border bg-white px-4 py-4 ${compact ? "hidden" : ""}`}>
           <div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-baeruri-secondary">다음 자동 배정</span><span className="text-xs text-baeruri-muted">준비 슬롯</span></div>
           <p className="mt-3 break-keep text-sm leading-6 text-baeruri-secondary">첫 경기 시작 후 남은 인원과 휴식 상태를 반영할 자리입니다.</p>
         </div>

@@ -20,9 +20,9 @@ import { QA_PREVIEW_MODE } from "../../constants/qaPreview";
 import { QaPreviewBanner } from "../ui/QaPreviewSwitcher";
 import { useQaPreview } from "../../hooks/useQaPreview";
 
-export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null }) {
-  const [activeTab, setActiveTab] = useState("홈");
-  const [eventDetailTab, setEventDetailTab] = useState("참가자");
+export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null, initialTab = "홈", initialEventDetailTab = "참가자", initialRoles = ["회원"] }) {
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [eventDetailTab, setEventDetailTab] = useState(initialEventDetailTab);
   const [announcementCreateRequested, setAnnouncementCreateRequested] = useState(false);
   const [storedMembers, setMembers] = useLocalStorageState("funcock-members", []);
   const [storedEvents, setStoredEvents] = useLocalStorageState("funcock-events", []);
@@ -30,7 +30,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const [payments, setPayments] = useLocalStorageState("funcock-payments", []);
   const [attendance, setAttendance] = useLocalStorageState("funcock-attendance", {});
   const [archivedEventIds, setArchivedEventIds] = useLocalStorageState(BAERURI_STORAGE_KEYS.archivedEventIds, []);
-  const [legacyRoles, setCurrentRoles] = useState(["회원"]);
+  const [legacyRoles, setCurrentRoles] = useState(initialRoles);
   const qa = useQaPreview({ authMember, legacyRoles, onSignOut, setActiveTab });
   const { actualRoles, actualIsStaff, actualPermissions, mode: qaPreviewMode, surface: qaPreviewSurface, preview: qaPreview } = qa;
   const currentRoles = qaPreview.roles;
