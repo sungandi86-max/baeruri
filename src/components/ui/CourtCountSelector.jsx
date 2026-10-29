@@ -16,7 +16,7 @@ export function CourtCountSelector({ value, onChange, disabled = false, label = 
             aria-pressed={active}
             disabled={disabled}
             onClick={() => onChange(courtCount)}
-            className={`min-h-11 rounded-2xl border px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : "border-baeruri-border bg-white text-baeruri-secondary hover:bg-baeruri-background"}`}
+            className={`min-h-12 rounded-2xl border px-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:cursor-not-allowed disabled:opacity-50 ${active ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : "border-baeruri-border bg-white text-baeruri-secondary hover:bg-baeruri-background"}`}
           >
             {courtCount}코트
           </button>

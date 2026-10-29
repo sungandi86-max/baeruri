@@ -156,9 +156,9 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
     return runMutation({ key: `match:${matchId}`, matchId, operation: (match) => startCourtMatch({ meetingId: meeting.id, matchId, expectedVersion: match.mutation_version }) });
   };
 
-  const finish = async (matchId) => {
+  const finish = async (matchId, resultCode) => {
     if (!meeting) return { ok: false, message: "정모의 Supabase 연결을 먼저 확인해주세요." };
-    return runMutation({ key: `match:${matchId}`, matchId, operation: (match) => finishCourtMatch({ meetingId: meeting.id, matchId, expectedVersion: match.mutation_version }) });
+    return runMutation({ key: `match:${matchId}`, matchId, operation: (match) => finishCourtMatch({ meetingId: meeting.id, matchId, expectedVersion: match.mutation_version, resultCode }) });
   };
 
   const replacePlayers = async (matchId, playerIds) => {

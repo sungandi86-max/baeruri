@@ -1,15 +1,48 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Card, CardContent } from "../../ui/Card";
 import { Button } from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 
 export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, displayName, displayTeam, endGame, cancelGame, replaceCourtPlayer, saving = false, canManage = true, targetMatchId = null }) {
+  const targetCourt = activeCourts.find((court) => targetMatchId && String(court.gameId || "") === String(targetMatchId));
+  const [selectedCourtName, setSelectedCourtName] = useState(targetCourt?.name || activeCourts.find((court) => court.status === "경기중")?.name || activeCourts[0]?.name || "");
+  const selectedCourt = activeCourts.find((court) => court.name === selectedCourtName) || activeCourts[0];
+
+  useEffect(() => {
+    if (targetCourt?.name) setSelectedCourtName(targetCourt.name);
+  }, [targetCourt?.name, targetMatchId]);
+
+  useEffect(() => {
+    if (!activeCourts.some((court) => court.name === selectedCourtName)) setSelectedCourtName(activeCourts[0]?.name || "");
+  }, [activeCourts, selectedCourtName]);
+
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-3 lg:grid-cols-2 min-[1500px]:grid-cols-3">
-      {activeCourts.map((court) => {
-        const isTargetMatch = targetMatchId && String(court.gameId || "") === String(targetMatchId);
-        return (
-        <Card key={court.name} className={`rounded-[24px] ${isTargetMatch ? "border-baeruri-pink bg-baeruri-pink-soft ring-2 ring-baeruri-pink-soft" : court.status === "경기중" ? "border-baeruri-pink bg-baeruri-pink-soft" : "border-baeruri-border bg-white"}`}>
+    <div>
+      <div className="grid grid-cols-3 gap-2 md:hidden" role="tablist" aria-label="운영 코트 선택">
+        {activeCourts.map((court) => {
+          const selected = court.name === selectedCourt?.name;
+          const playing = court.status === "경기중";
+          return (
+            <button key={court.name} type="button" role="tab" aria-selected={selected} onClick={() => setSelectedCourtName(court.name)} className={`min-h-14 rounded-2xl border px-2 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${selected ? "border-baeruri-pink bg-baeruri-pink-soft" : "border-baeruri-border bg-white"}`}>
+              <span className="block text-xs font-bold text-baeruri-text">{court.name}</span>
+              <span className={`mt-1 block text-[11px] font-semibold ${playing ? "text-baeruri-pink" : "text-baeruri-muted"}`}>{playing ? formatElapsed(court.startedAt) : "대기"}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-3 md:hidden">
+        {selectedCourt ? <CourtCard court={selectedCourt} activeQueue={activeQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={saving} canManage={canManage} isTargetMatch={Boolean(targetMatchId && String(selectedCourt.gameId || "") === String(targetMatchId))} compact /> : null}
+      </div>
+      <div className="hidden gap-3 md:grid md:grid-cols-2 xl:grid-cols-3">
+        {activeCourts.map((court) => <CourtCard key={court.name} court={court} activeQueue={activeQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={saving} canManage={canManage} isTargetMatch={Boolean(targetMatchId && String(court.gameId || "") === String(targetMatchId))} />)}
+      </div>
+    </div>
+  );
+}
+
+function CourtCard({ court, activeQueue, formatElapsed, displayName, displayTeam, endGame, cancelGame, replaceCourtPlayer, saving, canManage, isTargetMatch, compact = false }) {
+  return (
+        <Card className={`rounded-[24px] ${isTargetMatch ? "border-baeruri-pink bg-baeruri-pink-soft ring-2 ring-baeruri-pink-soft" : court.status === "경기중" ? "border-baeruri-pink bg-baeruri-pink-soft" : "border-baeruri-border bg-white"}`}>
           <CardContent className="p-4 md:p-6">
             <div className="flex items-center justify-between">
               <h3 className="font-bold">{court.name}</h3>
@@ -21,7 +54,7 @@ export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, disp
             {court.status === "경기중" ? (
               <div className="mt-3">
                 <p className="text-2xl font-bold tabular-nums text-baeruri-pink">{formatElapsed(court.startedAt)}</p>
-                <div className="mt-3 rounded-2xl bg-white p-4 text-sm leading-7">
+                <div className={`mt-3 rounded-2xl bg-white text-sm leading-7 ${compact ? "p-3" : "p-4"}`}>
                 <div className="space-y-2">
                   <div className="rounded-2xl bg-baeruri-background p-3"><p className="text-xs font-bold text-baeruri-muted">A팀</p><TeamNames team={court.a} displayName={displayName} displayTeam={displayTeam} /></div>
                   <p className="text-center text-xs font-bold text-baeruri-muted">VS</p>
@@ -43,9 +76,6 @@ export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, disp
             )}
           </CardContent>
         </Card>
-        );
-      })}
-    </div>
   );
 }
 

@@ -21,7 +21,7 @@ const quickMenus = [
 const GUEST_SEAT_STATUSES = new Set(["selected", "approved", "attended"]);
 const GUEST_UNPAID_STATUSES = new Set(["selected", "approved"]);
 
-export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, payments, onNavigate, onOpenEvent, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
+export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, payments, onNavigate, onOpenEvent, onOpenAttendance, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [partnerRequests] = useLocalStorageState("funcock-partner-requests", []);
   const homeEvents = getHomeEvents(events);
@@ -89,6 +89,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               viewerAttendanceType={effectiveViewerMemberId == null ? null : attendanceTypes?.[weeklyEvent.id]?.[effectiveViewerMemberId]}
               viewerMember={viewerMember}
               onNavigate={onNavigate}
+              onOpenAttendance={onOpenAttendance}
               onOpenEvent={onOpenEvent}
               onOpenGuest={onOpenGuest}
             />

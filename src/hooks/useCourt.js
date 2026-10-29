@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { LEVEL_SCORES } from "../constants/fees";
 import { resolveCanonicalQueueMemberId } from "../services/courtWaitQueue";
+import { buildServerCourtMatchReadModels, selectCompletedCourtMatchHistory } from "../services/courtMatchHistoryModel";
 import { getBaeruriMemberType } from "../utils/baeruriFees";
 import { isAttendingPlayer } from "../utils/drawSafety";
 import { makeNext } from "../utils/drawEngine";
@@ -146,6 +147,9 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const nextHasUnknownGuestGender = next ? [...next.a, ...next.b].some((name) => getGender(name) === "게스트") : false;
   const resolveMemberId = (identity) => resolveCanonicalQueueMemberId({ identity, members, approvedMembers: supabaseCourt.approvedMembers });
   const queueWritable = !supabaseMode || (canManage && supabaseQueue.source === "remote");
+  const serverGameResults = supabaseMode
+    ? selectCompletedCourtMatchHistory(buildServerCourtMatchReadModels(supabaseCourt.matches, { meetingIds: [supabaseCourt.meeting?.id] }))
+    : [];
 
   const isParticipantEligible = (id) => isAttendingPlayer(id, { members, guestDetails: state.guestDetails, eventId: selectedEvent?.id, votes, attendance, queue: [...latest.current.queue, ...latest.current.currentCourtPlayers] });
   latest.current = { votes, attendance, members, guestDetails: state.guestDetails, canManage, selectedEvent, queue, activeQueue, safeCourts, activeCourts, currentCourtPlayers, isParticipantEligible };
@@ -164,10 +168,12 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     manualPlayers: state.manualPlayers, setManualPlayers: state.setManualPlayers,
     matchType: state.matchType, setMatchType: state.setMatchType,
     queue, activeQueue, paused, safeCourts, activeCourts, currentCourtPlayers, next, nextHasUnknownGuestGender,
-    gameResults: state.gameResults, partnerRequests: eventPartnerRequests, selectedEvent, manualQueueMembers,
+    gameResults: supabaseMode ? serverGameResults : state.gameResults, partnerRequests: eventPartnerRequests, selectedEvent, manualQueueMembers,
     displayName, displayTeam, getGender, getScore, getWaitMinutes, teamScore, formatElapsed,
     ...queueActions, ...gameActions, ...recordActions,
     supabaseMode, queueWritable,
+    gameResultSource: supabaseMode ? "server" : "legacy",
+    refreshGameResults: supabaseCourt.refresh,
     courtLoading: supabaseCourt.loading || Boolean(supabaseCourt.meeting && supabaseQueue.loading),
     courtSaving: supabaseCourt.saving || supabaseQueue.saving,
     courtErrorMessage: supabaseCourt.errorMessage || supabaseQueue.errorMessage || supabaseQueue.writeErrorMessage,

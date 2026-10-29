@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from "react";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useCourtWaitQueue } from "../../hooks/useCourtWaitQueue";
+import { useCourtMatchHistory } from "../../hooks/useCourtMatchHistory";
+import { buildServerCourtMatchReadModels, selectCompletedCourtMatchHistory } from "../../services/courtMatchHistoryModel";
 import { Icon } from "../ui/Icon";
 import { LiveCourt } from "./LiveCourt";
 import { ParticipantsTab } from "./event/ParticipantsTab";
@@ -16,6 +18,8 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
   const [paused] = useLocalStorageState("funcock-paused", []);
   const [participantStatusMessage, setParticipantStatusMessage] = useState("");
+  const serverHistoryEnabled = Boolean(currentMember?.supabaseMember && activeTab !== "게임");
+  const matchHistory = useCourtMatchHistory({ events: event ? [event] : [], enabled: serverHistoryEnabled });
   const isMixedMeeting = event?.meetingType === "mixed";
   const remoteMeetingId = isUuid(event?.id) && attendanceManage && !attendanceManage.disabled ? String(event.id) : "";
   const participantQueue = useCourtWaitQueue({ meetingId: remoteMeetingId, enabled: Boolean(remoteMeetingId), canManage: Boolean(canManage && attendanceManage?.canManage) });
@@ -24,9 +28,11 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
     : participantQueue.source === "loading" ? [] : paused;
 
   const participants = useMemo(() => buildParticipants(event, members, votes, attendance, guestDetails, participantPaused), [event, members, votes, attendance, guestDetails, participantPaused]);
-  const eventResults = useMemo(() => gameResults
+  const legacyEventResults = useMemo(() => gameResults
     .filter((game) => String(game.eventId) === String(event?.id))
     .map((game) => ({ ...game, a: resolveGameTeam(game.a, members, guestDetails), b: resolveGameTeam(game.b, members, guestDetails) })), [gameResults, event, members, guestDetails]);
+  const serverEventResults = useMemo(() => selectCompletedCourtMatchHistory(buildServerCourtMatchReadModels(matchHistory.matches, { meetingIds: [event?.id] })), [event?.id, matchHistory.matches]);
+  const eventResults = currentMember?.supabaseMember ? serverEventResults : legacyEventResults;
 
   if (!event) {
     return (
@@ -70,20 +76,21 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
       <div className="pt-6">
         {activeTab === "참가자" && <ParticipantsTab event={event} participants={participants} onNavigate={onNavigate} canManage={canManage} attendanceManage={attendanceManage} participantQueue={participantQueue} statusMessage={participantStatusMessage} setStatusMessage={setParticipantStatusMessage} />}
         {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} canMutate={canMutate} viewerMemberId={viewerMemberId} currentMember={currentMember} onUpdateCourtCount={onUpdateCourtCount} />}
-        {activeTab === "기록" && <RecordsTab results={eventResults} />}
-        {activeTab === "결과" && <ResultsTab results={eventResults} participants={participants} />}
+        {activeTab === "기록" && <RecordsTab results={eventResults} directory={matchHistory} serverMode={Boolean(currentMember?.supabaseMember)} />}
+        {activeTab === "결과" && <ResultsTab results={eventResults} participants={participants} directory={matchHistory} serverMode={Boolean(currentMember?.supabaseMember)} />}
       </div>
     </div>
   );
 }
 
-function RecordsTab({ results }) {
+function RecordsTab({ results, directory, serverMode }) {
   return (
     <section aria-labelledby="records-title">
       <div className="border-b border-baeruri-text pb-4"><p className="text-sm font-semibold text-baeruri-pink">경기 기록</p><h2 id="records-title" className="font-baeruri-display mt-1 text-[23px]">종료된 경기</h2></div>
-      {results.length ? <div className="space-y-4 pt-4">{results.map((game) => (
+      <MatchHistoryState directory={directory} serverMode={serverMode} />
+      {!directory.loading && !directory.errorMessage && results.length ? <div className="space-y-4 pt-4">{results.map((game) => (
         <article key={game.id} className="rounded-[20px] border border-baeruri-border bg-white p-4">
-          <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-baeruri-pink-soft px-3 py-1.5 text-xs font-semibold text-baeruri-pink">{game.court} · {game.matchType || "종목 미기록"}</span><time className="text-xs text-baeruri-muted">{game.endedAt}</time></div>
+          <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-baeruri-pink-soft px-3 py-1.5 text-xs font-semibold text-baeruri-pink">{game.court} · {game.matchType || "종목 미기록"}</span><time className="text-xs text-baeruri-muted">{game.endedAtLabel || game.endedAt}</time></div>
           <div className="mt-4 grid grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] items-center gap-2">
             <TeamSummary label="1팀" team={game.a} winner={game.winner === "A팀 승"} />
             <div className="text-center"><strong className="block text-xl font-bold tabular-nums">{formatScore(game)}</strong><span className="mt-1 block text-[11px] font-semibold text-baeruri-muted">스코어</span></div>
@@ -91,24 +98,34 @@ function RecordsTab({ results }) {
           </div>
           {game.winner && game.winner !== "무기록" ? <p className="mt-4 text-center text-xs font-semibold text-baeruri-pink">{game.winner}</p> : null}
         </article>
-      ))}</div> : <SimpleEmpty title="아직 종료된 경기가 없어요" description="게임 탭에서 경기를 종료하면 기록이 쌓입니다." />}
+      ))}</div> : !directory.loading && !directory.errorMessage ? <SimpleEmpty title="아직 종료된 경기가 없어요" description="게임 탭에서 경기를 종료하면 기록이 쌓입니다." /> : null}
     </section>
   );
 }
 
-function ResultsTab({ results, participants }) {
+function ResultsTab({ results, participants, directory, serverMode }) {
   const standings = buildStandings(results);
   return (
     <section aria-labelledby="results-title">
       <div className="border-b border-baeruri-text pb-4"><p className="text-sm font-semibold text-baeruri-pink">정모 결과</p><h2 id="results-title" className="font-baeruri-display mt-1 text-[23px]">오늘의 경기 요약</h2></div>
+      <MatchHistoryState directory={directory} serverMode={serverMode} />
+      {!directory.loading && !directory.errorMessage ? <>
       <div className="grid grid-cols-3 divide-x divide-baeruri-border border-b border-baeruri-border py-5 text-center">
         <ResultMetric label="총 경기" value={results.length} /><ResultMetric label="참가자" value={participants.length} /><ResultMetric label="승패 기록" value={standings.length} />
       </div>
       {standings.length ? <div className="divide-y divide-baeruri-border">{standings.map((row, index) => (
         <div key={row.name} className="grid min-h-14 grid-cols-[24px_minmax(0,1fr)_42px_34px_34px_44px] items-center gap-1 text-sm"><span className="text-baeruri-muted">{index + 1}</span><strong className="truncate">{row.name}</strong><span className="text-center text-xs tabular-nums text-baeruri-secondary">{row.win + row.loss}경기</span><span className="text-center tabular-nums text-baeruri-secondary">{row.win}승</span><span className="text-center tabular-nums text-baeruri-secondary">{row.loss}패</span><span className="text-right text-xs font-semibold tabular-nums text-baeruri-pink">{getWinRate(row)}%</span></div>
-      ))}</div> : <SimpleEmpty title="집계할 결과가 없어요" description="종료 경기의 승팀 기록을 기준으로 자동 집계합니다." />}
+      ))}</div> : <SimpleEmpty title="집계할 결과가 없어요" description="종료 경기의 승팀 기록을 기준으로 자동 집계합니다." />}</> : null}
     </section>
   );
+}
+
+function MatchHistoryState({ directory, serverMode }) {
+  if (!serverMode) return null;
+  if (directory.loading) return <p className="mt-4 rounded-2xl bg-baeruri-background px-4 py-3 text-sm text-baeruri-secondary" role="status">경기 기록을 불러오고 있어요.</p>;
+  if (directory.errorMessage) return <div className="mt-4 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm text-amber-900" role="alert"><p>{directory.errorMessage}</p><button type="button" onClick={directory.refresh} className="mt-3 min-h-12 rounded-full border border-amber-300 bg-white px-4 font-semibold">다시 시도</button></div>;
+  if (directory.realtimeStatus === "error") return <div className="mt-4 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm text-amber-900" role="status"><p>실시간 연결이 끊겼어요. 다시 시도하면 최신 기록을 확인할 수 있어요.</p><button type="button" onClick={directory.refresh} className="mt-3 min-h-12 rounded-full border border-amber-300 bg-white px-4 font-semibold">다시 시도</button></div>;
+  return null;
 }
 
 function buildParticipants(event, members, votes, attendance, guestDetails, paused) {

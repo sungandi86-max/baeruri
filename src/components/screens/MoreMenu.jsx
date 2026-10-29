@@ -26,7 +26,7 @@ export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRol
       <section className="px-1">
         <p className="text-sm font-semibold text-baeruri-pink">{isMemberMode ? "전체" : "전체 메뉴"}</p>
         <h1 className="font-baeruri-display mt-1 text-[24px]">{isMemberMode ? "내게 필요한 메뉴만 모았어요" : "운영에 필요한 메뉴를 모아두었어요"}</h1>
-        <p className="mt-2 text-sm text-baeruri-secondary">현재 권한에서 사용할 수 있는 기능만 보여드립니다.</p>
+        <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">현재 권한에서 사용할 수 있는 기능만 보여드립니다.</p>
       </section>
 
       <MenuGroups groups={mobileMenuGroups} visibleNames={visibleNames} onNavigate={onNavigate} badges={{ "가입 승인": pendingJoinCount }} className="grid gap-4 min-[1200px]:hidden" />
@@ -60,7 +60,7 @@ export function MoreMenu({ visibleTabs = [], onNavigate, currentRoles, handleRol
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-baeruri-background text-baeruri-secondary"><Icon name="settings" size={20} /></span>
             <div>
               <h2 id="system-tools-title" className="font-baeruri-display text-[18px]">관리자 설정</h2>
-              <p className="mt-1 text-xs text-baeruri-muted">백업, 복원과 시스템 연결은 운영진에게만 표시됩니다.</p>
+              <p className="mt-1 break-keep text-xs leading-5 text-baeruri-muted">백업, 복원과 시스템 연결은 운영진에게만 표시됩니다.</p>
             </div>
           </div>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 min-[1200px]:grid-cols-5">

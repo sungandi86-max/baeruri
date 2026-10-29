@@ -2,6 +2,16 @@ import { validateDrawPlayers } from "../../utils/drawSafety";
 import { applyCompletedGameToPartnerRequests } from "../../utils/partnerRequests";
 import { parseCourtNumber } from "./courtModel";
 
+const COURT_MATCH_RESULT_CODES = Object.freeze({
+  "A팀 승": "team_a",
+  "B팀 승": "team_b",
+  "무기록": "no_record",
+});
+
+export function toCourtMatchResultCode(winner) {
+  return COURT_MATCH_RESULT_CODES[winner] || null;
+}
+
 export function createGameActions(context) {
   const {
     activeCourts, activeQueue, canManage, clearQueueJoined, currentCourtPlayers,
@@ -35,8 +45,8 @@ export function createGameActions(context) {
       startedAt = result.match.started_at ? new Date(result.match.started_at).getTime() : startedAt;
       await supabaseQueue.refresh();
     }
-    setCourts((current) => current.map((court) => court.name === openCourt.name ? { ...court, status: "경기중", a: players.slice(0, 2), b: players.slice(2, 4), startedAt, gameId } : court));
     if (!supabaseMode) {
+      setCourts((current) => current.map((court) => court.name === openCourt.name ? { ...court, status: "경기중", a: players.slice(0, 2), b: players.slice(2, 4), startedAt, gameId } : court));
       setQueue((current) => current.filter((name) => !players.includes(name)));
       clearQueueJoined(players);
     }
@@ -64,8 +74,8 @@ export function createGameActions(context) {
       await supabaseQueue.refresh();
     }
     const returning = live.isParticipantEligible(currentPlayer) ? [currentPlayer] : [];
-    setCourts((current) => current.map((item) => item.name === courtName ? { ...item, a: nextA, b: nextB } : item));
     if (!supabaseMode) {
+      setCourts((current) => current.map((item) => item.name === courtName ? { ...item, a: nextA, b: nextB } : item));
       setQueue((current) => [...returning, ...current.filter((player) => player !== replacementPlayer && player !== currentPlayer)]);
       markQueueJoined(returning);
       clearQueueJoined([replacementPlayer]);
@@ -101,8 +111,8 @@ export function createGameActions(context) {
       startedAt = result.match.started_at ? new Date(result.match.started_at).getTime() : startedAt;
       await supabaseQueue.refresh();
     }
-    setCourts((current) => current.map((court) => court.name === next.court ? { ...court, status: "경기중", a: next.a, b: next.b, startedAt, gameId } : court));
     if (!supabaseMode) {
+      setCourts((current) => current.map((court) => court.name === next.court ? { ...court, status: "경기중", a: next.a, b: next.b, startedAt, gameId } : court));
       setQueue((current) => current.filter((name) => !players.includes(name)));
       clearQueueJoined(players);
     }
@@ -115,7 +125,7 @@ export function createGameActions(context) {
     showToast(`${next.court} 경기를 시작했어요`, "green");
   };
 
-  const endGame = async (courtName, winner = "무기록") => {
+  const endGame = async (courtName, winner) => {
     const live = context.getCurrentState?.() || context;
     if (String(live.selectedEvent?.id) !== String(selectedEvent?.id)) return showToast("정모가 변경됐어요. 다시 확인해주세요", "amber");
     if (!live.canManage) return;
@@ -123,25 +133,28 @@ export function createGameActions(context) {
     const court = (supabaseMode ? live.activeCourts : live.safeCourts).find((item) => item.name === courtName);
     if (!court || court.status !== "경기중") return;
     const gameId = court.gameId || `${selectedEvent.id}-${courtName}-${court.startedAt || Date.now()}`;
+    const selectedWinner = winner === undefined && !supabaseMode ? "무기록" : winner;
     if (supabaseMode) {
       if (!canManage) return;
-      const result = await supabaseCourt.finish(gameId);
+      const resultCode = toCourtMatchResultCode(selectedWinner);
+      if (!resultCode) return showToast("경기 결과를 다시 선택해주세요.", "amber");
+      const result = await supabaseCourt.finish(gameId, resultCode);
       if (!result.ok) return showToast(result.message, "amber");
       await supabaseQueue.refresh();
     }
-    const completedGame = { id: gameId, eventId: selectedEvent.id, eventTitle: selectedEvent.title, court: courtName, matchType, a: court.a, b: court.b, winner, endedAt: new Date().toLocaleString("ko-KR") };
+    const completedGame = { id: gameId, eventId: selectedEvent.id, eventTitle: selectedEvent.title, court: courtName, matchType, a: court.a, b: court.b, winner: selectedWinner, endedAt: new Date().toLocaleString("ko-KR") };
     const pairKey = (team) => [...team].sort().join("+");
     const completedPairKeys = [pairKey(court.a), pairKey(court.b)];
     setRecentPairs((current) => [...completedPairKeys, ...current.filter((key) => !completedPairKeys.includes(key))].slice(0, 10));
-    setGameResults((current) => [completedGame, ...current.filter((game) => String(game.id) !== String(gameId))].slice(0, 50));
+    if (!supabaseMode) setGameResults((current) => [completedGame, ...current.filter((game) => String(game.id) !== String(gameId))].slice(0, 50));
     setPartnerRequests((current) => applyCompletedGameToPartnerRequests(current, { eventId: selectedEvent.id, game: completedGame }));
     if (!supabaseMode) {
       const returning = [...court.a, ...court.b].filter(live.isParticipantEligible);
       setQueue((current) => [...current, ...returning.filter((player) => !current.includes(player))]);
       markQueueJoined(returning);
+      setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
     }
-    setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
-    showToast(`${courtName} 경기 종료 · ${winner}`, "amber");
+    showToast(`${courtName} 경기 종료 · ${selectedWinner}`, "amber");
   };
 
   const cancelGame = async (courtName) => {
@@ -158,8 +171,8 @@ export function createGameActions(context) {
       const returning = [...court.a, ...court.b].filter(live.isParticipantEligible);
       setQueue((current) => [...current, ...returning.filter((player) => !current.includes(player))]);
       markQueueJoined(returning);
+      setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
     }
-    setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
     showToast(`${courtName} 경기를 취소했어요`, "amber");
   };
 

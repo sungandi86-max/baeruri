@@ -14,13 +14,20 @@ const toastSource = fs.readFileSync("src/hooks/useToast.jsx", "utf8");
 const badgeSource = fs.readFileSync("src/components/ui/Badge.jsx", "utf8");
 
 assert.match(serviceSource, /mutation_version/);
+assert.match(serviceSource, /result_code/);
 assert.match(serviceSource, /supabase\.rpc\("mutate_court_match"/);
 assert.doesNotMatch(serviceSource, /\.from\("court_matches"\)\s*\n?\s*\.insert\(/);
 assert.doesNotMatch(serviceSource, /\.from\("court_matches"\)\s*\n?\s*\.update\(/);
 assert.match(hookSource, /matchesRef/);
 assert.match(hookSource, /mutationInFlightRef/);
+assert.match(hookSource, /mutationInFlightRef\.current\.has\(key\)/);
+assert.match(hookSource, /mutationInFlightRef\.current\.add\(key\)/);
+assert.match(hookSource, /mutationInFlightRef\.current\.delete\(key\)/);
+assert.match(hookSource, /finish = async \(matchId, resultCode\)/);
+assert.match(hookSource, /\["40001", "23505", "23514", "55000", "P0002"\]\.includes\(error\?\.code\)\) await refresh\(\)/);
 assert.match(hookSource, /!Number\.isInteger\(incomingVersion\)/);
 assert.doesNotMatch(actionsSource, /replacePlayers\(court\.gameId, \[\.\.\.court\.a/);
+assert.match(actionsSource, /supabaseCourt\.finish\(gameId, resultCode\)/);
 const cancelBody = actionsSource.match(/const cancelGame = async[\s\S]*?\n  };/)?.[0] || "";
 assert.match(cancelBody, /supabaseCourt\.cancel\(court\.gameId\)/);
 assert.doesNotMatch(cancelBody, /setGameResults|applyCompletedGameToPartnerRequests|setRecentPairs/);
@@ -72,6 +79,75 @@ await drawModule.link(async (specifier) => {
   throw new Error(`Unexpected DrawRecommend import: ${specifier}`);
 });
 await drawModule.evaluate();
+
+const actionContext = vm.createContext({});
+const actionModule = new vm.SourceTextModule(actionsSource, { context: actionContext, identifier: "hooks/court/createGameActions.js" });
+await actionModule.link(async (specifier) => {
+  if (specifier.endsWith("/drawSafety")) return new vm.SourceTextModule("export function validateDrawPlayers(){}", { context: actionContext, identifier: specifier });
+  if (specifier.endsWith("/partnerRequests")) return new vm.SourceTextModule("export function applyCompletedGameToPartnerRequests(){}", { context: actionContext, identifier: specifier });
+  if (specifier.endsWith("/courtModel")) return new vm.SourceTextModule("export function parseCourtNumber(){}", { context: actionContext, identifier: specifier });
+  throw new Error(`Unexpected createGameActions import: ${specifier}`);
+});
+await actionModule.evaluate();
+assert.equal(actionModule.namespace.toCourtMatchResultCode("A팀 승"), "team_a");
+assert.equal(actionModule.namespace.toCourtMatchResultCode("B팀 승"), "team_b");
+assert.equal(actionModule.namespace.toCourtMatchResultCode("무기록"), "no_record");
+assert.equal(actionModule.namespace.toCourtMatchResultCode(""), null);
+assert.equal(actionModule.namespace.toCourtMatchResultCode("A승"), null);
+
+function createServerFinishHarness(finishResult = null) {
+  const finishCalls = [];
+  const toasts = [];
+  let legacyResultWrites = 0;
+  let postSuccessUpdates = 0;
+  const context = {
+    activeCourts: [{ name: "1코트", status: "경기중", gameId: "match-1", a: ["p1", "p2"], b: ["p3", "p4"] }],
+    canManage: true,
+    matchType: "성별무관",
+    selectedEvent: { id: "meeting-1", title: "테스트 정모" },
+    setGameResults() { legacyResultWrites += 1; },
+    setPartnerRequests() { postSuccessUpdates += 1; },
+    setRecentPairs() { postSuccessUpdates += 1; },
+    showToast(message, tone) { toasts.push({ message, tone }); },
+    supabaseCourt: {
+      async finish(matchId, resultCode) {
+        finishCalls.push({ matchId, resultCode });
+        return finishResult || { ok: true, match: { id: matchId, result_code: resultCode } };
+      },
+    },
+    supabaseMode: true,
+    supabaseQueue: { async refresh() {} },
+  };
+  context.getCurrentState = () => context;
+  return {
+    actions: actionModule.namespace.createGameActions(context), finishCalls, toasts,
+    get legacyResultWrites() { return legacyResultWrites; },
+    get postSuccessUpdates() { return postSuccessUpdates; },
+  };
+}
+
+for (const [winner, resultCode] of [["A팀 승", "team_a"], ["B팀 승", "team_b"], ["무기록", "no_record"]]) {
+  const harness = createServerFinishHarness();
+  await harness.actions.endGame("1코트", winner);
+  assert.deepEqual(harness.finishCalls, [{ matchId: "match-1", resultCode }]);
+  assert.equal(harness.legacyResultWrites, 0);
+  assert.equal(harness.postSuccessUpdates, 2);
+  assert.equal(harness.toasts.at(-1)?.message, `1코트 경기 종료 · ${winner}`);
+}
+for (const winner of [undefined, null, "", "A승"]) {
+  const harness = createServerFinishHarness();
+  await harness.actions.endGame("1코트", winner);
+  assert.equal(harness.finishCalls.length, 0);
+  assert.deepEqual(harness.toasts, [{ message: "경기 결과를 다시 선택해주세요.", tone: "amber" }]);
+  assert.equal(harness.legacyResultWrites, 0);
+  assert.equal(harness.postSuccessUpdates, 0);
+}
+const failedFinish = createServerFinishHarness({ ok: false, message: "다른 운영진이 먼저 변경했어요. 최신 상태를 불러왔습니다." });
+await failedFinish.actions.endGame("1코트", "A팀 승");
+assert.equal(failedFinish.finishCalls.length, 1);
+assert.equal(failedFinish.legacyResultWrites, 0);
+assert.equal(failedFinish.postSuccessUpdates, 0);
+assert.deepEqual(failedFinish.toasts, [{ message: "다른 운영진이 먼저 변경했어요. 최신 상태를 불러왔습니다.", tone: "amber" }]);
 
 function findNodes(node, predicate, found = []) {
   if (!node || typeof node !== "object") return found;
@@ -145,7 +221,7 @@ const operations = [
   ["createCourtMatch", { meetingId: "meeting-1", matchNumber: 3, courtNumber: 2, playerIds: ["p1", "p2", "p3", "p4"] }, "create"],
   ["startCourtMatch", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1 }, "start"],
   ["updateCourtMatchPlayers", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1, playerIds: ["p1", "p2", "p3", "p4"] }, "replace"],
-  ["finishCourtMatch", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1 }, "finish"],
+  ["finishCourtMatch", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1, resultCode: "team_a" }, "finish"],
   ["cancelCourtMatch", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1 }, "cancel"],
 ];
 
@@ -157,7 +233,9 @@ for (const [exportName, input, operation] of operations) {
   assert.equal(rpc.name, "mutate_court_match");
   assert.equal(rpc.args.p_operation, operation);
   assert.equal(rpc.args.p_meeting_id, "meeting-1");
-  assert.deepEqual(Object.keys(rpc.args).sort(), ["p_court_number", "p_expected_version", "p_match_id", "p_match_number", "p_meeting_id", "p_operation", "p_player_ids"].sort());
+  const expectedKeys = ["p_court_number", "p_expected_version", "p_match_id", "p_match_number", "p_meeting_id", "p_operation", "p_player_ids"];
+  if (operation === "finish") expectedKeys.push("p_result_code");
+  assert.deepEqual(Object.keys(rpc.args).sort(), expectedKeys.sort());
   if (operation === "create") {
     assert.equal(rpc.args.p_match_id, null);
     assert.equal(rpc.args.p_expected_version, null);
@@ -167,7 +245,22 @@ for (const [exportName, input, operation] of operations) {
     assert.equal(rpc.args.p_match_id, "match-1");
     assert.equal(rpc.args.p_expected_version, 1);
   }
+  if (operation === "finish") assert.equal(rpc.args.p_result_code, "team_a");
   assert.equal(calls.filter((call) => call.kind === "from" && call.table === "court_matches").length, 1);
+}
+
+for (const resultCode of ["team_a", "team_b", "no_record"]) {
+  calls.length = 0;
+  await serviceModule.namespace.finishCourtMatch({ meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1, resultCode });
+  assert.equal(calls.find((call) => call.kind === "rpc").args.p_result_code, resultCode);
+}
+for (const resultCode of [undefined, null, "", "team_c"]) {
+  calls.length = 0;
+  await assert.rejects(
+    serviceModule.namespace.finishCourtMatch({ meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1, resultCode }),
+    (error) => error?.code === "22023",
+  );
+  assert.equal(calls.length, 0);
 }
 
 const messages = new Map([
@@ -182,6 +275,7 @@ const messages = new Map([
 for (const [code, expected] of messages) {
   assert.equal(serviceModule.namespace.getCourtMatchMutationErrorMessage({ code, message: "SECRET_RAW" }), expected);
 }
+assert.equal(serviceModule.namespace.getCourtMatchMutationErrorMessage({ code: "22023", message: "COURT_MATCH_RESULT_REQUIRED" }), "경기 결과를 다시 선택해주세요.");
 assert.equal(serviceModule.namespace.getCourtMatchMutationErrorMessage({ code: "XX000", message: "SECRET_RAW" }), "경기 변경을 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
 
 console.log(JSON.stringify({ rpcOperations: 5, directWrites: 0, errorMappings: messages.size + 1, status: "PASS" }));
