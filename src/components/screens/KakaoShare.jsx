@@ -19,7 +19,7 @@ export function KakaoShare({ events, payments }) {
     `👥 정원: ${event?.capacity || 0}명`,
     "",
     "✅ 정모 참석 신청 안내",
-    `- 정모 신청 마감: ${event?.pollEnd || "당일 18:00"}`,
+    "- 고정 신청 마감시간 없음 · 게스트는 정모 시작 전 신청",
     "- 스폰 회원: 월회비 납부 기준",
     `- 스폰 회원 월회비: ${Number(feePolicy.sponsor || BAERURI_FEE_POLICY.sponsor).toLocaleString()}원`,
     `- 미스폰 회원 월회비: ${Number(feePolicy.nonSponsor || BAERURI_FEE_POLICY.nonSponsor).toLocaleString()}원`,

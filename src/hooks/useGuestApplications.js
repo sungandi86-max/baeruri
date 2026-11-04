@@ -102,7 +102,7 @@ export function useGuestApplications({ event, currentMember, enabled = true }) {
         return { ok: false, message: "이미 이 정모에 신청 내역이 있어요." };
       }
       const message = String(error?.message || "");
-      if (message.includes("guest waitlist closed") || message.includes("guest recruitment closed")) return { ok: false, message: "현재는 게스트 신청 기간이 아니에요." };
+      if (["guest application unavailable", "active meeting required", "guest waitlist closed", "guest recruitment closed"].some((code) => message.includes(code))) return { ok: false, message: "현재 신청할 수 없는 정모예요. 정모 일정을 다시 확인해주세요." };
       if (message.includes("meeting capacity reached")) return { ok: false, message: "잔여 자리가 없어 신청할 수 없어요." };
       return { ok: false, message: "게스트 신청을 저장하지 못했어요. 잠시 후 다시 시도해주세요." };
     } finally {

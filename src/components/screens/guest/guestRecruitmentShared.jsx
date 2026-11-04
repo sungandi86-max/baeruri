@@ -4,7 +4,7 @@ import { getBaeruriMemberType } from "../../../utils/baeruriFees";
 import { Icon } from "../../ui/Icon";
 
 export function GuestNoMeeting() {
-  return <section className="flex items-center gap-5 py-10"><img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-24 w-24 object-contain" /><div className="min-w-0"><h1 className="font-baeruri-display break-keep text-[24px]">모집할 정모가 없어요</h1><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">정모 일정이 등록되면 회원 신청 마감 후 게스트 모집 상태를 확인할 수 있어요.</p></div></section>;
+  return <section className="flex items-center gap-5 py-10"><img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-24 w-24 object-contain" /><div className="min-w-0"><h1 className="font-baeruri-display break-keep text-[24px]">모집할 정모가 없어요</h1><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">정모 일정이 등록되면 게스트 모집 상태를 확인할 수 있어요.</p></div></section>;
 }
 
 export function GuestHeader({ event }) {

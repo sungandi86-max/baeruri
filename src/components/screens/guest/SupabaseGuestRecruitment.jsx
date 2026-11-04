@@ -92,7 +92,12 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
 
   const summary = getGuestSummary(event, votes, guestDetails, payments, members);
   const seatSummary = getSupabaseGuestSeatSummary({ event, votes, members, applications: guestData.applications, summary });
-  const phase = getGuestRecruitmentPhase(event, seatSummary.remaining);
+  const applicationEvent = guestData.meeting ? {
+    ...event, date: guestData.meeting.meeting_date, status: guestData.meeting.status,
+    start: guestData.meeting.start_time?.slice(0, 5) || '',
+    end: guestData.meeting.end_time?.slice(0, 5) || '',
+  } : event;
+  const phase = getGuestRecruitmentPhase(applicationEvent, seatSummary.remaining);
   const guestFee = Number(guestData.feeSetting?.guest_fee ?? feePolicy.guest ?? BAERURI_FEE_POLICY.guest);
   const displayedApplications = prioritizeSelectedApplication(guestData.applications, selectedApplicationId);
   const rowCounts = getGuestRowCounts(guestData.applications);
@@ -103,7 +108,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
   const canApplyAsGuest = currentMember?.approvalStatus === "approved" && currentMember?.supabaseMember?.status === "active" && currentMember?.supabaseMember?.member_type === "guest";
 
   const submitApplication = async () => {
-    if (!phase.canApply) return setFeedback("현재는 게스트 신청 기간이 아닙니다.");
+    if (!getGuestRecruitmentPhase(applicationEvent, seatSummary.remaining).canApply) return setFeedback("지금은 이 정모에 게스트 신청을 할 수 없어요.");
     const result = await guestData.apply();
     return setFeedback(result.message);
   };
@@ -166,9 +171,9 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
               <GuestMetric label="대기" value={rowCounts.waiting} />
             </dl>
             <p className="mt-5 rounded-2xl bg-baeruri-background p-4 text-sm leading-6 text-baeruri-secondary">
-              <span className="block break-keep">회원 신청 · 목요일 13:00 마감</span>
-              <span className="block break-keep">잔여석 확인 후 게스트 모집 시작</span>
-              <span className="block break-keep">게스트 신청 · 금요일 18:00 마감</span>
+              <span className="block break-keep">회원·게스트 고정 신청 마감시간 없음</span>
+              <span className="block break-keep">정모 시작 전 게스트 신청 가능</span>
+              <span className="block break-keep">게스트 선정·입금 절차는 기존과 동일해요.</span>
             </p>
             {guestData.loading ? <GuestNotice>게스트 신청 상태를 확인하고 있어요.</GuestNotice> : guestData.errorMessage ? <GuestNotice error>{guestData.errorMessage}</GuestNotice> : !guestData.meeting ? <GuestNotice>이 정모의 Supabase 연결을 준비하고 있어요. 운영진이 정모 연결을 완료하면 신청할 수 있습니다.</GuestNotice> : canApplyAsGuest ? <SupabaseGuestAction phase={phase} application={guestData.ownApplication} saving={guestData.saving} onApply={submitApplication} onCancel={cancelApplication} /> : <GuestNotice>게스트 회원으로 승인된 사용자만 게스트 모집에 신청할 수 있어요.</GuestNotice>}
             {feedback ? <p className="mt-3 break-keep text-center text-xs leading-5 text-baeruri-secondary" role="status">{feedback}</p> : null}
