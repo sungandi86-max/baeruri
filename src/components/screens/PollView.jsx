@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Card, CardContent } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
@@ -12,6 +12,8 @@ import { BAERURI_STORAGE_KEYS } from "../../constants/storage";
 import { ATTENDANCE_VOTE, getAttendanceLabel, isActiveApplication } from "../../utils/attendance";
 import { getMemberDisplayName, getRealName } from "../../utils/identity";
 
+import { formatMeetingOption, getAvailableMeetings, getSeoulDate, resolveMeetingId } from "../../utils/meetingAvailability";
+
 const MEMBER_SESSION_KEY = "baeruri-current-member-id";
 
 export function PollView({ members, events, votes, setVotes, setPayments, setAttendance, attendanceTypes = {}, viewerMemberId = null, currentMember = null, initialEventId = null, onSubmitAttendance = null, attendanceSaving = false, attendanceErrorMessage = "" }) {
@@ -21,20 +23,42 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
   const [sessionMemberId, setSessionMemberId] = useState(() => {
     try { return sessionStorage.getItem(MEMBER_SESSION_KEY) || ""; } catch { return ""; }
   });
-  const [selectedEventId, setSelectedEventId] = useState(initialEventId || events[0]?.id || "");
+  const pendingInitialEventId = useRef(initialEventId);
+  const [today, setToday] = useState(() => getSeoulDate());
+  const availableEvents = getAvailableMeetings(events, today);
+  const [selectedEventId, setSelectedEventId] = useState(() => resolveMeetingId(availableEvents, initialEventId));
   const [absenceOpen, setAbsenceOpen] = useState(false);
   const [absenceReason, setAbsenceReason] = useState("");
   const [actionError, setActionError] = useState("");
   useEffect(() => {
-    if (initialEventId) {
-      setSelectedEventId(initialEventId);
-      return;
-    }
-    setSelectedEventId((current) => (events.some((event) => String(event.id) === String(current)) ? current : events[0]?.id || ""));
-  }, [events, initialEventId]);
-
-  const selectedEvent = events.find((event) => String(event.id) === String(selectedEventId)) || null;
-  const selectedEventUnavailable = Boolean(selectedEventId && !selectedEvent);
+    const refreshDate = () => setToday(getSeoulDate());
+    const timer = window.setInterval(refreshDate, 1000);
+    window.addEventListener("focus", refreshDate);
+    document.addEventListener("visibilitychange", refreshDate);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshDate);
+      document.removeEventListener("visibilitychange", refreshDate);
+    };
+  }, []);
+  useEffect(() => {
+    pendingInitialEventId.current = initialEventId;
+    setSelectedEventId(initialEventId || "");
+  }, [initialEventId]);
+  useEffect(() => {
+    const available = getAvailableMeetings(events, today);
+    const pending = available.find((event) => String(event.id) === String(pendingInitialEventId.current));
+    setSelectedEventId((current) => resolveMeetingId(available, pending?.id ?? current));
+    if (pending) pendingInitialEventId.current = null;
+  }, [events, today, initialEventId]);
+  const effectiveEventId = resolveMeetingId(availableEvents, selectedEventId);
+  useEffect(() => {
+    setAbsenceOpen(false);
+    setAbsenceReason("");
+    setActionError("");
+  }, [effectiveEventId]);
+  const selectedEvent = availableEvents.find((event) => String(event.id) === String(effectiveEventId)) || null;
+  const selectedEventUnavailable = Boolean(initialEventId && !availableEvents.some((event) => String(event.id) === String(initialEventId)));
   const eventVotes = votes[selectedEvent?.id] || {};
   const eligibleMembers = members.filter((member) => member.status !== "탈퇴" && getRealName(member) && getBaeruriMemberType(member) !== "게스트");
   const effectiveViewerMemberId = (viewerMemberId ?? sessionMemberId) || null;
@@ -87,7 +111,7 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
   };
 
   const vote = async (member, type, reason = null) => {
-    if (!selectedEvent) return;
+    if (!selectedEvent || !getAvailableMeetings([selectedEvent]).length) return;
     setActionError("");
     if (onSubmitAttendance) {
       const attendanceType = type === ATTENDANCE_VOTE.applied ? "attending" : type === "absent" ? "absent" : "cancelled";
@@ -125,7 +149,7 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
   };
 
   const setNote = (memberId, value) => {
-    if (!selectedEvent) return;
+    if (!selectedEvent || !getAvailableMeetings([selectedEvent]).length) return;
     setNotes((current) => ({
       ...current,
       [selectedEvent.id]: { ...(current[selectedEvent.id] || {}), [memberId]: value },
@@ -143,7 +167,7 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
           </div>
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-baeruri-pink-soft text-baeruri-pink"><Icon name="calendar" /></span>
         </div>
-        {selectedEventUnavailable ? <p className="mt-4 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="status">알림이 가리키는 정모가 없거나 더 이상 열려 있지 않아요. 아래에서 다른 정모를 선택할 수 있습니다.</p> : null}
+        {selectedEventUnavailable ? <p className="mt-4 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="status">알림이 가리키는 정모가 없거나 더 이상 열려 있지 않아요. 신청 가능한 정모가 있으면 아래 목록에서 선택해주세요.</p> : null}
         {selectedEvent ? (
           <div className="mt-6 grid grid-cols-4 divide-x divide-baeruri-border rounded-[18px] bg-baeruri-background py-4 text-center">
             <PollMetric label="정원" value={selectedEvent.capacity || 0} />
@@ -162,9 +186,9 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
               <h2 className="font-baeruri-display text-[22px]">정모 선택</h2>
               <p className="mt-2 text-sm text-baeruri-secondary">정원이 차면 자동으로 대기 처리됩니다.</p>
             </div>
-            <select aria-label="정모 일정" value={selectedEvent?.id || ""} onChange={(e) => setSelectedEventId(e.target.value)} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold outline-none focus:border-baeruri-pink">
-              {!selectedEvent ? <option value="">정모 선택</option> : null}
-              {events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}
+            <select aria-label="정모 일정" value={selectedEvent?.id || ""} onChange={(e) => { pendingInitialEventId.current = null; setSelectedEventId(e.target.value); }} disabled={!availableEvents.length} className="min-h-12 w-full min-w-0 rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold outline-none focus:border-baeruri-pink lg:w-auto">
+              {!selectedEvent ? <option value="">신청 가능한 정모 없음</option> : null}
+              {availableEvents.map((event) => <option key={event.id} value={event.id}>{formatMeetingOption(event)}</option>)}
             </select>
           </div>
         </CardContent>
@@ -175,7 +199,7 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
           <CardContent className="p-4 md:p-6">
             <h3 className="font-baeruri-display mb-4 text-[22px]">회원 신청</h3>
             {!selectedEvent ? (
-              <EmptyState title={selectedEventUnavailable ? "대상 정모를 찾을 수 없습니다" : "신청 가능한 정모가 없습니다"} description={selectedEventUnavailable ? "알림의 정모가 취소되었거나 현재 목록에 없습니다. 정모를 다시 선택해주세요." : "열려 있는 정모가 생기면 참석 신청을 할 수 있습니다."} />
+              <EmptyState title="신청 가능한 정모가 없습니다" desc="오늘 이후 신청이 열려 있는 정모가 생기면 이곳에서 신청할 수 있습니다." />
             ) : (
               <>
                 {isGuestMember ? <div className="rounded-2xl bg-baeruri-yellow px-4 py-4 text-sm leading-6 text-amber-800">게스트 회원은 일반 정모 참석 신청 대신 게스트 모집에서 신청해주세요.</div> : null}
