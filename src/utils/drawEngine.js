@@ -14,6 +14,7 @@ export function makeNext({
   matchType,
   supportBeginner,
   levelScores,
+  forbiddenPartnerPairs = [],
 }) {
   if (activeQueue.length < 4) return null;
 
@@ -118,9 +119,13 @@ export function makeNext({
     { a: [players[0], players[3]], b: [players[1], players[2]], players },
     { a: [players[0], players[2]], b: [players[1], players[3]], players },
     { a: [players[0], players[1]], b: [players[2], players[3]], players },
-  ]);
+  ]).filter((item) => !forbiddenPartnerPairs.some(([a, b]) => [item.a, item.b].some((team) => team.includes(a) && team.includes(b))));
 
-  const requestedPair = activePartnerRequests[0];
+  if (!candidates.length) return null;
+
+  const requestedPair = activePartnerRequests.some((request) => request.type === "preferred")
+    ? activePartnerRequests.find((request) => request.type === "preferred" && candidates.some((item) => [item.a, item.b].some((team) => team.includes(request.a) && team.includes(request.b)))) || activePartnerRequests.find((request) => request.type !== "preferred")
+    : activePartnerRequests[0];
   const requestCandidates = requestedPair
     ? candidates.filter((item) => {
         const includesBoth = item.players.includes(requestedPair.a) && item.players.includes(requestedPair.b);

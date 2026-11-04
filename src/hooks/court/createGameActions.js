@@ -3,7 +3,7 @@ import { parseCourtNumber } from "./courtModel";
 
 export function createGameActions(context) {
   const {
-    activeCourts, activeQueue, canManage, clearQueueJoined, currentCourtPlayers,
+    preferredContext, activeCourts, activeQueue, canManage, clearQueueJoined, currentCourtPlayers,
     displayName, markQueueJoined, matchType, next, queueWritable, resolveMemberId,
     safeCourts, selectedEvent, setCourts, setGameResults, setManualPlayers,
     setPartnerRequests, setQueue, setRecentPairs, showToast, supabaseCourt,
@@ -26,7 +26,7 @@ export function createGameActions(context) {
       const playerIds = players.map(resolveMemberId);
       if (playerIds.some((id) => !id)) return showToast("Supabase 회원 ID가 연결되지 않은 참가자가 있어 경기를 만들 수 없습니다", "amber");
       const result = await supabaseCourt.createAndStart({ courtNumber: parseCourtNumber(openCourt.name), playerIds });
-      if (!result.ok) return showToast(result.message, "amber");
+      if (!result.ok) { preferredContext?.refresh(); return showToast(result.message, "amber"); }
       gameId = result.match.id;
       startedAt = result.match.started_at ? new Date(result.match.started_at).getTime() : startedAt;
       await supabaseQueue.refresh();
@@ -70,6 +70,7 @@ export function createGameActions(context) {
     if (!next) return showToast("대기열에 4명 이상 필요합니다", "amber");
     if (next.court === "대기") return showToast("비어 있는 코트가 없습니다", "amber");
     if (next.matchId && activeCourts.some((court) => court.name === next.court && court.status === "경기중")) return showToast("해당 코트의 현재 경기를 먼저 종료해주세요", "amber");
+    if (supabaseMode && !next.matchId && !preferredContext?.ready) return showToast("희망 파트너 요청의 최신 상태를 확인한 뒤 다시 시도해주세요", "amber");
     const players = [...next.a, ...next.b];
     let startedAt = Date.now();
     let gameId = `${selectedEvent.id}-${next.court}-${startedAt}`;
@@ -79,8 +80,8 @@ export function createGameActions(context) {
       if (!next.matchId && playerIds.some((id) => !id)) return showToast("Supabase 회원 ID가 연결되지 않은 참가자가 있어 경기를 만들 수 없습니다", "amber");
       const result = next.matchId
         ? await supabaseCourt.start(next.matchId)
-        : await supabaseCourt.createAndStart({ courtNumber: parseCourtNumber(next.court), playerIds });
-      if (!result.ok) return showToast(result.message, "amber");
+        : await supabaseCourt.createAndStart({ courtNumber: parseCourtNumber(next.court), playerIds, preferredRevision: preferredContext.revision });
+      if (!result.ok) { preferredContext?.refresh(); return showToast(result.message, "amber"); }
       gameId = result.match.id;
       startedAt = result.match.started_at ? new Date(result.match.started_at).getTime() : startedAt;
       await supabaseQueue.refresh();

@@ -1,0 +1,53 @@
+import { supabase } from '../lib/supabase';
+
+export async function fetchMeetingPartnerContext(meetingId) {
+  if (!supabase) throw new Error('PARTNER_UNAVAILABLE');
+  const { data, error } = await supabase.rpc('get_meeting_partner_context', { target_meeting_id: meetingId });
+  if (error) throw error;
+  if (!data || !Array.isArray(data.requests) || !Array.isArray(data.participants) || !/^[a-f0-9]{32}$/.test(data.revision)) throw new Error('PARTNER_CONTEXT_INVALID');
+  return data;
+}
+
+export async function saveMeetingPartnerRequest({ meetingId, partnerId, version }) {
+  if (!supabase) throw new Error('PARTNER_UNAVAILABLE');
+  const { data, error } = await supabase.rpc('set_meeting_partner_request', {
+    target_meeting_id: meetingId, target_partner_id: partnerId || null, expected_version: version,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
+export async function createPreferredPartnerMatch({ meetingId, courtNumber, playerIds, revision }) {
+  if (!supabase) throw new Error('PARTNER_UNAVAILABLE');
+  const { data, error } = await supabase.rpc('create_preferred_partner_match', {
+    target_meeting_id: meetingId, target_court_number: courtNumber, target_player_ids: playerIds, expected_partner_revision: revision,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
+export function subscribeMeetingPartners(meetingId, onChange) {
+  if (!supabase) return () => {};
+  let channel = supabase.channel(`meeting-partners:${meetingId}`);
+  for (const table of ['meeting_partner_requests', 'attendance', 'court_matches']) {
+    channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `meeting_id=eq.${meetingId}` }, onChange);
+  }
+  channel.subscribe();
+  return () => { supabase.removeChannel(channel); };
+}
+
+export function partnerErrorMessage(error) {
+  const code = String(error?.message || '');
+  if (code.includes('PARTICIPATION_PLAYER_UNAVAILABLE')) return '현장 출석·휴식·종료 상태가 변경된 선수가 있습니다. 최신 상태를 확인해주세요.';
+  if (['40P01', '40001'].includes(error?.code)) return '다른 운영 변경과 충돌해 저장하지 않았습니다. 최신 상태를 확인한 후 다시 시도해주세요.';
+  if (code.includes('PARTNER_QUEUE_CHANGED') || code.includes('PARTNER_ACTIVE_MATCH_CONFLICT')) return '선수 또는 코트 상태가 변경됐습니다. 최신 대진을 다시 확인해주세요.';
+  if (code.includes('PARTNER_OPERATOR_REQUIRED')) return '현재 경기 운영 권한이 없습니다.';
+  if (code.includes('PARTNER_PLAYER_INVALID')) return '현재 참가할 수 없는 회원이 포함되어 있습니다.';
+  if (code.includes('PARTNER_VERSION_CONFLICT')) return '다른 화면에서 요청이 변경됐습니다. 최신 요청을 확인 후 다시 저장해주세요.';
+  if (code.includes('PARTNER_MEETING_CLOSED')) return '신청이 마감된 정모입니다. 다른 정모를 선택해주세요.';
+  if (code.includes('PARTNER_SELF_REJECTED')) return '본인은 희망 파트너로 선택할 수 없습니다.';
+  if (code.includes('PARTNER_NOT_PARTICIPATING') || code.includes('PARTNER_ATTENDANCE_CHANGED')) return '파트너의 참석 상태가 변경됐습니다. 명단을 다시 확인해주세요.';
+  if (code.includes('PARTNER_APPLICATION_REQUIRED')) return '참석 신청 후 희망 파트너 요청을 저장해주세요.';
+  if (code.includes('PARTNER_LIMIT_REACHED')) return '최대 3게임에 도달했습니다. 최신 대진을 다시 확인해주세요.';
+  return '희망 파트너 서버 연결을 확인할 수 없습니다. 요청은 저장되지 않았습니다.';
+}

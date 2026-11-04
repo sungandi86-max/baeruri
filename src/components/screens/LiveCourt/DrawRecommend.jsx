@@ -4,13 +4,19 @@ import { Button } from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 import { EmptyState } from "../../ui/EmptyState";
 
-export function DrawRecommend({ next, activeQueue, currentCourtPlayers, partnerRequests, partnerA, setPartnerA, partnerB, setPartnerB, partnerRequestType, setPartnerRequestType, addPartnerRequest, removePartnerRequest, startGame, displayName, displayTeam, teamScore, getGender, matchType, nextHasUnknownGuestGender, partnerOnly = false }) {
+export function DrawRecommend({ next, activeQueue, currentCourtPlayers, partnerRequests, partnerA, setPartnerA, partnerB, setPartnerB, partnerRequestType, setPartnerRequestType, addPartnerRequest, removePartnerRequest, startGame, displayName, displayTeam, teamScore, getGender, matchType, nextHasUnknownGuestGender, partnerOnly = false, preferredStatuses = [], preferredError = "" }) {
   return (
     <>
       <Card className="rounded-[24px] border-baeruri-border">
         <CardContent className="p-6">
           <p className="text-sm font-bold text-baeruri-pink">파트너 요청</p>
           <h3 className="font-baeruri-display mb-2 text-[22px]">파트너 조합</h3>
+          {preferredError ? <p role="status" className="mb-3 text-sm text-amber-800">{preferredError}</p> : null}
+          {preferredStatuses.length ? <section aria-label="희망 파트너 반영 현황" className="mb-4 space-y-2 rounded-2xl bg-baeruri-background p-3">{preferredStatuses.map((row) => {
+            const applied = next?.requestedPairApplied && [next.a, next.b].some((team) => team.includes(row.requester_id) && team.includes(row.partner_id));
+            const reason = row.reason === "max_reached" ? "최대 3게임 도달" : row.reason === "unavailable" ? "요청 파트너 불참 또는 배정 불가" : applied ? "희망 파트너 반영" : "배정 조건 불충족";
+            return <p key={row.requester_id} className="break-words text-sm">{displayName(row.requester_id)} + {displayName(row.partner_id)} · {reason} ({row.games}/3)</p>;
+          })}</section> : null}
           <p className="mb-4 break-keep text-sm leading-6 text-baeruri-secondary">한 번 같이 칠 요청과 최대 3게임까지 함께 뛸 대회 대비 조합을 정모 자동대진에 반영합니다.</p>
           <div className="grid gap-3 md:grid-cols-2">
             <select value={partnerA} onChange={(e) => setPartnerA(e.target.value)} className="rounded-2xl border border-baeruri-border bg-white p-3 text-sm outline-none"><option value="">선수 1 선택</option>{activeQueue.map((name) => <option key={name} value={name}>{displayName(name)}</option>)}</select>

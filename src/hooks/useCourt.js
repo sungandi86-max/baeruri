@@ -2,6 +2,10 @@ import { useEffect, useRef } from "react";
 import { LEVEL_SCORES } from "../constants/fees";
 import { resolveCanonicalQueueMemberId } from "../services/courtWaitQueue";
 import { getBaeruriMemberType } from "../utils/baeruriFees";
+import { useParticipation } from './useParticipation';
+import { eligibleParticipantIds, availableParticipantQueue } from '../utils/participation';
+import { useMeetingPartners } from "./useMeetingPartners";
+import { planPreferredPartners } from "../utils/preferredPartners";
 import { makeNext } from "../utils/drawEngine";
 import { getGuestDisplayName } from "../utils/guest";
 import { getMemberDisplayName, getRealName } from "../utils/identity";
@@ -24,6 +28,8 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const selectedEvent = events.find((event) => String(event.id) === String(state.selectedEventId)) || events[0];
   const supabaseMode = Boolean(currentMember?.supabaseMember);
   const supabaseCourt = useCourtMatches({ event: selectedEvent, enabled: supabaseMode, canManage });
+  const participation = useParticipation({ meetingId: supabaseCourt.meeting?.id, enabled: supabaseMode });
+  const preferredContext = useMeetingPartners({ meetingId: supabaseCourt.meeting?.id, enabled: supabaseMode && canManage });
   const supabaseQueue = useCourtWaitQueue({ meetingId: supabaseCourt.meeting?.id, enabled: supabaseMode, canManage });
 
   useEffect(() => {
@@ -61,7 +67,8 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const courtCount = Math.min(Math.max(Number(selectedEvent?.courtCount) || 2, 1), 3);
   const sourceCourts = supabaseMode ? buildSupabaseCourts(supabaseCourt.matches, courtCount) : safeCourts;
   const activeCourts = sourceCourts.filter((court) => court.name !== "직코").slice(0, courtCount);
-  const activeQueue = queue.filter((name) => !paused.includes(name));
+  const eligibleIds = participation.ready && participation.realtime === 'connected' ? eligibleParticipantIds(participation.rows) : [];
+  const activeQueue = queue.filter((name) => !paused.includes(name) && (!supabaseMode || (supabaseQueue.source === "remote" && eligibleIds.includes(name))));
   const currentCourtPlayers = activeCourts.flatMap((court) => [...(court.a || []), ...(court.b || [])]);
 
   useEffect(() => {
@@ -133,7 +140,13 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     return nextJoinedAt;
   });
   const eventPartnerRequests = safePartnerRequests.filter((request) => isActivePartnerRequest(request) && (!request.eventId || String(request.eventId) === String(selectedEvent?.id)));
-  const recommendedNext = makeNext({ activeQueue, activeCourts, recentPairs: state.recentPairs, gameResults: state.gameResults, partnerRequests: eventPartnerRequests, selectedEventId: selectedEvent?.id, members, guestDetails: state.guestDetails, queueJoinedAt: state.queueJoinedAt, nowTick: state.nowTick, matchType: state.matchType, supportBeginner: false, levelScores: LEVEL_SCORES });
+  const preferredPlan = planPreferredPartners({
+    requests: preferredContext.requests, matches: supabaseCourt.matches, meetingId: selectedEvent?.id,
+    eligibleIds: eligibleIds,
+    activeQueue: availableParticipantQueue(participation.rows, activeQueue, supabaseCourt.matches),
+  });
+  const recommendationQueue = supabaseMode ? availableParticipantQueue(participation.rows, activeQueue, supabaseCourt.matches) : activeQueue;
+  const recommendedNext = makeNext({ activeQueue: recommendationQueue, activeCourts, recentPairs: state.recentPairs, gameResults: state.gameResults, partnerRequests: [...preferredPlan.requests, ...eventPartnerRequests], forbiddenPartnerPairs: preferredPlan.forbiddenPairs, selectedEventId: selectedEvent?.id, members, guestDetails: state.guestDetails, queueJoinedAt: state.queueJoinedAt, nowTick: state.nowTick, matchType: state.matchType, supportBeginner: false, levelScores: LEVEL_SCORES });
   const waitingMatch = supabaseMode ? supabaseCourt.matches.find((match) => match.status === "waiting") : null;
   const next = waitingMatch ? toCourtRecommendation(waitingMatch) : supabaseMode && !canManage ? null : recommendedNext;
   const nextHasUnknownGuestGender = next ? [...next.a, ...next.b].some((name) => getGender(name) === "게스트") : false;
@@ -141,7 +154,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const queueWritable = !supabaseMode || (canManage && supabaseQueue.source === "remote");
 
   const queueActions = createQueueActions({ activeCourts, attendance, clearQueueJoined, displayName, guestDetails: state.guestDetails, legacyPaused: state.legacyPaused, manualName: state.manualName, markQueueJoined, members, paused, queue, resolveMemberId, selectedEvent, setCourts: state.setCourts, setLegacyPaused: state.setLegacyPaused, setManualName: state.setManualName, setQueue, showToast, supabaseMode, supabaseQueue, votes });
-  const gameActions = createGameActions({ activeCourts, activeQueue, canManage, clearQueueJoined, currentCourtPlayers, displayName, manualPlayers: state.manualPlayers, markQueueJoined, matchType: state.matchType, next, queueWritable, resolveMemberId, safeCourts, selectedEvent, setCourts: state.setCourts, setGameResults: state.setGameResults, setManualPlayers: state.setManualPlayers, setPartnerRequests: state.setPartnerRequests, setQueue, setRecentPairs: state.setRecentPairs, showToast, supabaseCourt, supabaseMode, supabaseQueue });
+  const gameActions = createGameActions({ preferredContext: { ...preferredContext, ready: preferredContext.ready && participation.ready }, activeCourts, activeQueue, canManage, clearQueueJoined, currentCourtPlayers, displayName, manualPlayers: state.manualPlayers, markQueueJoined, matchType: state.matchType, next, queueWritable, resolveMemberId, safeCourts, selectedEvent, setCourts: state.setCourts, setGameResults: state.setGameResults, setManualPlayers: state.setManualPlayers, setPartnerRequests: state.setPartnerRequests, setQueue, setRecentPairs: state.setRecentPairs, showToast, supabaseCourt, supabaseMode, supabaseQueue });
   const recordActions = createRecordActions({ partnerA: state.partnerA, partnerB: state.partnerB, partnerRequestType: state.partnerRequestType, safePartnerRequests, selectedEvent, setGameResults: state.setGameResults, setPartnerA: state.setPartnerA, setPartnerB: state.setPartnerB, setPartnerRequestType: state.setPartnerRequestType, setPartnerRequests: state.setPartnerRequests, showToast });
   const manualQueueMembers = members.filter((member) => member.status !== "탈퇴" && getRealName(member) && (getBaeruriMemberType(member) !== "게스트" || votes?.[selectedEvent?.id]?.[member.id] === "참석"));
 
@@ -153,10 +166,11 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     manualPlayers: state.manualPlayers, setManualPlayers: state.setManualPlayers,
     matchType: state.matchType, setMatchType: state.setMatchType,
     queue, activeQueue, paused, safeCourts, activeCourts, currentCourtPlayers, next, nextHasUnknownGuestGender,
+    preferredStatuses: preferredPlan.statuses, preferredError: preferredContext.error,
     gameResults: state.gameResults, partnerRequests: eventPartnerRequests, selectedEvent, manualQueueMembers,
     displayName, displayTeam, getGender, getScore, getWaitMinutes, teamScore, formatElapsed,
     ...queueActions, ...gameActions, ...recordActions,
-    supabaseMode, queueWritable,
+    participation, recommendationCount: recommendationQueue.length, supabaseMode, queueWritable,
     courtLoading: supabaseCourt.loading || Boolean(supabaseCourt.meeting && supabaseQueue.loading),
     courtSaving: supabaseCourt.saving || supabaseQueue.saving,
     courtErrorMessage: supabaseCourt.errorMessage || supabaseQueue.errorMessage || supabaseQueue.writeErrorMessage,

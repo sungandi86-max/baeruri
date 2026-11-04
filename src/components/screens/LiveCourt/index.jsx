@@ -7,6 +7,7 @@ import { getMeetingMutationErrorMessage } from "../../../services/meetings";
 import { DrawRecommend } from "./DrawRecommend";
 import { CourtBoard } from "./CourtBoard";
 import { GameHistory } from "./GameHistory";
+import { ParticipationPanel, ParticipationSummary } from '../../ui/ParticipationPanel';
 import { MemberGameStatus } from "./MemberGameStatus";
 import { ManualMatchDetails, OperatingSettings, PartnerRequestDetails, QueueDetails } from "./OperatorTools";
 
@@ -61,6 +62,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     queueWritable,
   } = court;
   const drawRecommendProps = {
+    preferredStatuses: court.preferredStatuses, preferredError: court.preferredError,
     next, activeQueue, currentCourtPlayers, partnerRequests,
     partnerA, setPartnerA, partnerB, setPartnerB,
     partnerRequestType, setPartnerRequestType,
@@ -98,7 +100,10 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 
   if (!canManage) {
     return (
+      <>
+      {supabaseMode ? <ParticipationPanel key={selectedEvent?.id} directory={court.participation} memberId={viewerMemberId} /> : null}
       <MemberGameStatus
+        participation={court.participation.rows.find((row) => String(row.member_id) === String(viewerMemberId))}
         activeCourts={activeCourts}
         next={next}
         queue={queue}
@@ -113,6 +118,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         hasMatches={hasCourtMatches}
         supabaseMode={supabaseMode}
       />
+      </>
     );
   }
 
@@ -120,6 +126,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     return (
       <div className="grid min-w-0 gap-6 min-[1000px]:grid-cols-[minmax(0,1fr)_360px] min-[1000px]:items-start">
         <div className="min-w-0 space-y-6">
+          {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
           <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
           <section aria-labelledby="current-courts-title">
             <div className="mb-4 flex items-end justify-between gap-3">
@@ -164,6 +171,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <div className="min-w-0 space-y-6">
+          {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
           <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
           <CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} />
           <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />

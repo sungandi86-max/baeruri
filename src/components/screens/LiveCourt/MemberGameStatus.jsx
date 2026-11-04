@@ -1,12 +1,15 @@
 import React from "react";
 
-export function MemberGameStatus({ activeCourts, next, queue, paused, viewerMemberId, displayName, displayTeam, formatElapsed, loading = false, errorMessage = "", realtimeStatus = "off", hasMatches = false, supabaseMode = false }) {
+export function MemberGameStatus({ participation = null, activeCourts, next, queue, paused, viewerMemberId, displayName, displayTeam, formatElapsed, loading = false, errorMessage = "", realtimeStatus = "off", hasMatches = false, supabaseMode = false }) {
   const isViewer = (player) => viewerMemberId != null && String(player) === String(viewerMemberId);
   const viewerCourt = activeCourts.find((court) => [...(court.a || []), ...(court.b || [])].some(isViewer));
   const viewerIsNext = next ? [...next.a, ...next.b].some(isViewer) : false;
   const viewerIsResting = paused.some(isViewer);
   const viewerIsWaiting = queue.some(isViewer);
-  const viewerStatus = viewerCourt
+  const viewerStatus = participation?.state === 'FINISHED_TODAY' ? (participation.return_requested ? '오늘 운동 종료 · 복귀 요청 대기 중' : '오늘 운동 종료')
+    : participation?.state === 'RESTING' ? '현재 휴식 중'
+    : participation && !participation.checked_in ? '현장 출석 확인이 필요해요'
+    : viewerCourt
     ? `${viewerCourt.name}에서 경기 중`
     : viewerIsNext
       ? `${next.court} 다음 경기 예정`

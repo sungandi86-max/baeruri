@@ -1,3 +1,4 @@
+import { createPreferredPartnerMatch, partnerErrorMessage } from "../services/meetingPartners";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { resolveSupabaseMeeting } from "../services/guestApplications";
 import {
@@ -102,16 +103,18 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
     };
   }, [refresh]);
 
-  const createAndStart = async ({ courtNumber, playerIds }) => {
+  const createAndStart = async ({ courtNumber, playerIds, preferredRevision }) => {
     if (!meeting) return { ok: false, message: "정모의 Supabase 연결을 먼저 확인해주세요." };
     setSaving(true);
     try {
       const matchNumber = matches.reduce((max, match) => Math.max(max, Number(match.match_number) || 0), 0) + 1;
-      const created = await createCourtMatch({ meetingId: meeting.id, matchNumber, courtNumber, playerIds, status: COURT_MATCH_STATUS.playing });
+      const created = preferredRevision !== undefined
+        ? await createPreferredPartnerMatch({ meetingId: meeting.id, courtNumber, playerIds, revision: preferredRevision })
+        : await createCourtMatch({ meetingId: meeting.id, matchNumber, courtNumber, playerIds, status: COURT_MATCH_STATUS.playing });
       setMatches((current) => upsertMatch(current, created));
       return { ok: true, match: created };
     } catch (error) {
-      const message = error?.code === "23505" ? "다른 운영진이 먼저 경기를 만들었어요. 최신 상태를 다시 불러와주세요." : "경기를 저장하지 못했어요. 참가자 연결과 운영진 권한을 확인해주세요.";
+      const message = preferredRevision !== undefined ? partnerErrorMessage(error) : error?.code === "23505" ? "다른 운영진이 먼저 경기를 만들었어요. 최신 상태를 다시 불러와주세요." : "경기를 저장하지 못했어요. 참가자 연결과 운영진 권한을 확인해주세요.";
       return { ok: false, message };
     } finally {
       setSaving(false);
