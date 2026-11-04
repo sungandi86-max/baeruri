@@ -173,6 +173,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
             <p className="mt-5 rounded-2xl bg-baeruri-background p-4 text-sm leading-6 text-baeruri-secondary">
               <span className="block break-keep">회원·게스트 고정 신청 마감시간 없음</span>
               <span className="block break-keep">정모 시작 전 게스트 신청 가능</span>
+              <span className="block break-keep">만석이어도 대기 신청할 수 있어요. 참석 확정은 선정·승인 후 안내됩니다.</span>
               <span className="block break-keep">게스트 선정·입금 절차는 기존과 동일해요.</span>
             </p>
             {guestData.loading ? <GuestNotice>게스트 신청 상태를 확인하고 있어요.</GuestNotice> : guestData.errorMessage ? <GuestNotice error>{guestData.errorMessage}</GuestNotice> : !guestData.meeting ? <GuestNotice>이 정모의 Supabase 연결을 준비하고 있어요. 운영진이 정모 연결을 완료하면 신청할 수 있습니다.</GuestNotice> : canApplyAsGuest ? <SupabaseGuestAction phase={phase} application={guestData.ownApplication} saving={guestData.saving} onApply={submitApplication} onCancel={cancelApplication} /> : <GuestNotice>게스트 회원으로 승인된 사용자만 게스트 모집에 신청할 수 있어요.</GuestNotice>}

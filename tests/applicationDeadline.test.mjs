@@ -19,7 +19,11 @@ test('missing or invalid schedule fails closed', () => {
   assert.equal(phase(null, 4).canApply, false);
   assert.equal(phase({ ...meeting, date: '2026-02-30' }, 4, new Date('2026-02-20')).canApply, false);
 });
-test('existing full-seat gate is preserved', () => assert.equal(phase(meeting, 0, new Date('2026-11-06T10:00:00+09:00')).canApply, false));
+test('full seats permit waiting applications before start', () => {
+  const result = phase(meeting, 0, new Date('2026-11-06T10:00:00+09:00'));
+  assert.equal(result.canApply, true);
+  assert.equal(result.actionLabel, '대기 신청');
+});
 test('missing server start time cannot fall back to stale client time', () => {
   assert.equal(phase({ ...meeting, start: '' }, 4, new Date('2026-11-07T12:00:00+09:00')).canApply, false);
   const component = readFileSync(new URL('../src/components/screens/guest/SupabaseGuestRecruitment.jsx', import.meta.url), 'utf8');

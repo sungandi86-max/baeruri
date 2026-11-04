@@ -14,7 +14,7 @@ export function getGuestRecruitmentPhase(event, remaining, now = new Date()) {
   const eventEnd = instant(event.end || event.start || '23:59');
   if (!Number.isFinite(eventStart) || !Number.isFinite(eventEnd)) return unknown;
   if (now.getTime() < eventStart) {
-    if (remaining <= 0) return { label: "신청 마감", detail: "잔여 자리 없음", canApply: false, actionLabel: "잔여 자리가 없어요" };
+    if (remaining <= 0) return { label: "대기 신청 가능", detail: "정원 마감 · 참석 확정 전 대기", canApply: true, actionLabel: "대기 신청" };
     return { label: "게스트 모집 중", detail: `잔여 ${remaining}자리`, canApply: true, actionLabel: "게스트 신청" };
   }
   if (now.getTime() <= eventEnd) return { label: "정모 진행", detail: "참가자와 게임 운영을 확인하세요", canApply: false, actionLabel: "정모가 진행 중이에요" };

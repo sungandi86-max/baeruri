@@ -20,8 +20,9 @@ export function SupabaseGuestAction({ phase, application, saving, onApply, onCan
           <span className="text-sm text-baeruri-secondary">내 신청 상태</span>
           <strong className="text-sm text-baeruri-text">{getGuestApplicationLabel(application)}</strong>
         </div>
+        {cancellable ? <p className="mt-3 break-keep text-sm leading-6 text-baeruri-secondary">대기 신청은 참석 확정이 아닙니다. 운영진 선정·승인 및 입금 안내를 확인해주세요.</p> : null}
         {cancellable ? <button type="button" disabled={saving} onClick={onCancel} className="mt-3 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-secondary disabled:opacity-50">신청 취소</button> : null}
-        {canReapply ? <button type="button" disabled={saving} onClick={onApply} className="mt-3 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? "다시 신청 중" : "다시 신청하기"}</button> : null}
+        {canReapply ? <button type="button" disabled={saving} onClick={onApply} className="mt-3 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? "다시 신청 중" : phase.actionLabel === "대기 신청" ? "다시 대기 신청" : "다시 신청하기"}</button> : null}
       </div>
     );
   }
