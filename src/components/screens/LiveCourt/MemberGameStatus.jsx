@@ -1,6 +1,6 @@
 import React from "react";
 
-export function MemberGameStatus({ participation = null, activeCourts, next, queue, paused, viewerMemberId, displayName, displayTeam, formatElapsed, loading = false, errorMessage = "", realtimeStatus = "off", hasMatches = false, supabaseMode = false }) {
+export function MemberGameStatus({ participation = null, activeCourts, next, queue, paused, viewerMemberId, displayName, displayTeam, formatElapsed, loading = false, errorMessage = "", onRetry, realtimeStatus = "off", hasMatches = false, supabaseMode = false }) {
   const isViewer = (player) => viewerMemberId != null && String(player) === String(viewerMemberId);
   const viewerCourt = activeCourts.find((court) => [...(court.a || []), ...(court.b || [])].some(isViewer));
   const viewerIsNext = next ? [...next.a, ...next.b].some(isViewer) : false;
@@ -24,7 +24,7 @@ export function MemberGameStatus({ participation = null, activeCourts, next, que
   return (
     <div className="space-y-5" aria-label="회원 게임 현황">
       {supabaseMode && loading ? <p className="rounded-2xl bg-baeruri-background px-4 py-3 text-sm text-baeruri-secondary" role="status">코트 현황을 불러오고 있어요.</p> : null}
-      {supabaseMode && errorMessage ? <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{errorMessage}</p> : null}
+      {supabaseMode && errorMessage ? <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert"><span>{errorMessage}</span><button type="button" onClick={onRetry} className="min-h-12 rounded-2xl border border-rose-200 bg-white px-4 font-semibold">다시 시도</button></div> : null}
       {supabaseMode && !loading && !errorMessage && !hasMatches ? <div className="rounded-[20px] border border-baeruri-border bg-white p-5"><h2 className="font-baeruri-display text-xl">아직 시작된 게임이 없어요</h2><p className="mt-2 text-sm text-baeruri-secondary">운영진이 게임을 준비하고 있어요.</p></div> : null}
       {supabaseMode && realtimeStatus === "error" ? <p className="rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm text-amber-800">실시간 연결이 잠시 끊겼어요. 화면을 새로고침하면 최신 상태를 확인할 수 있어요.</p> : null}
       <section aria-labelledby="member-current-games-title">

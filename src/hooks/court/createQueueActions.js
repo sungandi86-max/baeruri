@@ -10,6 +10,9 @@ export function createQueueActions(context) {
   } = context;
 
   const syncFromAttendance = async () => {
+    const live = context.getCurrentState?.() || context;
+    if (String(live.selectedEvent?.id) !== String(selectedEvent?.id)) return;
+    const { activeCourts, attendance, votes, queue, members, guestDetails } = live;
     if (!selectedEvent?.id) return showToast("먼저 정모를 선택해주세요", "amber");
     const attendanceNames = Object.entries(attendance)
       .filter(([key, status]) => key.startsWith(`${selectedEvent.id}-`) && status === "출석")
@@ -32,7 +35,7 @@ export function createQueueActions(context) {
     };
     const sourceNames = [...attendanceNames, ...voteNames, ...[...queue, ...activeCourtPlayers].filter(isLegacyGuestIdentity)];
     const names = sourceNames.filter((name, index, rows) => rows.indexOf(name) === index);
-    if (names.length === 0) return showToast("참석 또는 출석 처리된 회원/게스트가 없습니다", "amber");
+
     const queueOnlyNames = names.filter((name) => !activeCourtPlayers.includes(name));
 
     if (supabaseMode) {
@@ -44,17 +47,19 @@ export function createQueueActions(context) {
       return;
     }
 
+    clearQueueJoined(queue.filter((id) => !queueOnlyNames.includes(id)));
     setQueue(queueOnlyNames);
     markQueueJoined(queueOnlyNames);
     setLegacyPaused((current) => current.filter((name) => queueOnlyNames.includes(name)));
     setCourts((current) => current.map((court) => {
+      if (court.status === "경기중" || [...court.a, ...court.b].every((id) => names.includes(id))) return court;
       const nextA = (court.a || []).filter((player) => names.includes(player));
       const nextB = (court.b || []).filter((player) => names.includes(player));
       const stillPlaying = nextA.length + nextB.length > 0;
       return { ...court, a: nextA, b: nextB, status: stillPlaying ? court.status : "대기", startedAt: stillPlaying ? court.startedAt : null };
     }));
     const removedPlayers = activeCourtPlayers.filter((player) => !names.includes(player));
-    showToast(removedPlayers.length > 0 ? `출석 취소된 ${removedPlayers.length}명이 코트/대기열에서 정리되었습니다` : "현장 출석과 참석 확정 기준으로 대기열을 동기화했습니다", removedPlayers.length > 0 ? "amber" : "green");
+    showToast(removedPlayers.length > 0 ? `진행 선수 ${removedPlayers.length}명의 취소는 경기 종료 또는 교체 후 반영해주세요` : "현장 출석과 참석 확정 기준으로 대기열을 동기화했습니다", removedPlayers.length > 0 ? "amber" : "green");
   };
 
   const addQueue = async () => {
@@ -107,6 +112,11 @@ export function createQueueActions(context) {
   };
 
   const removeQueue = async (name) => {
+    const live = context.getCurrentState?.() || context;
+    if ([...live.activeCourts, ...(live.safeCourts || [])].some((court) => court.status === "경기중" && [...court.a, ...court.b].includes(name))) {
+      showToast("진행 중인 선수는 먼저 교체하거나 경기를 종료해주세요", "amber");
+      return { ok: false, code: "PLAYER_PLAYING" };
+    }
     if (supabaseMode) {
       const result = await supabaseQueue.remove(name);
       if (!result.ok) showToast(result.message, "amber");

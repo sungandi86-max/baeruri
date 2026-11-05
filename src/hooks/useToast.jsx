@@ -16,9 +16,9 @@ export function ToastProvider({ children }) {
       {children}
       {toast ? (
         <div className="fixed left-1/2 top-5 z-[80] w-[calc(100%-32px)] max-w-sm -translate-x-1/2 rounded-2xl border border-slate-200 bg-white/95 px-5 py-4 text-sm font-bold text-slate-800 shadow-2xl backdrop-blur">
-          <div className="flex items-center gap-3">
+          <div className="flex items-start gap-3">
             <Badge tone={toast.tone}>{toast.tone === "red" ? "오류" : "알림"}</Badge>
-            <span>{toast.message}</span>
+            <span className="min-w-0 flex-1 break-keep [overflow-wrap:anywhere]">{toast.message}</span>
           </div>
         </div>
       ) : null}

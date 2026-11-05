@@ -38,7 +38,7 @@ export function useCourtWaitQueue({ meetingId, enabled, canManage = false }) {
     } catch {
       if (currentRequestId === requestId.current && activeMeetingId.current === meetingId) {
         setSource("degraded");
-        setErrorMessage("대기열을 불러오지 못해 이 기기의 기존 대기열을 표시하고 있어요. 원격 변경은 저장되지 않습니다.");
+        setErrorMessage("대기열을 불러오지 못했어요. 로컬 기록은 표시하지 않습니다. 다시 시도해주세요.");
         setRealtimeStatus("error");
       }
       return null;

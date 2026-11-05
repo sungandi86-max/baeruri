@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { Icon } from "../../ui/Icon";
-import { CourtCountSelector } from "../../ui/CourtCountSelector";
+import { canReduceCourtCount } from "../../../hooks/court/courtModel";
 import { useCourt } from "../../../hooks/useCourt";
 import { useToast } from "../../../hooks/useToast";
 import { getMeetingMutationErrorMessage } from "../../../services/meetings";
 import { DrawRecommend } from "./DrawRecommend";
 import { CourtBoard } from "./CourtBoard";
+import { CourtConnectionStatus } from "./CourtConnectionStatus";
+import { CourtCountControl } from "./CourtCountControl";
 import { GameHistory } from "./GameHistory";
 import { ParticipationPanel, ParticipationSummary } from '../../ui/ParticipationPanel';
 import { MemberGameStatus } from "./MemberGameStatus";
@@ -48,6 +50,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     startGame,
     startManualGame,
     endGame,
+    cancelGame,
     replaceCourtPlayer,
     removeQueue,
     deleteGameResult,
@@ -57,6 +60,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     courtLoading,
     courtSaving,
     courtErrorMessage,
+    retryCourtConnection,
     realtimeStatus,
     hasCourtMatches,
     queueWritable,
@@ -69,6 +73,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     addPartnerRequest, removePartnerRequest, startGame,
     displayName, displayTeam, teamScore, getGender,
     matchType, nextHasUnknownGuestGender,
+    saving: courtSaving,
   };
   const queuePanelProps = {
     members: manualQueueMembers, queue, paused, togglePaused, moveQueue,
@@ -80,6 +85,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   useEffect(() => { setCourtCountError(""); }, [selectedEvent?.id, selectedEvent?.courtCount]);
   const changeCourtCount = async (nextCourtCount) => {
     if (!selectedEvent || !onUpdateCourtCount || Number(selectedEvent.courtCount) === nextCourtCount) return;
+    if (!canReduceCourtCount(court.activeCourts, nextCourtCount)) return showToast("줄이려는 코트의 경기를 먼저 종료해주세요", "amber");
     setCourtCountSaving(true);
     setCourtCountError("");
     try {
@@ -114,6 +120,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         formatElapsed={formatElapsed}
         loading={courtLoading}
         errorMessage={courtErrorMessage}
+        onRetry={retryCourtConnection}
         realtimeStatus={realtimeStatus}
         hasMatches={hasCourtMatches}
         supabaseMode={supabaseMode}
@@ -127,17 +134,17 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
       <div className="grid min-w-0 gap-6 min-[1000px]:grid-cols-[minmax(0,1fr)_360px] min-[1000px]:items-start">
         <div className="min-w-0 space-y-6">
           {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
-          <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
+          <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} onRetry={retryCourtConnection} />
           <section aria-labelledby="current-courts-title">
             <div className="mb-4 flex items-end justify-between gap-3">
               <div><p className="text-xs font-semibold text-baeruri-pink">경기 운영</p><h2 id="current-courts-title" className="font-baeruri-display mt-1 text-[24px]">현재 경기</h2></div>
               <span className="text-xs font-semibold text-baeruri-secondary">{activeCourts.length}개 코트</span>
             </div>
             <CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} />
-            <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
+            <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           </section>
 
-          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
+          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} />
         </div>
 
         <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
@@ -172,10 +179,10 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <div className="min-w-0 space-y-6">
           {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
-          <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} />
+          <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} onRetry={retryCourtConnection} />
           <CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} />
-          <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
-          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} />
+          <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
+          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} />
           {canManage ? <div className="space-y-3 xl:hidden">
             <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
             <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
@@ -216,39 +223,11 @@ function QuickMatchActions({ activeQueue, paused, next, startGame, partnerReques
   );
 }
 
-function CourtConnectionStatus({ supabaseMode, loading, errorMessage, realtimeStatus }) {
-  if (!supabaseMode) return null;
-  if (loading) return <p className="rounded-2xl bg-baeruri-background px-4 py-3 text-sm text-baeruri-secondary" role="status">코트 현황을 불러오고 있어요.</p>;
-  if (errorMessage) return <p className="rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700" role="alert">{errorMessage}</p>;
-  if (realtimeStatus === "error") return <p className="rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm text-amber-800" role="status">실시간 연결이 잠시 끊겼어요. 화면을 새로고침하면 최신 상태를 확인할 수 있어요.</p>;
-  if (realtimeStatus === "unavailable") return <p className="rounded-2xl bg-baeruri-background px-4 py-3 text-sm text-baeruri-secondary" role="status">이 정모의 Supabase 연결을 준비하고 있어요.</p>;
-  if (realtimeStatus === "connected") return <p className="text-right text-xs text-baeruri-muted" role="status">실시간 업데이트 중</p>;
-  return <p className="text-right text-xs text-baeruri-muted" role="status">실시간 연결 중</p>;
-}
-
-function CourtCountControl({ courtCount, saving, disabled, errorMessage, onChange }) {
-  return (
-    <section className="mb-4 rounded-[20px] border border-baeruri-border bg-white p-4" aria-labelledby="live-court-count-title">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold text-baeruri-pink">현재 코트</p>
-          <h3 id="live-court-count-title" className="font-baeruri-display mt-1 text-[20px]">{Number(courtCount) || 2}코트 운영</h3>
-        </div>
-        <span className="text-xs font-medium text-baeruri-muted">{saving ? "변경 중" : "즉시 반영"}</span>
-      </div>
-      <div className="mt-3 max-w-sm">
-        <CourtCountSelector value={courtCount} onChange={onChange} disabled={disabled || saving} label="현장 코트 수 변경" />
-      </div>
-      {errorMessage ? <p className="mt-3 break-keep text-xs leading-5 text-rose-700" role="alert">{errorMessage}</p> : null}
-    </section>
-  );
-}
-
 function NoMeetingForGame({ onNavigate }) {
   return <section className="flex items-center gap-5 py-10"><img src="/brand/baeruri-bear.png" alt="TEAM BAERURI 곰돌이 캐릭터" width="800" height="800" className="h-24 w-24 shrink-0 object-contain" /><div className="min-w-0"><p className="text-sm font-semibold text-baeruri-pink">게임 운영</p><h1 className="font-baeruri-display mt-1 break-keep text-[24px]">정모를 먼저 만들어주세요</h1><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">정모 일정과 코트 수가 등록되면 현장 대진을 시작할 수 있어요.</p>{onNavigate ? <button type="button" onClick={() => onNavigate("일정등록")} className="mt-3 min-h-12 rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">정모 일정 열기</button> : null}</div></section>;
 }
 
-function NextMatchQueue({ next, displayTeam, startGame, canManage }) {
+function NextMatchQueue({ next, displayTeam, startGame, canManage, saving = false }) {
   return (
     <section aria-labelledby="next-match-queue-title">
       <div className="mb-3 flex items-center justify-between">
@@ -258,7 +237,7 @@ function NextMatchQueue({ next, displayTeam, startGame, canManage }) {
       <div className="grid gap-3 md:grid-cols-2">
         <div className="border-l-4 border-baeruri-pink bg-white px-4 py-4">
           <div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-baeruri-pink">다음 경기 1</span><span className="text-xs text-baeruri-muted">{next?.court || "코트 대기"}</span></div>
-          {next ? <><p className="mt-3 break-keep text-sm font-semibold">{displayTeam(next.a)} <span className="mx-2 text-baeruri-muted">vs</span> {displayTeam(next.b)}</p>{canManage ? <button type="button" onClick={startGame} className="mt-3 min-h-12 rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white">추천 경기 시작</button> : null}</> : <p className="mt-3 text-sm text-baeruri-secondary">대기 인원이 4명 이상이면 자동 추천됩니다.</p>}
+          {next ? <><p className="mt-3 break-keep text-sm font-semibold">{displayTeam(next.a)} <span className="mx-2 text-baeruri-muted">vs</span> {displayTeam(next.b)}</p>{canManage ? <button type="button" disabled={saving} onClick={startGame} className="mt-3 min-h-12 rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-baeruri-border disabled:text-baeruri-muted">{saving ? "경기 저장 중" : "추천 경기 시작"}</button> : null}</> : <p className="mt-3 text-sm text-baeruri-secondary">대기 인원이 4명 이상이면 자동 추천됩니다.</p>}
         </div>
         <div className="border-l-4 border-baeruri-border bg-white px-4 py-4">
           <div className="flex items-center justify-between gap-3"><span className="text-xs font-bold text-baeruri-secondary">다음 자동 배정</span><span className="text-xs text-baeruri-muted">준비 슬롯</span></div>

@@ -1,0 +1,29 @@
+[
+  {
+    "id": "SAME_COURT_DISTINCT_PLAYERS",
+    "courtNumbers": [1, 1],
+    "sharePlayer": false,
+    "expectedCommitted": 1,
+    "expectedRejected": 1,
+    "allowedSqlstates": ["23505"],
+    "assertNoPartialState": true
+  },
+  {
+    "id": "DISTINCT_COURTS_SHARED_PLAYER",
+    "courtNumbers": [1, 2],
+    "sharePlayer": true,
+    "expectedCommitted": 1,
+    "expectedRejected": 1,
+    "allowedSqlstates": ["23505"],
+    "assertNoPartialState": true
+  },
+  {
+    "id": "SAME_COURT_SHARED_PLAYER",
+    "courtNumbers": [1, 1],
+    "sharePlayer": true,
+    "expectedCommitted": 1,
+    "expectedRejected": 1,
+    "allowedSqlstates": ["23505"],
+    "assertNoPartialState": true
+  }
+]
