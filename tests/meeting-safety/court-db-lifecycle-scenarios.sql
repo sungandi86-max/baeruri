@@ -5,7 +5,8 @@ do $preflight$
 begin
   if to_regclass('public.meeting_participation') is null
     or not exists (select 1 from information_schema.columns where table_schema='public' and table_name='attendance' and column_name='checked_in')
-    or to_regprocedure('public.mutate_court_match(text,uuid,uuid,bigint,integer,integer,uuid[])') is null
+    or to_regprocedure('public.mutate_court_match(text,uuid,uuid,bigint,integer,integer,uuid[],text)') is null
+    or to_regprocedure('public.mutate_court_match(text,uuid,uuid,bigint,integer,integer,uuid[])') is not null
     or to_regprocedure('public.create_preferred_partner_match(uuid,integer,uuid[],text)') is null
   then
     raise exception 'COURT_LIFECYCLE_FIXTURE_INCOMPLETE';
@@ -77,48 +78,55 @@ select court_lifecycle_assert('AUTO_CREATE_START',
 with replaced as (
   select public.mutate_court_match('replace','10000000-0000-0000-0000-000000000001',
     (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and court_number=1 and status='playing'),0,null,null,
-    array['20000000-0000-0000-0000-000000000005','20000000-0000-0000-0000-000000000006','20000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000008']::uuid[]) row
+    array['20000000-0000-0000-0000-000000000005','20000000-0000-0000-0000-000000000006','20000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000008']::uuid[],null) row
 )
 select court_lifecycle_assert('AUTO_REPLACE',(row).mutation_version=1 and (row).player1_member_id='20000000-0000-0000-0000-000000000005') from replaced;
 
 with finished as (
   select public.mutate_court_match('finish','10000000-0000-0000-0000-000000000001',
-    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and court_number=1 and status='playing'),1,null,null,null) row
+    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and court_number=1 and status='playing'),1,null,null,null,'team_a') row
 )
-select court_lifecycle_assert('AUTO_FINISH',(row).status='finished' and (row).mutation_version=2 and (row).finished_at is not null) from finished;
+select court_lifecycle_assert('AUTO_FINISH',(row).status='finished' and (row).mutation_version=2 and (row).finished_at is not null and (row).result_code='team_a') from finished;
+select court_lifecycle_assert('AUTO_FINISH_REQUERY',exists(
+  select 1 from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001'
+    and court_number=1 and status='finished' and result_code='team_a' and finished_at is not null and mutation_version=2
+));
 
 with reused as (
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000001',null,null,null,1,
-    array['20000000-0000-0000-0000-000000000005','20000000-0000-0000-0000-000000000006','20000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000008']::uuid[]) row
+    array['20000000-0000-0000-0000-000000000005','20000000-0000-0000-0000-000000000006','20000000-0000-0000-0000-000000000007','20000000-0000-0000-0000-000000000008']::uuid[],null) row
 )
 select court_lifecycle_assert('AUTO_FINISH_REUSE',(row).status='playing' and (row).court_number=1) from reused;
 select public.mutate_court_match('cancel','10000000-0000-0000-0000-000000000001',
-  (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and court_number=1 and status='playing'),0,null,null,null);
+  (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and court_number=1 and status='playing'),0,null,null,null,null);
 
 -- Free draw uses four explicitly selected IDs but the identical create/cancel safety boundary.
 with created as (
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000001',null,null,null,2,
-    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000011','20000000-0000-0000-0000-000000000012']::uuid[]) row
+    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000011','20000000-0000-0000-0000-000000000012']::uuid[],null) row
 )
 select court_lifecycle_assert('MANUAL_CREATE_START',(row).status='playing' and (row).mutation_version=0) from created;
 
-with cancelled as (
-  select public.mutate_court_match('cancel','10000000-0000-0000-0000-000000000001',
-    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and court_number=2 and status='playing'),0,null,null,null) row
+with finished as (
+  select public.mutate_court_match('finish','10000000-0000-0000-0000-000000000001',
+    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and court_number=2 and status='playing'),0,null,null,null,'team_b') row
 )
-select court_lifecycle_assert('MANUAL_CANCEL',(row).status='cancelled' and (row).mutation_version=1 and (row).finished_at is not null) from cancelled;
+select court_lifecycle_assert('MANUAL_FINISH_B',(row).status='finished' and (row).mutation_version=1 and (row).finished_at is not null and (row).result_code='team_b') from finished;
 
 with reused as (
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000001',null,null,null,2,
-    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000011','20000000-0000-0000-0000-000000000012']::uuid[]) row
+    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000011','20000000-0000-0000-0000-000000000012']::uuid[],null) row
 )
-select court_lifecycle_assert('MANUAL_CANCEL_REUSE',(row).status='playing' and (row).court_number=2) from reused;
-select public.mutate_court_match('cancel','10000000-0000-0000-0000-000000000001',
-  (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and court_number=2 and status='playing'),0,null,null,null);
+select court_lifecycle_assert('MANUAL_FINISH_REUSE',(row).status='playing' and (row).court_number=2) from reused;
+with cancelled as (
+  select public.mutate_court_match('cancel','10000000-0000-0000-0000-000000000001',
+    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and court_number=2 and status='playing'),0,null,null,null,null) row
+)
+select court_lifecycle_assert('MANUAL_CANCEL',(row).status='cancelled' and (row).mutation_version=1 and (row).finished_at is not null and (row).result_code is null) from cancelled;
 
 with recreated as (
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000001',null,null,null,1,
-    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000011','20000000-0000-0000-0000-000000000012']::uuid[]) row
+    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000011','20000000-0000-0000-0000-000000000012']::uuid[],null) row
 )
 select court_lifecycle_assert('AUTO_MANUAL_ALTERNATION',(row).status='playing' and (row).court_number=1) from recreated;
 
@@ -128,7 +136,7 @@ values('10000000-0000-0000-0000-000000000002',1,1,
   '20000000-0000-0000-0000-000000000013','20000000-0000-0000-0000-000000000014','20000000-0000-0000-0000-000000000015','20000000-0000-0000-0000-000000000016','waiting',0);
 with started as (
   select public.mutate_court_match('start','10000000-0000-0000-0000-000000000002',
-    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000002' and status='waiting'),0,null,null,null) row
+    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000002' and status='waiting'),0,null,null,null,null) row
 )
 select court_lifecycle_assert('WAITING_START',(row).status='playing' and (row).mutation_version=1 and (row).started_at is not null) from started;
 
@@ -138,73 +146,73 @@ insert into public.meeting_participation(meeting_id,member_id,state) values
 
 select court_lifecycle_expect_error('RESTING_PLAYER_REJECTED',$sql$
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000003',null,null,null,1,
-    array['20000000-0000-0000-0000-000000000017','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003']::uuid[])
+    array['20000000-0000-0000-0000-000000000017','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003']::uuid[],null)
 $sql$,'P0001');
 select court_lifecycle_expect_error('FINISHED_PLAYER_REJECTED',$sql$
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000003',null,null,null,1,
-    array['20000000-0000-0000-0000-000000000018','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003']::uuid[])
+    array['20000000-0000-0000-0000-000000000018','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003']::uuid[],null)
 $sql$,'P0001');
 
 update public.attendance set checked_in=false where meeting_id='10000000-0000-0000-0000-000000000003' and member_id='20000000-0000-0000-0000-000000000019';
 select court_lifecycle_expect_error('UNCHECKED_PLAYER_REJECTED',$sql$
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000003',null,null,null,1,
-    array['20000000-0000-0000-0000-000000000019','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003']::uuid[])
+    array['20000000-0000-0000-0000-000000000019','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003']::uuid[],null)
 $sql$,'P0001');
 
 update public.attendance set attendance_type='cancelled',checked_in=false where meeting_id='10000000-0000-0000-0000-000000000003' and member_id='20000000-0000-0000-0000-000000000020';
 select court_lifecycle_expect_error('UNATTENDING_PLAYER_REJECTED',$sql$
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000003',null,null,null,1,
-    array['20000000-0000-0000-0000-000000000020','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003']::uuid[])
+    array['20000000-0000-0000-0000-000000000020','20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003']::uuid[],null)
 $sql$,'23514');
 
 select court_lifecycle_expect_error('PLAYING_PLAYER_REJECTED',$sql$
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000001',null,null,null,2,
-    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000013','20000000-0000-0000-0000-000000000014','20000000-0000-0000-0000-000000000015']::uuid[])
+    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000013','20000000-0000-0000-0000-000000000014','20000000-0000-0000-0000-000000000015']::uuid[],null)
 $sql$,'23505');
 
 select court_lifecycle_expect_error('STALE_REPLACE_REJECTED',$sql$
   select public.mutate_court_match('replace','10000000-0000-0000-0000-000000000001',
     (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and status='playing'),99,null,null,
-    array['20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004']::uuid[])
+    array['20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004']::uuid[],null)
 $sql$,'40001');
 select court_lifecycle_expect_error('STALE_FINISH_REJECTED',$sql$
   select public.mutate_court_match('finish','10000000-0000-0000-0000-000000000001',
-    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and status='playing'),99,null,null,null)
+    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and status='playing'),99,null,null,null,'team_b')
 $sql$,'40001');
 
 select court_lifecycle_expect_error('COURT_OUT_OF_RANGE_REJECTED',$sql$
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000003',null,null,null,3,
-    array['20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004']::uuid[])
+    array['20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004']::uuid[],null)
 $sql$,'22023');
 
 update public.saturday_meetings set status='closed' where id='10000000-0000-0000-0000-000000000003';
 select court_lifecycle_expect_error('CLOSED_CREATE_REJECTED',$sql$
   select public.mutate_court_match('create','10000000-0000-0000-0000-000000000003',null,null,null,1,
-    array['20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004']::uuid[])
+    array['20000000-0000-0000-0000-000000000001','20000000-0000-0000-0000-000000000002','20000000-0000-0000-0000-000000000003','20000000-0000-0000-0000-000000000004']::uuid[],null)
 $sql$,'55000');
 update public.saturday_meetings set status='open' where id='10000000-0000-0000-0000-000000000003';
 
 update public.saturday_meetings set status='finished' where id='10000000-0000-0000-0000-000000000002';
 select court_lifecycle_expect_error('FINISHED_START_REJECTED',$sql$
   select public.mutate_court_match('start','10000000-0000-0000-0000-000000000002',
-    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000002' and status='playing'),1,null,null,null)
+    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000002' and status='playing'),1,null,null,null,null)
 $sql$,'55000');
 
 update public.saturday_meetings set status='closed' where id='10000000-0000-0000-0000-000000000001';
 select court_lifecycle_expect_error('CLOSED_REPLACE_REJECTED',$sql$
   select public.mutate_court_match('replace','10000000-0000-0000-0000-000000000001',
     (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and status='playing'),0,null,null,
-    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000011','20000000-0000-0000-0000-000000000012']::uuid[])
+    array['20000000-0000-0000-0000-000000000009','20000000-0000-0000-0000-000000000010','20000000-0000-0000-0000-000000000011','20000000-0000-0000-0000-000000000012']::uuid[],null)
 $sql$,'55000');
 with finished as (
   select public.mutate_court_match('finish','10000000-0000-0000-0000-000000000001',
-    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and status='playing'),0,null,null,null) row
+    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000001' and status='playing'),0,null,null,null,'no_record') row
 )
-select court_lifecycle_assert('CLOSED_FINISH_ALLOWED',(row).status='finished' and (row).mutation_version=1) from finished;
+select court_lifecycle_assert('CLOSED_FINISH_ALLOWED',(row).status='finished' and (row).mutation_version=1 and (row).result_code='no_record') from finished;
 
 with cancelled as (
   select public.mutate_court_match('cancel','10000000-0000-0000-0000-000000000002',
-    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000002' and status='playing'),1,null,null,null) row
+    (select id from public.court_matches where meeting_id='10000000-0000-0000-0000-000000000002' and status='playing'),1,null,null,null,null) row
 )
 select court_lifecycle_assert('FINISHED_CANCEL_ALLOWED',(row).status='cancelled' and (row).mutation_version=2) from cancelled;
 

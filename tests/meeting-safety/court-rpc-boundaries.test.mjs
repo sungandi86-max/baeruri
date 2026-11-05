@@ -51,7 +51,7 @@ test("isolated lifecycle scenarios reject invalid courts and closed mutations wh
   assert.match(sql, /(CLOSED_CREATE_REJECTED|FINISHED_START_REJECTED|CLOSED_REPLACE_REJECTED)[\s\S]*'55000'/i);
 });
 
-test("Gate C setup applies boundary migration after match numbering and before preflight", () => {
+test("Gate C setup applies boundary then result migration before preflight", () => {
   const setup = fs.readFileSync(setupUrl, "utf8");
-  assert.match(setup, /20261027120000_allocate_court_match_numbers\.sql[\s\S]*20261105130000_guard_court_rpc_boundaries\.sql[\s\S]*court-db-post-migration-preflight\.sql/);
+  assert.match(setup, /20261027120000_allocate_court_match_numbers\.sql[\s\S]*20261105130000_guard_court_rpc_boundaries\.sql[\s\S]*20261105140000_persist_court_match_results\.sql[\s\S]*court-db-post-migration-preflight\.sql/);
 });

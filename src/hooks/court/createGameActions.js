@@ -2,6 +2,12 @@ import { validateDrawPlayers } from "../../utils/drawSafety";
 import { applyCompletedGameToPartnerRequests } from "../../utils/partnerRequests";
 import { parseCourtNumber } from "./courtModel";
 
+const COURT_RESULT_CODES = Object.freeze({
+  "A팀 승": "team_a",
+  "B팀 승": "team_b",
+  "무기록": "no_record",
+});
+
 export function createGameActions(context) {
   const {
     preferredContext, activeCourts, activeQueue, canManage, clearQueueJoined, currentCourtPlayers,
@@ -116,7 +122,7 @@ export function createGameActions(context) {
     showToast(`${next.court} 경기를 시작했어요`, "green");
   };
 
-  const endGame = async (courtName, winner = "무기록") => {
+  const endGame = async (courtName, winner) => {
     const live = context.getCurrentState?.() || context;
     if (String(live.selectedEvent?.id) !== String(selectedEvent?.id)) return showToast("정모가 변경됐어요. 다시 확인해주세요", "amber");
     if (!live.canManage) return;
@@ -124,15 +130,18 @@ export function createGameActions(context) {
     const court = (supabaseMode ? live.activeCourts : live.safeCourts).find((item) => item.name === courtName);
     if (!court || court.status !== "경기중") return;
     const gameId = court.gameId || `${selectedEvent.id}-${courtName}-${court.startedAt || Date.now()}`;
+    const selectedWinner = winner === undefined && !supabaseMode ? "무기록" : winner;
     if (supabaseMode) {
       if (!canManage) return;
-      const result = await supabaseCourt.finish(gameId);
+      const resultCode = COURT_RESULT_CODES[selectedWinner];
+      if (!resultCode) return showToast("경기 결과를 다시 선택해주세요.", "amber");
+      const result = await supabaseCourt.finish(gameId, resultCode);
       if (!result.ok) return showToast(result.message, "amber");
       await supabaseQueue.refresh();
-      showToast(`${courtName} 경기 종료 · 서버 결과 미기록`, "amber");
+      showToast(`${courtName} 경기 종료 · ${selectedWinner}`, "amber");
       return;
     }
-    const completedGame = { id: gameId, eventId: selectedEvent.id, eventTitle: selectedEvent.title, court: courtName, matchType, a: court.a, b: court.b, winner, endedAt: new Date().toLocaleString("ko-KR") };
+    const completedGame = { id: gameId, eventId: selectedEvent.id, eventTitle: selectedEvent.title, court: courtName, matchType, a: court.a, b: court.b, winner: selectedWinner, endedAt: new Date().toLocaleString("ko-KR") };
     const pairKey = (team) => [...team].sort().join("+");
     const completedPairKeys = [pairKey(court.a), pairKey(court.b)];
     setRecentPairs((current) => [...completedPairKeys, ...current.filter((key) => !completedPairKeys.includes(key))].slice(0, 10));
@@ -144,7 +153,7 @@ export function createGameActions(context) {
       markQueueJoined(returning);
     }
     setCourts((current) => current.map((item) => item.name === courtName ? { ...item, status: "대기", a: [], b: [], startedAt: null, gameId: null } : item));
-    showToast(`${courtName} 경기 종료 · ${winner}`, "amber");
+    showToast(`${courtName} 경기 종료 · ${selectedWinner}`, "amber");
   };
 
   const cancelGame = async (courtName) => {

@@ -2,8 +2,10 @@ import React, { useEffect, useState } from "react";
 import { Icon } from "../../ui/Icon";
 import { canReduceCourtCount } from "../../../hooks/court/courtModel";
 import { useCourt } from "../../../hooks/useCourt";
+import { useCourtMatchHistory } from "../../../hooks/useCourtMatchHistory";
 import { useToast } from "../../../hooks/useToast";
 import { getMeetingMutationErrorMessage } from "../../../services/meetings";
+import { buildServerCourtMatchReadModels, selectCompletedCourtMatchHistory } from "../../../services/courtMatchHistoryModel";
 import { DrawRecommend } from "./DrawRecommend";
 import { CourtBoard } from "./CourtBoard";
 import { CourtConnectionStatus } from "./CourtConnectionStatus";
@@ -65,6 +67,8 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     hasCourtMatches,
     queueWritable,
   } = court;
+  const gameHistoryDirectory = useCourtMatchHistory({ events: selectedEvent ? [selectedEvent] : [], enabled: supabaseMode });
+  const serverGameResults = selectCompletedCourtMatchHistory(buildServerCourtMatchReadModels(gameHistoryDirectory.matches, { meetingIds: [selectedEvent?.id] }));
   const drawRecommendProps = {
     preferredStatuses: court.preferredStatuses, preferredError: court.preferredError,
     next, activeQueue, currentCourtPlayers, partnerRequests,
@@ -203,9 +207,13 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
       </div>
 
       <GameHistory
-        gameResults={gameResults}
+        gameResults={supabaseMode ? serverGameResults : gameResults}
         deleteGameResult={deleteGameResult}
         displayTeam={displayTeam}
+        source={supabaseMode ? "server" : "legacy"}
+        loading={gameHistoryDirectory.loading}
+        errorMessage={gameHistoryDirectory.errorMessage}
+        onRetry={gameHistoryDirectory.refresh}
       />
     </div>
   );

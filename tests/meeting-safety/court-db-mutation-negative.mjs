@@ -28,7 +28,11 @@ function validate(runnerSource, sqlSource, setupSource = setup) {
   assert.match(runnerSource, /partner_request_revision/);
   assert.match(setupSource, /20261104100000_add_meeting_partner_requests\.sql/);
   assert.match(setupSource, /20261104101000_guard_preferred_partner_matches\.sql/);
+  assert.match(setupSource, /20261105140000_persist_court_match_results\.sql/);
   assert.match(setupSource, /court-db-preferred-partner-fixture\.sql/);
+  assert.match(sqlSource, /AUTO_FINISH[\s\S]*result_code='team_a'/i);
+  assert.match(sqlSource, /MANUAL_FINISH_B[\s\S]*result_code='team_b'/i);
+  assert.match(sqlSource, /CLOSED_FINISH_ALLOWED[\s\S]*result_code='no_record'/i);
 }
 
 validate(runner, sql);
@@ -44,6 +48,8 @@ const mutations = {
   auto_direct_create: [runner, sql.replace("select public.create_preferred_partner_match", "select public.mutate_court_match")],
   auto_revision_removed: [runner.replaceAll("partner_request_revision", "unchecked_revision"), sql],
   partner_migrations_removed: [runner, sql, setup.replace("20261104101000_guard_preferred_partner_matches.sql", "missing_partner_guard.sql")],
+  result_migration_removed: [runner, sql, setup.replace("20261105140000_persist_court_match_results.sql", "missing_result_contract.sql")],
+  result_assertion_removed: [runner, sql.replaceAll("result_code='team_a'", "result_code is null")],
 };
 for (const [id, sources] of Object.entries(mutations)) {
   assert.throws(() => validate(...sources), undefined, id);

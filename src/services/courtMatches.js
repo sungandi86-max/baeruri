@@ -3,7 +3,7 @@ import { supabase } from "../lib/supabase";
 const COURT_MATCH_SELECT = `
   id, meeting_id, match_number, court_number,
   player1_member_id, player2_member_id, player3_member_id, player4_member_id,
-  status, mutation_version, started_at, finished_at, created_at, updated_at,
+  status, result_code, mutation_version, started_at, finished_at, created_at, updated_at,
   player1:members!court_matches_player1_member_id_fkey(id, name, level, gender),
   player2:members!court_matches_player2_member_id_fkey(id, name, level, gender),
   player3:members!court_matches_player3_member_id_fkey(id, name, level, gender),
@@ -49,8 +49,13 @@ export async function startCourtMatch({ meetingId, matchId, expectedVersion }) {
   return mutateCourtMatch({ operation: "start", meetingId, matchId, expectedVersion });
 }
 
-export async function finishCourtMatch({ meetingId, matchId, expectedVersion }) {
-  return mutateCourtMatch({ operation: "finish", meetingId, matchId, expectedVersion });
+export async function finishCourtMatch({ meetingId, matchId, expectedVersion, resultCode }) {
+  if (!["team_a", "team_b", "no_record"].includes(resultCode)) {
+    const invalid = new Error("COURT_MATCH_RESULT_REQUIRED");
+    invalid.code = "22023";
+    throw invalid;
+  }
+  return mutateCourtMatch({ operation: "finish", meetingId, matchId, expectedVersion, resultCode });
 }
 
 export async function updateCourtMatchPlayers({ meetingId, matchId, expectedVersion, playerIds }) {
@@ -61,7 +66,7 @@ export async function cancelCourtMatch({ meetingId, matchId, expectedVersion }) 
   return mutateCourtMatch({ operation: "cancel", meetingId, matchId, expectedVersion });
 }
 
-async function mutateCourtMatch({ operation, meetingId, matchId = null, expectedVersion = null, matchNumber = null, courtNumber = null, playerIds = null }) {
+async function mutateCourtMatch({ operation, meetingId, matchId = null, expectedVersion = null, matchNumber = null, courtNumber = null, playerIds = null, resultCode = null }) {
   const { data, error } = await supabase.rpc("mutate_court_match", {
     p_operation: operation,
     p_meeting_id: meetingId,
@@ -70,6 +75,7 @@ async function mutateCourtMatch({ operation, meetingId, matchId = null, expected
     p_match_number: matchNumber,
     p_court_number: courtNumber,
     p_player_ids: playerIds,
+    p_result_code: resultCode,
   });
   if (error) throw error;
   const row = Array.isArray(data) ? data[0] : data;
@@ -84,6 +90,9 @@ async function mutateCourtMatch({ operation, meetingId, matchId = null, expected
 }
 
 export function getCourtMatchMutationErrorMessage(error) {
+  if (error?.code === "22023" && String(error?.message || "").includes("RESULT")) {
+    return "경기 결과를 다시 선택해주세요.";
+  }
   const messages = {
     "40001": "다른 운영진이 먼저 변경했어요. 최신 상태를 불러왔습니다.",
     "42501": "운영진 권한을 다시 확인해주세요.",

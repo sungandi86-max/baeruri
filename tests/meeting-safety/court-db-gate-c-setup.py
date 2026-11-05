@@ -33,6 +33,7 @@ def main() -> int:
         ROOT / "supabase/migrations/20261104101000_guard_preferred_partner_matches.sql",
         ROOT / "supabase/migrations/20261104102000_add_member_participation.sql",
         ROOT / "supabase/migrations/20261105130000_guard_court_rpc_boundaries.sql",
+        ROOT / "supabase/migrations/20261105140000_persist_court_match_results.sql",
         HERE / "court-db-preferred-partner-fixture.sql",
         HERE / "court-db-post-migration-preflight.sql",
     ]

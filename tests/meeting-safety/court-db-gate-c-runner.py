@@ -85,7 +85,7 @@ def race_sql(case: dict, side: int) -> str:
     court = case["courtNumbers"][side]
     return ("\\set VERBOSITY verbose\n"
             "set request.jwt.claim.sub='30000000-0000-0000-0000-000000000001';"
-            f"select public.mutate_court_match('create','{meeting}',null,null,null,{court},array[{players}]::uuid[]);")
+            f"select public.mutate_court_match('create','{meeting}',null,null,null,{court},array[{players}]::uuid[],null);")
 
 
 def run_race_children(children: list[subprocess.Popen[str]], statements: list[str], timeout: float = TIMEOUT) -> list[tuple[str, str]]:
@@ -129,7 +129,7 @@ def execute_case(container: str, case: dict) -> dict:
     active = psql(container, f"select id,mutation_version from public.court_matches where meeting_id='{meeting}' and status='playing' and match_number={after['match_number']};")
     match_id, version = active.split("|")
     roster = psql(container, f"select player1_member_id,player2_member_id,player3_member_id,player4_member_id from public.court_matches where id='{match_id}';").split("|")
-    psql(container, f"set request.jwt.claim.sub='30000000-0000-0000-0000-000000000001'; select public.mutate_court_match('cancel','{meeting}','{match_id}',{version},null,null,null);")
+    psql(container, f"set request.jwt.claim.sub='30000000-0000-0000-0000-000000000001'; select public.mutate_court_match('cancel','{meeting}','{match_id}',{version},null,null,null,null);")
     restored = snapshot(container, meeting)
     expected_tail_rows = expected_queue_rows + [
         {"member_id": member_id, "status": "waiting", "queue_position": 100 + index}
@@ -143,7 +143,7 @@ def execute_case(container: str, case: dict) -> dict:
     reused_number = after["match_number"] + 1
     reused = psql(container, f"select id,mutation_version from public.court_matches where meeting_id='{meeting}' and status='playing' and match_number={reused_number};")
     reused_id, reused_version = reused.split("|")
-    psql(container, f"set request.jwt.claim.sub='30000000-0000-0000-0000-000000000001'; select public.mutate_court_match('cancel','{meeting}','{reused_id}',{reused_version},null,null,null);")
+    psql(container, f"set request.jwt.claim.sub='30000000-0000-0000-0000-000000000001'; select public.mutate_court_match('cancel','{meeting}','{reused_id}',{reused_version},null,null,null,null);")
     return {"id": case["id"], "committed": committed, "rejected": rejected, "sqlstate": states[0], "matchStateRestored": True}
 
 

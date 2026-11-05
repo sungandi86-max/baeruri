@@ -14,6 +14,7 @@ const toastSource = fs.readFileSync("src/hooks/useToast.jsx", "utf8");
 const badgeSource = fs.readFileSync("src/components/ui/Badge.jsx", "utf8");
 
 assert.match(serviceSource, /mutation_version/);
+assert.match(serviceSource, /result_code/);
 assert.match(serviceSource, /supabase\.rpc\("mutate_court_match"/);
 assert.doesNotMatch(serviceSource, /\.from\("court_matches"\)\s*\n?\s*\.insert\(/);
 assert.doesNotMatch(serviceSource, /\.from\("court_matches"\)\s*\n?\s*\.update\(/);
@@ -177,7 +178,7 @@ const operations = [
   ["createCourtMatch", { meetingId: "meeting-1", matchNumber: 3, courtNumber: 2, playerIds: ["p1", "p2", "p3", "p4"] }, "create"],
   ["startCourtMatch", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1 }, "start"],
   ["updateCourtMatchPlayers", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1, playerIds: ["p1", "p2", "p3", "p4"] }, "replace"],
-  ["finishCourtMatch", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1 }, "finish"],
+  ["finishCourtMatch", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1, resultCode: "team_a" }, "finish"],
   ["cancelCourtMatch", { meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1 }, "cancel"],
 ];
 
@@ -189,7 +190,8 @@ for (const [exportName, input, operation] of operations) {
   assert.equal(rpc.name, "mutate_court_match");
   assert.equal(rpc.args.p_operation, operation);
   assert.equal(rpc.args.p_meeting_id, "meeting-1");
-  assert.deepEqual(Object.keys(rpc.args).sort(), ["p_court_number", "p_expected_version", "p_match_id", "p_match_number", "p_meeting_id", "p_operation", "p_player_ids"].sort());
+  assert.deepEqual(Object.keys(rpc.args).sort(), ["p_court_number", "p_expected_version", "p_match_id", "p_match_number", "p_meeting_id", "p_operation", "p_player_ids", "p_result_code"].sort());
+  assert.equal(rpc.args.p_result_code, operation === "finish" ? "team_a" : null);
   if (operation === "create") {
     assert.equal(rpc.args.p_match_id, null);
     assert.equal(rpc.args.p_expected_version, null);
@@ -200,6 +202,15 @@ for (const [exportName, input, operation] of operations) {
     assert.equal(rpc.args.p_expected_version, 1);
   }
   assert.equal(calls.filter((call) => call.kind === "from" && call.table === "court_matches").length, 1);
+}
+
+for (const resultCode of [undefined, null, "", "team_c", "A팀 승"]) {
+  calls.length = 0;
+  await assert.rejects(
+    serviceModule.namespace.finishCourtMatch({ meetingId: "meeting-1", matchId: "match-1", expectedVersion: 1, resultCode }),
+    (error) => error?.code === "22023" && error?.message === "COURT_MATCH_RESULT_REQUIRED",
+  );
+  assert.equal(calls.length, 0);
 }
 
 const messages = new Map([
@@ -214,6 +225,7 @@ const messages = new Map([
 for (const [code, expected] of messages) {
   assert.equal(serviceModule.namespace.getCourtMatchMutationErrorMessage({ code, message: "SECRET_RAW" }), expected);
 }
+assert.equal(serviceModule.namespace.getCourtMatchMutationErrorMessage({ code: "22023", message: "COURT_MATCH_RESULT_REQUIRED" }), "경기 결과를 다시 선택해주세요.");
 assert.equal(serviceModule.namespace.getCourtMatchMutationErrorMessage({ code: "XX000", message: "SECRET_RAW" }), "경기 변경을 저장하지 못했어요. 잠시 후 다시 시도해주세요.");
 
 console.log(JSON.stringify({ rpcOperations: 5, directWrites: 0, errorMappings: messages.size + 1, status: "PASS" }));
