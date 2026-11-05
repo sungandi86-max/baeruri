@@ -197,6 +197,21 @@ begin
           finished_at = pg_catalog.clock_timestamp(),
           mutation_version = mutation_version + 1
       where id = target_match.id returning * into result_match;
+      -- The notification trigger returns players after finish, but cancellation
+      -- also releases their active roster. Return eligible players atomically.
+      insert into public.court_wait_queue(meeting_id,member_id,queue_position,status,joined_at,updated_at)
+      select p_meeting_id,players.member_id,
+        (select coalesce(max(q.queue_position),0) from public.court_wait_queue q where q.meeting_id=p_meeting_id)
+          + row_number() over(order by players.ordinality),
+        'waiting',pg_catalog.clock_timestamp(),pg_catalog.clock_timestamp()
+      from unnest(array[target_match.player1_member_id,target_match.player2_member_id,
+        target_match.player3_member_id,target_match.player4_member_id]) with ordinality players(member_id,ordinality)
+      join public.members m on m.id=players.member_id and m.approval_status='approved' and m.status='active'
+      join public.attendance a on a.meeting_id=p_meeting_id and a.member_id=players.member_id
+        and a.attendance_type='attending' and a.checked_in
+      where not exists(select 1 from public.court_wait_queue q where q.meeting_id=p_meeting_id and q.member_id=players.member_id)
+      on conflict(meeting_id,member_id) do nothing;
+      perform public.normalize_court_wait_queue(p_meeting_id);
   end case;
 
   return result_match;
