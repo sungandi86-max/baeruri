@@ -5,8 +5,9 @@ import { PublicTournamentEntry } from "./components/screens/PublicTournamentEntr
 import { AuthGate } from "./components/auth/AuthGate";
 import { useSupabaseAuth } from "./hooks/useSupabaseAuth";
 import { isSupabaseConfigured } from "./lib/supabase";
+import { ClientCompatibilityNotice } from "./components/ClientCompatibilityNotice";
 
-export default function BaeruriApp() {
+function AppContent() {
   const auth = useSupabaseAuth();
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
   const tournamentApplication = pathname.match(/^\/tournament\/([0-9a-f-]{36})\/apply$/i);
@@ -17,4 +18,8 @@ export default function BaeruriApp() {
     return <PublicInviteForm />;
   }
   return <ToastProvider><AuthGate auth={auth} /></ToastProvider>;
+}
+
+export default function BaeruriApp() {
+  return <><ClientCompatibilityNotice /><AppContent /></>;
 }
