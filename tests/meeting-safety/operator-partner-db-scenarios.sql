@@ -283,7 +283,10 @@ do $realtime_publication$
 begin
   if (select count(*) from pg_catalog.pg_publication_tables
       where pubname='supabase_realtime' and schemaname='public'
-        and tablename in ('guest_applications','members')) <> 2 then
+        and tablename='members') <> 1
+    or exists(select 1 from pg_catalog.pg_publication_tables
+      where pubname='supabase_realtime' and schemaname='public'
+        and tablename='guest_applications') then
     raise exception 'OPERATOR_PARTNER_REALTIME_PUBLICATION_FAILED';
   end if;
   if (select count(*) from pg_catalog.pg_publication_tables
