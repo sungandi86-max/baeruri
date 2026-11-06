@@ -1,0 +1,38 @@
+import assert from "node:assert/strict";
+import { readdir, readFile } from "node:fs/promises";
+import { test } from "node:test";
+
+const migrationDirectory = new URL("../supabase/migrations/", import.meta.url);
+const migrationName = (await readdir(migrationDirectory)).find((name) =>
+  name.endsWith("_manage_operator_meeting_partner_requests.sql"),
+);
+assert.ok(migrationName, "operator preferred-partner migration is required");
+const migration = await readFile(new URL(migrationName, migrationDirectory), "utf8");
+
+const validate = (sql) => {
+  const body = sql.match(/create function public\.manage_meeting_partner_request\([\s\S]*?\n\$\$;/i)?.[0] || "";
+  assert.match(body, /public\.has_baeruri_permission\('attendance_manage'\)/i);
+  assert.match(body, /coalesce\(previous\.request_version,\s*0\)\s+is distinct from expected_version/i);
+  assert.match(body, /from public\.saturday_meetings[^;]+for update;/i);
+  assert.match(body, /from public\.meeting_partner_requests[^;]+for update;/i);
+  assert.match(body, /insert into public\.meeting_partner_request_audit/i);
+  assert.match(sql, /revoke all on function public\.manage_meeting_partner_request\(uuid,uuid,uuid,bigint\) from public, anon/i);
+  assert.doesNotMatch(sql, /grant\s+(insert|update|delete|all)[^;]*meeting_partner_request_audit[^;]*to authenticated/i);
+};
+
+const mutations = new Map([
+  ["permission", migration.replaceAll("public.has_baeruri_permission('attendance_manage')", "true")],
+  ["cas", migration.replace("coalesce(previous.request_version,0) is distinct from expected_version", "false")],
+  ["meeting lock", migration.replace("where id=target_meeting_id\n  for update;", "where id=target_meeting_id;")],
+  ["request lock", migration.replace("where meeting_id=target_meeting_id and requester_id=target_requester_id\n  for update;", "where meeting_id=target_meeting_id and requester_id=target_requester_id;")],
+  ["audit", migration.replace("insert into public.meeting_partner_request_audit", "insert into public.missing_partner_audit")],
+  ["execute ACL", migration.replace("revoke all on function public.manage_meeting_partner_request(uuid,uuid,uuid,bigint) from public, anon;", "")],
+  ["audit ACL", `${migration}\ngrant update on public.meeting_partner_request_audit to authenticated;`],
+]);
+
+test("every security-contract mutation is rejected", () => {
+  validate(migration);
+  for (const [name, mutated] of mutations) {
+    assert.throws(() => validate(mutated), undefined, name);
+  }
+});

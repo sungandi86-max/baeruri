@@ -31,10 +31,12 @@ def main() -> int:
         HERE / "court-db-attendance-checked-in-fixture.sql",
         ROOT / "supabase/migrations/20261104100000_add_meeting_partner_requests.sql",
         ROOT / "supabase/migrations/20261104101000_guard_preferred_partner_matches.sql",
+        ROOT / "supabase/migrations/20261106013216_manage_operator_meeting_partner_requests.sql",
         ROOT / "supabase/migrations/20261104102000_add_member_participation.sql",
         ROOT / "supabase/migrations/20261105130000_guard_court_rpc_boundaries.sql",
         ROOT / "supabase/migrations/20261105140000_persist_court_match_results.sql",
         HERE / "court-db-preferred-partner-fixture.sql",
+        HERE / "operator-partner-db-scenarios.sql",
         HERE / "court-db-post-migration-preflight.sql",
     ]
     for sql_path in ordered_sql:

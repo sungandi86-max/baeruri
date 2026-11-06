@@ -147,6 +147,57 @@ def execute_case(container: str, case: dict) -> dict:
     return {"id": case["id"], "committed": committed, "rejected": rejected, "sqlstate": states[0], "matchStateRestored": True}
 
 
+def execute_partner_races(container: str) -> dict[str, str | int]:
+    """Prove CAS serialization without coupling different requester rows."""
+    meeting = "10000000-0000-0000-0000-000000000001"
+    actor = "30000000-0000-0000-0000-000000000001"
+
+    def statement(requester: str, partner: str, version: int) -> str:
+        return (
+            "\\set VERBOSITY verbose\n"
+            f"set request.jwt.claim.sub='{actor}';"
+            f"select public.manage_meeting_partner_request('{meeting}','{requester}','{partner}',{version});"
+        )
+
+    before_courts = psql(container, "select count(*) from public.court_matches;")
+    same_children = [
+        subprocess.Popen(psql_base(container), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        for _ in range(2)
+    ]
+    same_results = run_race_children(
+        same_children,
+        [
+            statement("20000000-0000-0000-0000-000000000004", "20000000-0000-0000-0000-000000000023", 2),
+            statement("20000000-0000-0000-0000-000000000004", "20000000-0000-0000-0000-000000000024", 2),
+        ],
+    )
+    same_codes = [child.returncode for child in same_children]
+    if same_codes.count(0) != 1 or sum(code != 0 for code in same_codes) != 1:
+        raise RuntimeError("OPERATOR_PARTNER_SAME_REQUESTER_RACE_FAILED")
+    failed_stderr = next(stderr for index, (_, stderr) in enumerate(same_results) if same_codes[index] != 0)
+    if "PARTNER_VERSION_CONFLICT" not in failed_stderr:
+        raise RuntimeError("OPERATOR_PARTNER_SAME_REQUESTER_CAS_FAILED")
+
+    different_children = [
+        subprocess.Popen(psql_base(container), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        for _ in range(2)
+    ]
+    different_results = run_race_children(
+        different_children,
+        [
+            statement("20000000-0000-0000-0000-000000000001", "20000000-0000-0000-0000-000000000002", 3),
+            statement("20000000-0000-0000-0000-000000000004", "20000000-0000-0000-0000-000000000022", 3),
+        ],
+    )
+    if any(child.returncode != 0 for child in different_children):
+        raise RuntimeError("OPERATOR_PARTNER_DIFFERENT_REQUESTER_RACE_FAILED")
+    if any(stderr for _, stderr in different_results):
+        raise RuntimeError("OPERATOR_PARTNER_DIFFERENT_REQUESTER_STDERR")
+    if psql(container, "select count(*) from public.court_matches;") != before_courts:
+        raise RuntimeError("OPERATOR_PARTNER_RACE_CHANGED_COURTS")
+    return {"sameRequesterCommitted": 1, "sameRequesterRejected": 1, "differentRequestersCommitted": 2, "courtRowsUnchanged": "PASS"}
+
+
 def main() -> int:
     container = os.environ.get("BAERURI_GATE_C_CONTAINER", "")
     run_id = os.environ.get("BAERURI_GATE_C_RUN_ID", "")
@@ -157,6 +208,7 @@ def main() -> int:
     payload = json.loads(payload_result.stdout)
     if payload["preferredQuota"] != {"maximum": 3, "enforced": True, "pair": ["20000000-0000-0000-0000-000000000001", "20000000-0000-0000-0000-000000000002"]}:
         raise RuntimeError("PREFERRED_QUOTA_FAILED")
+    partner_races = execute_partner_races(container)
     players = payload["a"] + payload["b"]
     variables = {f"AUTO_P{index + 1}": player for index, player in enumerate(players)}
     preferred_pair_sql = """
@@ -176,7 +228,7 @@ select public.partner_request_revision('10000000-0000-0000-0000-000000000001');
     scenario_report = json.loads(scenario.splitlines()[-1])
     concurrency_cases = json.loads((HERE / "court-db-concurrency-cases.json").read_text())
     concurrency = [execute_case(container, case) for case in concurrency_cases]
-    print(json.dumps({"scenario": scenario_report, "concurrency": concurrency, "preferredQuota": "PASS", "cleanup": "DEFERRED_TO_OWNER", "cleanupOwner": "outer Gate C container owner"}))
+    print(json.dumps({"scenario": scenario_report, "concurrency": concurrency, "operatorPartnerRaces": partner_races, "preferredQuota": "PASS", "cleanup": "DEFERRED_TO_OWNER", "cleanupOwner": "outer Gate C container owner"}))
     return 0
 
 

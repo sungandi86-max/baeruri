@@ -9,8 +9,10 @@ alter table public.members add column if not exists member_type text not null de
 alter table public.saturday_meetings add column if not exists meeting_date date not null default (now() at time zone 'Asia/Seoul')::date;
 create table if not exists public.guest_applications(
   id uuid primary key default gen_random_uuid(), meeting_id uuid not null references public.saturday_meetings(id),
-  member_id uuid references public.members(id), status text not null default 'pending', confirmed_at timestamptz
+  member_id uuid references public.members(id), status text not null default 'pending', confirmed_at timestamptz,
+  note text
 );
+alter table public.guest_applications add column if not exists note text;
 create or replace function public.current_member_id() returns uuid language sql stable security invoker set search_path='' as $$
   select id from public.members where auth_user_id=auth.uid()
 $$;
