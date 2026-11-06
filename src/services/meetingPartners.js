@@ -72,7 +72,21 @@ export async function saveOperatorMeetingPartnerRequest({ meetingId, requesterId
     expected_version: version,
   });
   if (error) throw error;
-  return Array.isArray(data) ? data[0] : data;
+  const result = Array.isArray(data) ? data[0] : data;
+  if (result == null) {
+    if (!partnerId && version === 0) return null;
+    throw new Error('PARTNER_RESPONSE_INVALID');
+  }
+  const resultVersion = Number(result.request_version);
+  const expectedPartnerId = partnerId || null;
+  const versionMatches = version === 0 ? resultVersion === 1 : resultVersion === version || resultVersion === version + 1;
+  if (typeof result !== 'object'
+    || !UUID_PATTERN.test(result.meeting_id) || !UUID_PATTERN.test(result.requester_id)
+    || (result.partner_id != null && !UUID_PATTERN.test(result.partner_id))
+    || result.meeting_id !== meetingId || result.requester_id !== requesterId
+    || (result.partner_id ?? null) !== expectedPartnerId
+    || !Number.isInteger(resultVersion) || !versionMatches) throw new Error('PARTNER_RESPONSE_INVALID');
+  return { ...result, request_version: resultVersion, partner_id: result.partner_id ?? null };
 }
 
 export async function createPreferredPartnerMatch({ meetingId, courtNumber, playerIds, revision }) {
@@ -105,6 +119,7 @@ export function partnerErrorMessage(error) {
   if (code.includes('PARTNER_MEETING_CLOSED')) return '신청이 마감된 정모입니다. 다른 정모를 선택해주세요.';
   if (code.includes('PARTNER_SELF_REJECTED')) return '본인은 희망 파트너로 선택할 수 없습니다.';
   if (code.includes('PARTNER_REQUESTER_NOT_PARTICIPATING')) return '대상 참가자의 참석 상태가 변경됐습니다. 명단을 다시 확인해주세요.';
+  if (code.includes('PARTNER_RESPONSE_INVALID') || code.includes('PARTNER_REFRESH_UNCONFIRMED')) return '저장 결과를 확인하지 못했습니다. 최신 목록을 다시 확인해주세요.';
   if (code.includes('PARTNER_NOT_PARTICIPATING') || code.includes('PARTNER_ATTENDANCE_CHANGED')) return '파트너의 참석 상태가 변경됐습니다. 명단을 다시 확인해주세요.';
   if (code.includes('PARTNER_APPLICATION_REQUIRED')) return '참석 신청 후 희망 파트너 요청을 저장해주세요.';
   if (code.includes('PARTNER_LIMIT_REACHED')) return '최대 3게임에 도달했습니다. 최신 대진을 다시 확인해주세요.';

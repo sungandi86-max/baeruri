@@ -3,6 +3,10 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 
 const calls = [];
+const MEETING_ID = '10000000-0000-4000-8000-000000000001';
+const REQUESTER_ID = '20000000-0000-4000-8000-000000000001';
+const PARTNER_ID = '20000000-0000-4000-8000-000000000002';
+const OTHER_ID = '20000000-0000-4000-8000-000000000003';
 let payload = {
   revision: 'b'.repeat(32),
   requests: [{
@@ -59,24 +63,37 @@ test('operator context uses separate RPC and preserves canonical guest note/stat
 });
 
 test('operator mutation sends explicit requester and CAS version, with null cancellation', async () => {
-  payload = [{ request_version: 3, partner_id: 'partner' }];
+  payload = [{ meeting_id: MEETING_ID, requester_id: REQUESTER_ID, request_version: 3, partner_id: PARTNER_ID }];
   await service.saveOperatorMeetingPartnerRequest({
-    meetingId: 'meeting', requesterId: 'requester', partnerId: 'partner', version: 2,
+    meetingId: MEETING_ID, requesterId: REQUESTER_ID, partnerId: PARTNER_ID, version: 2,
   });
   assert.deepEqual(calls.at(-1), {
     name: 'manage_meeting_partner_request',
     args: {
-      target_meeting_id: 'meeting',
-      target_requester_id: 'requester',
-      target_partner_id: 'partner',
+      target_meeting_id: MEETING_ID,
+      target_requester_id: REQUESTER_ID,
+      target_partner_id: PARTNER_ID,
       expected_version: 2,
     },
   });
   payload = null;
   assert.equal(await service.saveOperatorMeetingPartnerRequest({
-    meetingId: 'meeting', requesterId: 'requester', partnerId: '', version: 0,
+    meetingId: MEETING_ID, requesterId: REQUESTER_ID, partnerId: '', version: 0,
   }), null);
   assert.equal(calls.at(-1).args.target_partner_id, null);
+});
+
+test('operator mutation rejects misleading null, identity, partner and version responses', async () => {
+  const request = { meetingId: MEETING_ID, requesterId: REQUESTER_ID, partnerId: PARTNER_ID, version: 2 };
+  for (const misleading of [
+    null,
+    { meeting_id: MEETING_ID, requester_id: OTHER_ID, partner_id: PARTNER_ID, request_version: 3 },
+    { meeting_id: MEETING_ID, requester_id: REQUESTER_ID, partner_id: OTHER_ID, request_version: 3 },
+    { meeting_id: MEETING_ID, requester_id: REQUESTER_ID, partner_id: PARTNER_ID, request_version: 9 },
+  ]) {
+    payload = misleading;
+    await assert.rejects(service.saveOperatorMeetingPartnerRequest(request), /PARTNER_RESPONSE_INVALID/);
+  }
 });
 
 test('operator context fails closed on malformed shape', async () => {
@@ -208,10 +225,30 @@ test('save executor distinguishes set, change, cancellation and empty cancellati
     snapshot: { meetingId: 'A', requesterId: 'R', version },
     partnerId,
     isCurrent: () => true,
-    refresh: async () => ({ revision: 'd'.repeat(32) }),
+    refresh: async () => ({ revision: 'd'.repeat(32), requests: result == null ? [] : [{
+      meeting_id: 'A', requester_id: 'R', partner_id: partnerId, request_version: result.request_version,
+    }] }),
   });
   assert.match((await run({ partnerId: 'P', version: 0, result: { request_version: 1 } })).message, /지정/);
   assert.match((await run({ partnerId: 'P2', version: 1, result: { request_version: 2 } })).message, /변경/);
   assert.match((await run({ partnerId: null, version: 2, result: { request_version: 3 } })).message, /취소/);
   assert.match((await run({ partnerId: null, version: 0, result: null })).message, /없습니다/);
+});
+
+test('save executor never reports success when refreshed context does not confirm the mutation', async () => {
+  const result = await hookModule.executeOperatorPartnerSave({
+    api: {
+      saveOperatorMeetingPartnerRequest: async () => ({
+        meeting_id: 'A', requester_id: 'R', partner_id: 'P', request_version: 2,
+      }),
+      partnerErrorMessage: service.partnerErrorMessage,
+    },
+    snapshot: { meetingId: 'A', requesterId: 'R', version: 1 },
+    partnerId: 'P',
+    isCurrent: () => true,
+    refresh: async () => ({ requests: [{ meeting_id: 'A', requester_id: 'R', partner_id: 'wrong', request_version: 2 }] }),
+  });
+  assert.equal(result.ok, false);
+  assert.doesNotMatch(result.message, /지정|변경|취소했습니다/);
+  assert.match(result.message, /확인/);
 });

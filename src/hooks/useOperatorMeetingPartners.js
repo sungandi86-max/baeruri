@@ -6,6 +6,15 @@ function successMessage({ partnerId, version, result }) {
   return version > 0 ? '희망 파트너를 변경했습니다.' : '희망 파트너를 지정했습니다.';
 }
 
+function refreshedContextConfirmsSave(context, snapshot, partnerId, result) {
+  if (!context || !Array.isArray(context.requests)) return false;
+  const request = context.requests.find((item) => item.meeting_id === snapshot.meetingId && item.requester_id === snapshot.requesterId);
+  if (result == null) return !request;
+  return Boolean(request
+    && (request.partner_id ?? null) === (partnerId || null)
+    && request.request_version === result.request_version);
+}
+
 export function createOperatorPartnerSaveGate() {
   let activeToken = null;
   return {
@@ -78,7 +87,10 @@ export async function executeOperatorPartnerSave({ api, snapshot, partnerId, isC
     return { ok: false, message: api.partnerErrorMessage(error) };
   }
   if (!isCurrent(frozen)) return { ok: false, message: '정모 선택이 변경됐습니다.' };
-  await refresh();
+  const context = await refresh();
+  if (!refreshedContextConfirmsSave(context, frozen, partnerId, result)) {
+    return { ok: false, message: api.partnerErrorMessage(new Error('PARTNER_REFRESH_UNCONFIRMED')) };
+  }
   return { ok: true, message: successMessage({ partnerId, version: frozen.version, result }) };
 }
 
