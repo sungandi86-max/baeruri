@@ -22,7 +22,7 @@ import { useToast } from "./useToast";
 
 export { resolveExternalCourtEventId } from "./court/courtModel";
 
-export function useCourt({ members, events, votes, attendance, currentMember = null, canManage = false, eventId = "" }) {
+export function useCourt({ members, events, votes, attendance, currentMember = null, canManage = false, eventId = "", onEventChange = null }) {
   const showToast = useToast();
   const latest = useRef(null);
   const state = useCourtState(eventId || events[0]?.id || "");
@@ -50,7 +50,9 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     }
     if (!events.some((event) => String(event.id) === String(state.selectedEventId))) {
       const externalEvent = events.find((event) => String(event.id) === String(eventId));
-      state.setSelectedEventId(externalEvent?.id || events[0].id);
+      const nextId = externalEvent?.id || events[0].id;
+      state.setSelectedEventId(nextId);
+      if (onEventChange && String(nextId) !== String(eventId)) onEventChange(nextId);
     }
   }, [eventId, events, state.selectedEventId]);
   useEffect(() => {
@@ -175,8 +177,13 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const recordActions = createRecordActions({ partnerA: state.partnerA, partnerB: state.partnerB, partnerRequestType: state.partnerRequestType, safePartnerRequests, selectedEvent, setGameResults: state.setGameResults, setPartnerA: state.setPartnerA, setPartnerB: state.setPartnerB, setPartnerRequestType: state.setPartnerRequestType, setPartnerRequests: state.setPartnerRequests, showToast });
   const manualQueueMembers = members.filter((member) => member.status !== "탈퇴" && getRealName(member) && (getBaeruriMemberType(member) !== "게스트" || votes?.[selectedEvent?.id]?.[member.id] === "참석"));
 
+  const setSelectedEventId = (nextId) => {
+    state.setSelectedEventId(nextId);
+    onEventChange?.(nextId);
+  };
+
   return {
-    selectedEventId: state.selectedEventId, setSelectedEventId: state.setSelectedEventId,
+    selectedEventId: state.selectedEventId, setSelectedEventId,
     manualName: state.manualName, setManualName: state.setManualName,
     partnerA: state.partnerA, setPartnerA: state.setPartnerA, partnerB: state.partnerB, setPartnerB: state.setPartnerB,
     partnerRequestType: state.partnerRequestType, setPartnerRequestType: state.setPartnerRequestType,

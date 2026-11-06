@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
@@ -13,16 +13,26 @@ import { BAERURI_STORAGE_KEYS } from "../../constants/storage";
 import { ATTENDANCE_VOTE, getAttendanceLabel } from "../../utils/attendance";
 import { getMemberDisplayName } from "../../utils/identity";
 import { useOperatorMeetingPartners } from "../../hooks/useOperatorMeetingPartners";
+import { OperatorMeetingSelector } from "../ui/OperatorMeetingSelector";
+import { isPastOperatorMeeting, resolveOperatorMeetingId } from "../../utils/operatorMeetingSelection";
 
-export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, canManage = false, canMutate = canManage, onManageAttendance = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined }) {
+export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, canManage = false, canMutate = canManage, onManageAttendance = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined, eventId = "", onEventChange = null }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [notes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
   const [filter, setFilter] = useState("전체");
-  const [selectedEventId, setSelectedEventId] = useState(events[0]?.id || "");
-  const selectedEvent = events.find((event) => String(event.id) === String(selectedEventId)) || events[0];
+  const [localEventId, setLocalEventId] = useState(() => resolveOperatorMeetingId(events, eventId));
+  const selectedEventId = eventId || localEventId;
+  const setSelectedEventId = (nextId) => onEventChange ? onEventChange(nextId) : setLocalEventId(nextId);
+  const selectedEvent = events.find((event) => String(event.id) === String(selectedEventId));
+  const canMutateSelectedEvent = Boolean(canMutate && selectedEvent && !isPastOperatorMeeting(selectedEvent));
+  useEffect(() => {
+    if (eventId || selectedEvent) return;
+    const resolved = resolveOperatorMeetingId(events, localEventId);
+    if (resolved) setLocalEventId(resolved);
+  }, [eventId, events, localEventId, selectedEvent]);
   const eventVotes = votes[selectedEvent?.id] || {};
-  const operatorPartnersEnabled = Boolean(partnerRequestsEnabled && canMutate && selectedEvent?.id);
+  const operatorPartnersEnabled = Boolean(partnerRequestsEnabled && canMutateSelectedEvent && selectedEvent?.id);
   const operatorPartnerDirectory = useOperatorMeetingPartners({ meetingId: selectedEvent?.id || null, enabled: operatorPartnersEnabled }, operatorPartnerApi);
   const [activePartnerRequesterId, setActivePartnerRequesterId] = useState(null);
   const [operatorPartnerError, setOperatorPartnerError] = useState("");
@@ -92,7 +102,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
 
   const keyOf = (row) => `${selectedEvent?.id}-${row.id}`;
   const setStatus = async (row, status) => {
-    if (!canMutate) return showToast("실제 출석관리 권한이 필요한 작업이에요.", "amber");
+    if (!canMutateSelectedEvent) return showToast("지난 정모는 조회만 할 수 있어요.", "amber");
     if (onManageAttendance && row.member) {
       const result = await onManageAttendance({ meetingId: selectedEvent.id, memberId: row.id, attendanceType: "attending", checkedIn: status === "출석" });
       showToast(result.ok ? `${row.name} ${status} 처리` : result.message, result.ok ? "green" : "amber");
@@ -103,7 +113,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
   };
 
   const setApplicationStatus = async (row, vote) => {
-    if (!canMutate) return showToast("실제 출석관리 권한이 필요한 작업이에요.", "amber");
+    if (!canMutateSelectedEvent) return showToast("지난 정모는 조회만 할 수 있어요.", "amber");
     if (onManageAttendance && row.member && row.participantType === "회원 참가자") {
       const attendanceType = vote === ATTENDANCE_VOTE.confirmed ? "attending" : vote === ATTENDANCE_VOTE.waiting ? "waiting" : "cancelled";
       const result = await onManageAttendance({ meetingId: selectedEvent.id, memberId: row.id, attendanceType, checkedIn: false });
@@ -122,7 +132,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
   };
 
   const markAllPresent = async () => {
-    if (!canMutate) return showToast("실제 출석관리 권한이 필요한 작업이에요.", "amber");
+    if (!canMutateSelectedEvent) return showToast("지난 정모는 조회만 할 수 있어요.", "amber");
     const confirmedRows = rows.filter((row) => row.type === ATTENDANCE_VOTE.confirmed);
     if (confirmedRows.length === 0) {
       showToast("처리할 신청자가 없습니다", "amber");
@@ -163,14 +173,15 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
     <div className="space-y-6">
       <section className="baeruri-panel p-5 sm:p-6">
         <p className="text-sm font-semibold text-baeruri-pink">운영진</p>
-        <div className="mt-1 flex flex-col gap-4 md:flex-row md:items-end md:justify-between"><div><h1 className="font-baeruri-display text-[24px]">정모 참석자 관리</h1><p className="mt-2 break-keep text-sm text-baeruri-secondary">신청 상태와 현장 출석을 실명 기준으로 확인합니다.</p></div><select value={selectedEventId} onChange={(event) => setSelectedEventId(event.target.value)} className="baeruri-input bg-white">{events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}</select></div>
+        <div className="mt-1"><h1 className="font-baeruri-display text-[24px]">정모 참석자 관리</h1><p className="mt-2 break-keep text-sm text-baeruri-secondary">신청 상태와 현장 출석을 실명 기준으로 확인합니다.</p></div>
+        <div className="mt-5"><OperatorMeetingSelector meetings={events} selectedMeetingId={selectedEventId} onChange={setSelectedEventId} /></div>
         <dl className="mt-5 flex flex-wrap gap-x-5 gap-y-2 rounded-2xl bg-baeruri-background px-4 py-3 text-sm"><Summary label="전체 신청자" value={rows.length} /><Summary label="회원" value={rows.filter((row) => row.participantType === "회원 참가자" && row.type !== "불참").length} /><Summary label="게스트" value={rows.filter((row) => row.participantType === "게스트 참가자" && row.type !== "불참").length} /><Summary label="대기" value={waitingCount} /><Summary label="불참" value={absenceCount} /><Summary label="취소" value={cancelledCount} /><Summary label="현장 출석" value={presentCount} /></dl>
       </section>
 
       <Card className="rounded-[24px] border-baeruri-border shadow-sm">
         <CardContent className="p-6">
-          {!canMutate && canManage ? <p className="mb-4 rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 출석관리 권한이 없어 저장 작업은 비활성화됩니다.</p> : null}
-          <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{["전체", "회원 참가자", "게스트 참가자", "대기자", "불참자", "취소자"].map((item) => <Button key={item} onClick={() => setFilter(item)} variant="outline" className={`rounded-full ${filter === item ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : ""}`}>{item}</Button>)}</div>{canManage ? <Button disabled={attendanceSaving || !canMutate} onClick={markAllPresent} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : "확정자 전체 출석"}</Button> : null}</div>
+          {!canMutateSelectedEvent && canManage ? <p className="mb-4 rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">{selectedEvent && isPastOperatorMeeting(selectedEvent) ? "지난 정모는 조회 전용입니다." : "QA 화면 미리보기입니다. 실제 출석관리 권한이 없어 저장 작업은 비활성화됩니다."}</p> : null}
+          <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{["전체", "회원 참가자", "게스트 참가자", "대기자", "불참자", "취소자"].map((item) => <Button key={item} onClick={() => setFilter(item)} variant="outline" className={`rounded-full ${filter === item ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : ""}`}>{item}</Button>)}</div>{canManage ? <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={markAllPresent} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : "확정자 전체 출석"}</Button> : null}</div>
 
           {operatorPartnersEnabled ? <PreferredPartnerRequestList directory={operatorPartnerDirectory} /> : null}
           <details className="mt-4 rounded-2xl border border-baeruri-border bg-white">
@@ -207,11 +218,11 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {canManage && row.participantType === "회원 참가자" ? <>
-                        <Button disabled={attendanceSaving || !canMutate} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.confirmed)} variant="outline" className="rounded-full">확정</Button>
-                        <Button disabled={attendanceSaving || !canMutate} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.waiting)} variant="outline" className="rounded-full">대기</Button>
-                        <Button disabled={attendanceSaving || !canMutate} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">취소</Button>
+                        <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.confirmed)} variant="outline" className="rounded-full">확정</Button>
+                        <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.waiting)} variant="outline" className="rounded-full">대기</Button>
+                        <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">취소</Button>
                       </> : <span className="flex min-h-10 items-center text-xs text-baeruri-muted">{canManage ? "신청 상태는 게스트 모집에서 관리" : "조회 전용"}</span>}
-                      {canManage ? <Button onClick={() => setStatus(row, "출석")} disabled={attendanceSaving || !canMutate || row.type !== ATTENDANCE_VOTE.confirmed} className="rounded-full bg-baeruri-pink text-white disabled:opacity-40">현장 출석</Button> : null}
+                      {canManage ? <Button onClick={() => setStatus(row, "출석")} disabled={attendanceSaving || !canMutateSelectedEvent || row.type !== ATTENDANCE_VOTE.confirmed} className="rounded-full bg-baeruri-pink text-white disabled:opacity-40">현장 출석</Button> : null}
                       {operatorParticipant ? <OperatorPartnerOptionsButton
                         disabled={operatorPartnerDirectory.saving}
                         label={`${operatorParticipant.name} 희망 파트너 옵션 열기`}

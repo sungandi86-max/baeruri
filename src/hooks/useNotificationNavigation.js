@@ -79,13 +79,13 @@ export function getNotificationTargetContext(context, notification, isStaff) {
   return { destination, context };
 }
 
-export function useNotificationNavigation({ isStaff, setActiveTab }) {
+export function useNotificationNavigation({ isStaff, setActiveTab, selectedEventId = null, onSelectedEventChange = null }) {
   const [context, setContext] = useState(EMPTY_NOTIFICATION_CONTEXT);
   const clearContextForRoute = (tabName) => {
     setContext((current) => clearNotificationContextForRoute(current, tabName));
   };
   const selectEvent = (eventId) => {
-    setContext((current) => ({ ...current, selectedEventId: eventId }));
+    onSelectedEventChange?.(eventId || null);
   };
   const openGuestRecruitment = (eventId) => {
     setContext((current) => ({ ...current, selectedGuestEventId: eventId, selectedGuestApplicationId: null }));
@@ -98,12 +98,14 @@ export function useNotificationNavigation({ isStaff, setActiveTab }) {
   const openNotificationTarget = (notification) => {
     const { destination } = getNotificationTargetContext(context, notification, isStaff);
     setContext((current) => getNotificationTargetContext(current, notification, isStaff).context);
+    if (["현장모드", "참석투표"].includes(destination.route) && destination.meetingId) onSelectedEventChange?.(destination.meetingId);
     if (destination.route === "가입신청" && isStaff) setActiveTab("가입신청");
     else if (destination.route === "회비관리") setActiveTab("회비관리");
     else if (["게스트모집", "현장모드", "홈", "공지사항", "참석투표"].includes(destination.route)) setActiveTab(destination.route);
   };
   return {
     ...context,
+    selectedEventId,
     clearContextForRoute,
     openAnnouncement,
     openGuestRecruitment,

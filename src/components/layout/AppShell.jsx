@@ -19,12 +19,20 @@ import { useAnnouncements } from "../../hooks/useAnnouncements";
 import { QA_PREVIEW_MODE } from "../../constants/qaPreview";
 import { QaPreviewBanner } from "../ui/QaPreviewSwitcher";
 import { useQaPreview } from "../../hooks/useQaPreview";
+import { resolveOperatorMeetingId } from "../../utils/operatorMeetingSelection";
 
 const APP_HISTORY_STATE_KEY = "baeruriAppScreen";
+const OPERATOR_MEETING_SESSION_KEY = "baeruri-operator-meeting-id";
+
+function getInitialOperatorMeetingId() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get("meetingId") || params.get("eventId") || window.history.state?.[APP_HISTORY_STATE_KEY]?.selectedEventId || window.sessionStorage.getItem(OPERATOR_MEETING_SESSION_KEY) || "";
+}
 
 export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null }) {
   const [activeTab, setActiveTab] = useState("홈");
   const [eventDetailTab, setEventDetailTab] = useState("참가자");
+  const [selectedEventId, setSelectedEventId] = useState(getInitialOperatorMeetingId);
   const [announcementCreateRequested, setAnnouncementCreateRequested] = useState(false);
   const [storedMembers, setMembers] = useLocalStorageState("funcock-members", []);
   const [storedEvents, setStoredEvents] = useLocalStorageState("funcock-events", []);
@@ -44,15 +52,17 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const mainScrollRef = useRef(null);
   const commitActiveTab = (tabName) => {
     if (activeTab === tabName) return;
-    window.history.pushState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab: tabName } }, "", window.location.href);
+    window.history.pushState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab: tabName, selectedEventId } }, "", window.location.href);
     setActiveTab(tabName);
   };
   useEffect(() => {
-    window.history.replaceState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab } }, "", window.location.href);
+    window.history.replaceState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab, selectedEventId } }, "", window.location.href);
     const handlePopState = (event) => {
       const restoredTab = event.state?.[APP_HISTORY_STATE_KEY]?.activeTab;
+      const restoredEventId = event.state?.[APP_HISTORY_STATE_KEY]?.selectedEventId;
       if (typeof restoredTab !== "string") return;
       setActiveTab(restoredTab);
+      if (restoredEventId) setSelectedEventId(restoredEventId);
     };
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
@@ -79,7 +89,15 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const cancelPassword = () => { setPendingRole(null); setPendingTab("홈"); setPwInput(""); setPwError(false); };
   const isStaff = isStaffRole(currentRoles);
   const permissions = qaPreview.permissions;
-  const notificationNavigation = useNotificationNavigation({ isStaff, setActiveTab });
+  const selectOperatorMeeting = (meetingId) => {
+    const nextId = meetingId ? String(meetingId) : "";
+    setSelectedEventId(nextId);
+    if (nextId) window.sessionStorage.setItem(OPERATOR_MEETING_SESSION_KEY, nextId);
+    else window.sessionStorage.removeItem(OPERATOR_MEETING_SESSION_KEY);
+    const currentState = window.history.state?.[APP_HISTORY_STATE_KEY] || {};
+    window.history.replaceState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { ...currentState, activeTab, selectedEventId: nextId } }, "", window.location.href);
+  };
+  const notificationNavigation = useNotificationNavigation({ isStaff, setActiveTab, selectedEventId, onSelectedEventChange: selectOperatorMeeting });
   const memberDirectory = useSupabaseMembers({ enabled: Boolean(authMember), currentAuthUserId: authMember?.authUserId, managementMode: actualIsStaff, onCurrentMemberRefresh: onRefreshAuthMember }); const memberSource = authMember && !memberDirectory.errorMessage ? memberDirectory.members : storedMembers;
   const membersViewSource = authMember ? (memberDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const members = mergeAuthenticatedMember(memberSource, authMember, membersViewSource === "supabase");
@@ -89,6 +107,11 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
   const archivedIdSet = new Set(archivedEventIds.map(String));
   const visibleEvents = meetingSource === "supabase" ? events : events.filter((event) => !archivedIdSet.has(String(event.id)));
+  useEffect(() => {
+    if (!visibleEvents.length) return;
+    const resolved = resolveOperatorMeetingId(visibleEvents, selectedEventId);
+    if (resolved && String(resolved) !== String(selectedEventId)) selectOperatorMeeting(resolved);
+  }, [visibleEvents, selectedEventId]);
   const attendanceDirectory = useMeetingAttendance({ enabled: Boolean(authMember && meetingSource === "supabase"), events: visibleEvents });
   const effectiveVotes = mergeAttendanceVotes(votes, attendanceDirectory.voteMap);
   const effectiveAttendance = mergeAttendanceStatus(attendance, attendanceDirectory.onsiteMap);
