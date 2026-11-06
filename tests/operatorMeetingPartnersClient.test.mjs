@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+
+const calls = [];
+let payload = {
+  revision: 'b'.repeat(32),
+  requests: [{
+    meeting_id: '10000000-0000-0000-0000-000000000001',
+    requester_id: '20000000-0000-0000-0000-000000000001',
+    partner_id: null,
+    request_version: 2,
+    games: 0,
+  }],
+  participants: [{
+    id: '20000000-0000-0000-0000-000000000001',
+    name: '합성 회원',
+    level: 'D',
+    member_type: 'sponsor',
+    attendance_type: 'waiting',
+    application_status: 'waiting',
+    guest_note: null,
+  }, {
+    id: '20000000-0000-0000-0000-000000000002',
+    name: '합성 게스트',
+    level: 'C',
+    member_type: 'guest',
+    attendance_type: 'attending',
+    application_status: 'approved',
+    guest_note: '원문 유지',
+  }],
+};
+let rpcError = null;
+globalThis.__operatorPartnerRpcMock = {
+  rpc: async (name, args) => {
+    calls.push({ name, args });
+    return { data: payload, error: rpcError };
+  },
+};
+
+const serviceSource = (await readFile(new URL('../src/services/meetingPartners.js', import.meta.url), 'utf8'))
+  .replace("import { supabase } from '../lib/supabase';", 'const supabase=globalThis.__operatorPartnerRpcMock;');
+const service = await import('data:text/javascript;base64,' + Buffer.from(serviceSource).toString('base64'));
+
+test('existing member RPC contract remains byte-for-byte shaped', async () => {
+  await service.saveMeetingPartnerRequest({ meetingId: 'meeting', partnerId: 'partner', version: 4 });
+  assert.deepEqual(calls.at(-1), {
+    name: 'set_meeting_partner_request',
+    args: { target_meeting_id: 'meeting', target_partner_id: 'partner', expected_version: 4 },
+  });
+});
+
+test('operator context uses separate RPC and preserves canonical guest note/status', async () => {
+  const result = await service.fetchOperatorMeetingPartnerContext('meeting');
+  assert.equal(calls.at(-1).name, 'get_operator_meeting_partner_context');
+  assert.deepEqual(calls.at(-1).args, { target_meeting_id: 'meeting' });
+  assert.equal(result.participants[1].guest_note, '원문 유지');
+  assert.equal(result.participants[1].application_status, 'approved');
+});
+
+test('operator mutation sends explicit requester and CAS version, with null cancellation', async () => {
+  payload = [{ request_version: 3, partner_id: 'partner' }];
+  await service.saveOperatorMeetingPartnerRequest({
+    meetingId: 'meeting', requesterId: 'requester', partnerId: 'partner', version: 2,
+  });
+  assert.deepEqual(calls.at(-1), {
+    name: 'manage_meeting_partner_request',
+    args: {
+      target_meeting_id: 'meeting',
+      target_requester_id: 'requester',
+      target_partner_id: 'partner',
+      expected_version: 2,
+    },
+  });
+  payload = null;
+  assert.equal(await service.saveOperatorMeetingPartnerRequest({
+    meetingId: 'meeting', requesterId: 'requester', partnerId: '', version: 0,
+  }), null);
+  assert.equal(calls.at(-1).args.target_partner_id, null);
+});
+
+test('operator context fails closed on malformed shape', async () => {
+  payload = { revision: 'invalid', requests: [], participants: [] };
+  await assert.rejects(service.fetchOperatorMeetingPartnerContext('meeting'), /PARTNER_CONTEXT_INVALID/);
+  payload = { revision: 'a'.repeat(32), requests: [{}], participants: [] };
+  await assert.rejects(service.fetchOperatorMeetingPartnerContext('meeting'), /PARTNER_CONTEXT_INVALID/);
+});
+
+test('operator errors are structured and never leak raw server details', () => {
+  assert.match(service.partnerErrorMessage({ message: 'PARTNER_REQUESTER_NOT_PARTICIPATING private-row' }), /참석 상태/);
+  assert.match(service.partnerErrorMessage({ message: 'PARTNER_OPERATOR_REQUIRED private-row' }), /권한/);
+  assert.ok(!service.partnerErrorMessage({ message: 'secret-private-path' }).includes('secret-private-path'));
+});
+
+const hookSource = (await readFile(new URL('../src/hooks/useOperatorMeetingPartners.js', import.meta.url), 'utf8'))
+  .replace(/import \{[^;]+\} from 'react';/, "const useCallback=()=>{};const useEffect=()=>{};const useRef=()=>({current:null});const useState=()=>[null,()=>{}];")
+  .replace("import * as partnerService from '../services/meetingPartners';", 'const partnerService=globalThis.__operatorPartnerService;');
+globalThis.__operatorPartnerService = service;
+const hookModule = await import('data:text/javascript;base64,' + Buffer.from(hookSource).toString('base64'));
+
+test('save executor freezes requester/version and rejects stale meeting scope', async () => {
+  let resolve;
+  const api = {
+    saveOperatorMeetingPartnerRequest: ({ meetingId, requesterId, version }) => new Promise((done) => {
+      assert.deepEqual({ meetingId, requesterId, version }, { meetingId: 'A', requesterId: 'R', version: 7 });
+      resolve = () => done({ request_version: 8, partner_id: 'P' });
+    }),
+    partnerErrorMessage: () => '오류',
+  };
+  let current = true;
+  const operation = hookModule.executeOperatorPartnerSave({
+    api,
+    snapshot: { meetingId: 'A', requesterId: 'R', version: 7 },
+    partnerId: 'P',
+    isCurrent: () => current,
+    refresh: async () => ({ revision: 'c'.repeat(32) }),
+  });
+  current = false;
+  resolve();
+  assert.deepEqual(await operation, { ok: false, message: '정모 선택이 변경됐습니다.' });
+});
+
+test('save executor refreshes failure, never retries, and only reports confirmed success', async () => {
+  let attempts = 0;
+  let refreshes = 0;
+  const api = {
+    saveOperatorMeetingPartnerRequest: async () => { attempts += 1; throw { message: 'PARTNER_VERSION_CONFLICT' }; },
+    partnerErrorMessage: service.partnerErrorMessage,
+  };
+  const failed = await hookModule.executeOperatorPartnerSave({
+    api,
+    snapshot: { meetingId: 'A', requesterId: 'R', version: 4 },
+    partnerId: 'P',
+    isCurrent: () => true,
+    refresh: async () => { refreshes += 1; },
+  });
+  assert.equal(failed.ok, false);
+  assert.match(failed.message, /최신 요청/);
+  assert.equal(attempts, 1);
+  assert.equal(refreshes, 1);
+});
+
+test('save executor distinguishes set, change, cancellation and empty cancellation', async () => {
+  const run = async ({ partnerId, version, result }) => hookModule.executeOperatorPartnerSave({
+    api: {
+      saveOperatorMeetingPartnerRequest: async () => result,
+      partnerErrorMessage: service.partnerErrorMessage,
+    },
+    snapshot: { meetingId: 'A', requesterId: 'R', version },
+    partnerId,
+    isCurrent: () => true,
+    refresh: async () => ({ revision: 'd'.repeat(32) }),
+  });
+  assert.match((await run({ partnerId: 'P', version: 0, result: { request_version: 1 } })).message, /지정/);
+  assert.match((await run({ partnerId: 'P2', version: 1, result: { request_version: 2 } })).message, /변경/);
+  assert.match((await run({ partnerId: null, version: 2, result: { request_version: 3 } })).message, /취소/);
+  assert.match((await run({ partnerId: null, version: 0, result: null })).message, /없습니다/);
+});
