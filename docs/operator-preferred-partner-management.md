@@ -12,7 +12,7 @@
 
 클라이언트를 migration보다 먼저 배포하면 새 RPC가 없어 기능이 실패하므로 순서를 바꾸지 않는다. 운영 DB 적용과 Production 배포는 별도 승인 대상이다.
 
-검증된 migration SHA-256은 `b64d9e62bd5712e20d9a3eb0dff7a70b099143b0033cb30093bfede2c393a60f`이다. 적용 패키지의 파일 개수·마지막 파일명·해시가 하나라도 다르면 중단한다.
+검증된 migration의 **LF 정규화 UTF-8 본문 SHA-256**은 `b64d9e62bd5712e20d9a3eb0dff7a70b099143b0033cb30093bfede2c393a60f`이다. Windows checkout의 CRLF 변환 때문에 파일 바이트 해시만 비교하면 동일한 Git blob을 잘못 거부할 수 있으므로, 검증 시 UTF-8로 읽어 `CRLF → LF` 정규화한 뒤 계산한다. 적용 패키지의 파일 개수·마지막 파일명·정규화 해시가 하나라도 다르면 중단한다.
 
 ## Rollback
 

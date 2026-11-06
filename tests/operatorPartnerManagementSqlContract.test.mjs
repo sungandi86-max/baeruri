@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
 
@@ -12,6 +13,19 @@ const original = await readFile(
   new URL("../supabase/migrations/20261104100000_add_meeting_partner_requests.sql", import.meta.url),
   "utf8",
 );
+const rollout = await readFile(
+  new URL("../docs/operator-preferred-partner-management.md", import.meta.url),
+  "utf8",
+);
+
+test("rollout inventory and canonical migration hash match the current tree", async () => {
+  const migrations = (await readdir(migrationDirectory)).filter((name) => name.endsWith(".sql")).sort();
+  const normalizedHash = createHash("sha256").update(sql.replace(/\r\n/g, "\n"), "utf8").digest("hex");
+  assert.equal(migrations.length, 68);
+  assert.equal(migrations.at(-1), migrationName);
+  assert.match(rollout, /총 68개/);
+  assert.match(rollout, new RegExp(`LF 정규화 UTF-8 본문 SHA-256[^\\n]+${normalizedHash}`));
+});
 
 test("member self-service RPC remains a separate unchanged contract", () => {
   assert.match(
