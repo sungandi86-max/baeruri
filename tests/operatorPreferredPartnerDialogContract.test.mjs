@@ -34,3 +34,8 @@ test('dialog follows CJK wrapping and soft-shadow design rules', () => {
   assert.ok(!source.includes('shadow-2xl'));
   assert.ok(!source.includes('mt-1 truncate font-baeruri-display'));
 });
+
+test('initial search focus never scrolls the mobile sheet past participant context', () => {
+  assert.ok(source.includes('contentRef.current.scrollTop = 0'));
+  assert.ok(source.includes('focus({ preventScroll: true })'));
+});

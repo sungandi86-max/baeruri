@@ -6,7 +6,7 @@ import '../../src/index.css';
 
 const ids = Array.from({ length: 7 }, (_, index) => `10000000-0000-4000-8000-${String(index + 1).padStart(12, '0')}`);
 const seed = [
-  { id: ids[0], name: '합성 게스트', level: 'D', member_type: 'guest', attendance_type: 'attending', application_status: 'approved', guest_note: '김하늘님과 파트너 희망합니다. 동명이인 확인 부탁드립니다.' },
+  { id: ids[0], name: '합성 게스트 이름이 아주 긴 참가자', level: 'D', member_type: 'guest', attendance_type: 'attending', application_status: 'approved', guest_note: '김하늘님과 파트너 희망합니다. 동명이인 확인 부탁드립니다.' },
   { id: ids[1], name: '김하늘', level: 'A', member_type: 'non_sponsor', attendance_type: 'attending' },
   { id: ids[2], name: '김하늘', level: 'B', member_type: 'sponsor', attendance_type: 'attending' },
   { id: ids[3], name: '박바다', level: 'C', member_type: 'non_sponsor', attendance_type: 'waiting' },
@@ -34,7 +34,7 @@ function Harness() {
       </div>
       <article className="mt-4 flex items-center gap-3 rounded-[24px] border border-baeruri-border bg-white p-4">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-baeruri-pink-soft font-bold text-baeruri-pink">게</div>
-        <div className="min-w-0 flex-1"><h2 className="truncate font-bold">합성 게스트</h2><p className="mt-1 text-sm text-baeruri-secondary">D급 · 게스트 · 승인</p><p className="mt-1 truncate text-xs text-baeruri-secondary">댓글: 김하늘님과 파트너 희망…</p></div>
+        <div className="min-w-0 flex-1"><h2 className="truncate font-bold">합성 게스트 이름이 아주 긴 참가자</h2><p className="mt-1 text-sm text-baeruri-secondary">D급 · 게스트 · 승인</p><p className="mt-1 truncate text-xs text-baeruri-secondary">댓글: 김하늘님과 파트너 희망…</p></div>
         <OperatorPreferredPartnerEditor requester={seed[0]} participants={seed} request={request} onSave={save} saving={saving} error={notice.error} success={notice.success} />
       </article>
       <p className="mt-4 text-sm text-baeruri-secondary">옵션 버튼을 열어 검색·동명이인 구분·지정·변경·취소·충돌 오류를 확인합니다.</p>

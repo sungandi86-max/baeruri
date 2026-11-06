@@ -46,6 +46,7 @@ export function OperatorPreferredPartnerDialog({
   returnFocusRef,
 }) {
   const panelRef = useRef(null);
+  const contentRef = useRef(null);
   const searchRef = useRef(null);
   const candidateRefs = useRef(new Map());
   const savingRef = useRef(saving);
@@ -66,7 +67,10 @@ export function OperatorPreferredPartnerDialog({
     setQuery('');
     setSelectedId(currentPartnerId);
     const previous = document.activeElement;
-    const frame = requestAnimationFrame(() => searchRef.current?.focus());
+    const frame = requestAnimationFrame(() => {
+      if (contentRef.current) contentRef.current.scrollTop = 0;
+      searchRef.current?.focus({ preventScroll: true });
+    });
     const onKeyDown = (event) => {
       if (event.key === 'Escape') {
         if (!savingRef.current) { event.preventDefault(); onCloseRef.current?.(); }
@@ -120,7 +124,7 @@ export function OperatorPreferredPartnerDialog({
         <button type="button" aria-label="희망 파트너 창 닫기" onClick={onClose} disabled={saving} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-baeruri-border text-xl text-baeruri-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">×</button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+      <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
         <Card className="rounded-2xl"><CardContent className="px-4 py-2">
           <dl className="divide-y divide-baeruri-border">
             <DetailRow label="대상 참가자"><span className="mr-2">{requester.name}</span><ParticipantBadges participant={requester} /></DetailRow>
