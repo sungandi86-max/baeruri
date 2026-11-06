@@ -5,6 +5,7 @@ import { CourtCountSelector } from "../ui/CourtCountSelector";
 import { useToast } from "../../hooks/useToast";
 import { getMeetingMutationErrorMessage } from "../../services/meetings";
 import { getDayName } from "../../utils/date";
+import { partitionOperatorMeetings } from "../../utils/operatorMeetingSelection";
 
 const DEFAULT_MEETING = { start: "15:00", end: "18:00", place: "공릉로 265", cost: "없음", capacity: 20, courtCount: 2, matchType: "여복", meetingType: "regular", memo: "" };
 
@@ -12,6 +13,8 @@ export function ScheduleView({ events, cancelledEvents = [], votes, source = "le
   const showToast = useToast();
   const sortedEvents = useMemo(() => sortEvents(events), [events]);
   const sortedCancelledEvents = useMemo(() => sortEvents(cancelledEvents), [cancelledEvents]);
+  const meetingGroups = useMemo(() => partitionOperatorMeetings(events), [events]);
+  const currentAndUpcomingEvents = useMemo(() => [...meetingGroups.currentToday, ...meetingGroups.remainingToday, ...meetingGroups.upcoming], [meetingGroups]);
   const allKnownEvents = useMemo(() => [...events, ...cancelledEvents], [events, cancelledEvents]);
   const recentEvent = sortedEvents[0] || null;
   const [editingId, setEditingId] = useState(null);
@@ -127,7 +130,8 @@ export function ScheduleView({ events, cancelledEvents = [], votes, source = "le
 
       <section aria-labelledby="meeting-list-title">
         <div className="flex items-end justify-between gap-4"><div><p className="text-sm font-semibold text-baeruri-pink">등록 일정</p><h2 id="meeting-list-title" className="font-baeruri-display mt-1 text-[23px]">정모 목록</h2></div><span className="text-sm font-medium tabular-nums text-baeruri-secondary">총 {sortedEvents.length}회</span></div>
-        {sortedEvents.length === 0 ? <EmptyMeeting /> : <div className="mt-5 grid gap-4 min-[900px]:grid-cols-2">{sortedEvents.map((event) => <MeetingCard key={event.id} event={event} votes={votes} editing={String(editingId) === String(event.id)} disabled={writeDisabled} onEdit={() => editEvent(event)} onDelete={() => { void cancelEvent(event); }} onClone={() => { void cloneToNextSaturday(event); }} onToggleType={() => { void toggleMeetingType(event); }} />)}</div>}
+        {currentAndUpcomingEvents.length === 0 ? <EmptyMeeting /> : <div className="mt-5 grid gap-4 min-[900px]:grid-cols-2">{currentAndUpcomingEvents.map((event) => <MeetingCard key={event.id} event={event} votes={votes} editing={String(editingId) === String(event.id)} disabled={writeDisabled} onEdit={() => editEvent(event)} onDelete={() => { void cancelEvent(event); }} onClone={() => { void cloneToNextSaturday(event); }} onToggleType={() => { void toggleMeetingType(event); }} />)}</div>}
+        {meetingGroups.past.length ? <details className="mt-6 rounded-[24px] border border-baeruri-border bg-white p-4 sm:p-5"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-baeruri-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink"><span>지난 정모 보기</span><span className="text-sm tabular-nums text-baeruri-muted">{meetingGroups.past.length}회</span></summary><div className="mt-4 grid gap-4 border-t border-baeruri-border pt-4 min-[900px]:grid-cols-2">{meetingGroups.past.map((event) => <MeetingCard key={event.id} event={event} votes={votes} editing={String(editingId) === String(event.id)} disabled={writeDisabled} onEdit={() => editEvent(event)} onDelete={() => { void cancelEvent(event); }} onClone={() => { void cloneToNextSaturday(event); }} onToggleType={() => { void toggleMeetingType(event); }} />)}</div></details> : null}
       </section>
 
       {sortedCancelledEvents.length ? (
