@@ -1,5 +1,4 @@
-import React, { useEffect, useState } from "react";
-import { Icon } from "../../ui/Icon";
+import React, { useEffect, useId, useState } from "react";
 import { canReduceCourtCount } from "../../../hooks/court/courtModel";
 import { useCourt } from "../../../hooks/useCourt";
 import { useCourtMatchHistory } from "../../../hooks/useCourtMatchHistory";
@@ -12,6 +11,7 @@ import { CourtConnectionStatus } from "./CourtConnectionStatus";
 import { CourtCountControl } from "./CourtCountControl";
 import { GameHistory } from "./GameHistory";
 import { ParticipationPanel, ParticipationSummary } from '../../ui/ParticipationPanel';
+import { OperatorCourtSummary } from "./OperatorCourtSummary";
 import { OperatorMeetingSelector } from "../../ui/OperatorMeetingSelector";
 import { MemberGameStatus } from "./MemberGameStatus";
 import { ManualMatchDetails, OperatingSettings, PartnerRequestDetails, QueueDetails } from "./OperatorTools";
@@ -167,30 +167,25 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   return (
     <div className="space-y-6">
       {!canMutate && canManage ? <p className="rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 출석관리 권한이 없어 게임 운영 작업은 서버에 반영되지 않습니다.</p> : null}
-      <section className="border-b border-baeruri-border pb-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <p className="text-sm font-semibold text-baeruri-pink">정모 게임</p>
-            <h1 className="font-baeruri-display mt-1 text-[24px]">정모 게임 운영</h1>
-            <p className="mt-2 text-sm text-baeruri-secondary">현재 코트와 다음 경기를 먼저 확인합니다.</p>
-          </div>
-          <div className="min-w-0 lg:w-[420px]">
-            <OperatorMeetingSelector meetings={events} selectedMeetingId={selectedEventId} onChange={setSelectedEventId} label="게임 운영 정모 선택" />
-          </div>
+      <section className="space-y-3 border-b border-baeruri-border pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-baeruri-display text-[24px]">정모 게임 운영</h1>
+          {canManage && onNavigate ? <button type="button" onClick={() => onNavigate("참석관리")} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-baeruri-border bg-white px-3 text-sm font-semibold text-baeruri-secondary">참석·파트너 관리</button> : null}
         </div>
-        {selectedEvent && <p className="mt-3 flex items-center gap-2 text-xs text-baeruri-muted"><Icon name="calendar" size={16} />{selectedEvent.title} · 전체 대기 {queue.length}명 · {matchType}</p>}
-        {canManage && onNavigate ? <button type="button" onClick={() => onNavigate("참석관리")} className="mt-3 inline-flex min-h-12 items-center justify-center rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-secondary">참석·파트너 관리</button> : null}
+        <OperatorMeetingSelector meetings={events} selectedMeetingId={selectedEventId} onChange={setSelectedEventId} label="게임 운영 정모 선택" />
       </section>
+
+      <OperatorCourtSummary court={court} votes={votes} attendance={attendance} />
+      <div className="xl:hidden"><QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving || courtLoading} /></div>
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <div className="min-w-0 space-y-6">
-          {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
           <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} onRetry={retryCourtConnection} />
           <div className="[&_button]:min-h-12"><CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} /></div>
           <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} />
+          {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
           {canManage ? <div className="space-y-3 xl:hidden">
-            <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
             <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
             <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
             <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
@@ -222,9 +217,10 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 }
 
 function QuickMatchActions({ activeQueue, paused, next, startGame, partnerRequests, saving = false }) {
+  const titleId = useId();
   return (
-    <section className="rounded-[20px] border border-baeruri-border bg-white p-4" aria-labelledby="quick-match-title">
-      <div className="flex items-center justify-between gap-3"><h3 id="quick-match-title" className="font-baeruri-display text-[20px]">빠른 자동대진</h3><span className="text-xs text-baeruri-muted">요청 {partnerRequests.length}건 반영</span></div>
+    <section className="rounded-[20px] border border-baeruri-border bg-white p-4" aria-labelledby={titleId}>
+      <div className="flex items-center justify-between gap-3"><h3 id={titleId} className="font-baeruri-display text-[20px]">빠른 자동대진</h3><span className="text-xs text-baeruri-muted">요청 {partnerRequests.length}건 반영</span></div>
       <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">경기 중·휴식·제외 인원을 빼고 대기 {activeQueue.length}명으로 다음 경기를 추천합니다.</p>
       <p className="mt-2 break-keep rounded-xl bg-baeruri-background px-3 py-2 text-xs leading-5 text-baeruri-secondary xl:hidden">자동 조건 · 급수·게임 수·휴식 균형 · 연속 경기·파트너·상대 반복 최소화</p>
       <button type="button" onClick={startGame} disabled={!next || saving} className="mt-4 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:bg-baeruri-border disabled:text-baeruri-muted">{saving ? "경기 저장 중" : next ? "자동 추천 경기 시작" : "대기 인원 4명 필요"}</button>
