@@ -23,8 +23,8 @@ const validate = (sql) => {
 const mutations = new Map([
   ["permission", migration.replaceAll("public.has_baeruri_permission('attendance_manage')", "true")],
   ["cas", migration.replace("coalesce(previous.request_version,0) is distinct from expected_version", "false")],
-  ["meeting lock", migration.replace("where id=target_meeting_id\n  for update;", "where id=target_meeting_id;")],
-  ["request lock", migration.replace("where meeting_id=target_meeting_id and requester_id=target_requester_id\n  for update;", "where meeting_id=target_meeting_id and requester_id=target_requester_id;")],
+  ["meeting lock", migration.replace(/where id=target_meeting_id\r?\n  for update;/, "where id=target_meeting_id;")],
+  ["request lock", migration.replace(/where meeting_id=target_meeting_id and requester_id=target_requester_id\r?\n  for update;/, "where meeting_id=target_meeting_id and requester_id=target_requester_id;")],
   ["audit", migration.replace("insert into public.meeting_partner_request_audit", "insert into public.missing_partner_audit")],
   ["execute ACL", migration.replace("revoke all on function public.manage_meeting_partner_request(uuid,uuid,uuid,bigint) from public, anon;", "")],
   ["audit ACL", `${migration}\ngrant update on public.meeting_partner_request_audit to authenticated;`],
@@ -33,6 +33,7 @@ const mutations = new Map([
 test("every security-contract mutation is rejected", () => {
   validate(migration);
   for (const [name, mutated] of mutations) {
+    assert.notEqual(mutated, migration, `${name} mutation must change the migration source`);
     assert.throws(() => validate(mutated), undefined, name);
   }
 });
