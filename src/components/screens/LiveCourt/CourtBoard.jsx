@@ -28,7 +28,7 @@ export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, disp
     <div className="mt-3 min-w-0 overflow-hidden md:hidden" role="tabpanel" id={selectedCourt ? `court-panel-${selectedCourt.name}` : undefined}>
       {selectedCourt ? <CourtCard court={selectedCourt} activeQueue={activeQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={saving} canManage={canManage} isTargetMatch={Boolean(targetMatchId && String(selectedCourt.gameId || "") === String(targetMatchId))} compact /> : null}
     </div>
-    <div className="hidden gap-3 md:grid md:grid-cols-2 xl:grid-cols-3">
+    <div className="hidden gap-3 md:grid md:grid-cols-2 min-[1400px]:grid-cols-3">
       {activeCourts.map((court) => <CourtCard key={court.name} court={court} activeQueue={activeQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={saving} canManage={canManage} isTargetMatch={Boolean(targetMatchId && String(court.gameId || "") === String(targetMatchId))} />)}
     </div>
   </div>;

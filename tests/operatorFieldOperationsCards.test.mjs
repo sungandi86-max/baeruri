@@ -15,7 +15,7 @@ test("mobile court board keeps all courts visible while focusing one court", () 
 });
 
 test("desktop court board restores three courts in one row without weakening actions", () => {
-  assert.match(courtBoard, /md:grid-cols-2 xl:grid-cols-3/);
+  assert.match(courtBoard, /md:grid-cols-2 min-\[1400px\]:grid-cols-3/);
   assert.match(courtBoard, /min-h-\[52px\]/);
   assert.match(courtBoard, /disabled=\{saving\}/);
   assert.match(courtBoard, /cancelGame/);
