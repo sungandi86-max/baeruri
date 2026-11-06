@@ -12,14 +12,15 @@ import { CourtConnectionStatus } from "./CourtConnectionStatus";
 import { CourtCountControl } from "./CourtCountControl";
 import { GameHistory } from "./GameHistory";
 import { ParticipationPanel, ParticipationSummary } from '../../ui/ParticipationPanel';
+import { OperatorMeetingSelector } from "../../ui/OperatorMeetingSelector";
 import { MemberGameStatus } from "./MemberGameStatus";
 import { ManualMatchDetails, OperatingSettings, PartnerRequestDetails, QueueDetails } from "./OperatorTools";
 
-export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, canMutate = canManage, viewerMemberId = null, currentMember = null, onNavigate = null, onUpdateCourtCount = null, eventId = "", courtMatchId = null }) {
+export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, canMutate = canManage, viewerMemberId = null, currentMember = null, onNavigate = null, onUpdateCourtCount = null, eventId = "", onEventChange = null, courtMatchId = null }) {
   const showToast = useToast();
   const [courtCountSaving, setCourtCountSaving] = useState(false);
   const [courtCountError, setCourtCountError] = useState("");
-  const court = useCourt({ members, events, votes, attendance, currentMember, canManage: canMutate, eventId });
+  const court = useCourt({ members, events, votes, attendance, currentMember, canManage: canMutate, eventId, onEventChange });
   const {
     selectedEventId, setSelectedEventId,
     matchType, setMatchType,
@@ -173,8 +174,8 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
             <h1 className="font-baeruri-display mt-1 text-[24px]">정모 게임 운영</h1>
             <p className="mt-2 text-sm text-baeruri-secondary">현재 코트와 다음 경기를 먼저 확인합니다.</p>
           </div>
-          <div className="min-w-0 lg:w-[360px]">
-            <select aria-label="운영 일정" value={selectedEventId} onChange={(e) => setSelectedEventId(e.target.value)} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold outline-none focus:border-baeruri-pink">{events.map((event) => <option key={event.id} value={event.id}>{event.title}</option>)}</select>
+          <div className="min-w-0 lg:w-[420px]">
+            <OperatorMeetingSelector meetings={events} selectedMeetingId={selectedEventId} onChange={setSelectedEventId} label="게임 운영 정모 선택" />
           </div>
         </div>
         {selectedEvent && <p className="mt-3 flex items-center gap-2 text-xs text-baeruri-muted"><Icon name="calendar" size={16} />{selectedEvent.title} · 전체 대기 {queue.length}명 · {matchType}</p>}
