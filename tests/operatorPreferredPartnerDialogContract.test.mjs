@@ -39,3 +39,8 @@ test('initial search focus never scrolls the mobile sheet past participant conte
   assert.ok(source.includes('contentRef.current.scrollTop = 0'));
   assert.ok(source.includes('focus({ preventScroll: true })'));
 });
+
+test('long requester names wrap separately from badges without splitting Korean words', () => {
+  assert.ok(source.includes('flex flex-col items-start gap-2'));
+  assert.ok(source.includes('<span className="break-words [word-break:keep-all]">{requester.name}</span>'));
+});

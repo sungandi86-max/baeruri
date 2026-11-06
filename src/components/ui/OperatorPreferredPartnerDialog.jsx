@@ -127,7 +127,7 @@ export function OperatorPreferredPartnerDialog({
       <div ref={contentRef} className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
         <Card className="rounded-2xl"><CardContent className="px-4 py-2">
           <dl className="divide-y divide-baeruri-border">
-            <DetailRow label="대상 참가자"><span className="mr-2">{requester.name}</span><ParticipantBadges participant={requester} /></DetailRow>
+            <DetailRow label="대상 참가자"><div className="flex flex-col items-start gap-2"><span className="break-words [word-break:keep-all]">{requester.name}</span><ParticipantBadges participant={requester} /></div></DetailRow>
             <DetailRow label="현재 파트너">{currentPartner ? currentPartner.name : '지정 없음'}</DetailRow>
             <DetailRow label="함께 편성">{request?.games || 0}게임 / 최대 3게임</DetailRow>
           </dl>
