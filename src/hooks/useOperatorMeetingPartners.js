@@ -36,19 +36,21 @@ export function createOperatorMeetingPartnerCoordinator({ api, onContext, onErro
   let meetingId = null;
   let enabled = false;
   let generation = 0;
+  let refreshSequence = 0;
   let stop = null;
 
   const refresh = async () => {
     if (!enabled || !meetingId) return null;
     const currentGeneration = generation;
     const currentMeetingId = meetingId;
+    const currentRefreshSequence = ++refreshSequence;
     try {
       const context = await api.fetchOperatorMeetingPartnerContext(currentMeetingId);
-      if (generation !== currentGeneration || meetingId !== currentMeetingId) return null;
+      if (generation !== currentGeneration || meetingId !== currentMeetingId || refreshSequence !== currentRefreshSequence) return null;
       onContext(currentMeetingId, context);
       return context;
     } catch (error) {
-      if (generation === currentGeneration && meetingId === currentMeetingId) onError(currentMeetingId, error);
+      if (generation === currentGeneration && meetingId === currentMeetingId && refreshSequence === currentRefreshSequence) onError(currentMeetingId, error);
       return null;
     }
   };
@@ -78,7 +80,12 @@ export function createOperatorMeetingPartnerCoordinator({ api, onContext, onErro
 }
 
 export async function executeOperatorPartnerSave({ api, snapshot, partnerId, isCurrent, refresh }) {
-  const frozen = { meetingId: snapshot.meetingId, requesterId: snapshot.requesterId, version: snapshot.version };
+  const frozen = {
+    meetingId: snapshot.meetingId,
+    requesterId: snapshot.requesterId,
+    currentPartnerId: snapshot.currentPartnerId,
+    version: snapshot.version,
+  };
   let result;
   try {
     result = await api.saveOperatorMeetingPartnerRequest({ ...frozen, partnerId });
@@ -126,7 +133,8 @@ export function useOperatorMeetingPartners({ meetingId, enabled }, api = partner
 
   const saveForMember = async ({ requesterId, partnerId, version }) => {
     if (!enabled || !meetingId) return { ok: false, message: '서버 연결을 확인해주세요.' };
-    const snapshot = { meetingId, requesterId, version };
+    const currentRequest = state.requests.find((request) => request.requester_id === requesterId && request.request_version === version);
+    const snapshot = { meetingId, requesterId, currentPartnerId: currentRequest?.partner_id ?? (version === 0 ? null : undefined), version };
     const gated = await saveGate.current.run(async () => {
       setSavingRequesterId(requesterId);
       try {

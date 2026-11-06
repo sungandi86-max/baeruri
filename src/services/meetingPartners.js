@@ -63,7 +63,7 @@ export async function fetchOperatorMeetingPartnerContext(meetingId) {
   };
 }
 
-export async function saveOperatorMeetingPartnerRequest({ meetingId, requesterId, partnerId, version }) {
+export async function saveOperatorMeetingPartnerRequest({ meetingId, requesterId, currentPartnerId, partnerId, version }) {
   if (!supabase) throw new Error('PARTNER_UNAVAILABLE');
   const { data, error } = await supabase.rpc('manage_meeting_partner_request', {
     target_meeting_id: meetingId,
@@ -79,7 +79,10 @@ export async function saveOperatorMeetingPartnerRequest({ meetingId, requesterId
   }
   const resultVersion = Number(result.request_version);
   const expectedPartnerId = partnerId || null;
-  const versionMatches = version === 0 ? resultVersion === 1 : resultVersion === version || resultVersion === version + 1;
+  const samePartnerNoOp = currentPartnerId !== undefined && (currentPartnerId || null) === expectedPartnerId;
+  const versionMatches = version === 0
+    ? resultVersion === 1
+    : samePartnerNoOp ? resultVersion === version : resultVersion === version + 1;
   if (typeof result !== 'object'
     || !UUID_PATTERN.test(result.meeting_id) || !UUID_PATTERN.test(result.requester_id)
     || (result.partner_id != null && !UUID_PATTERN.test(result.partner_id))
@@ -101,7 +104,7 @@ export async function createPreferredPartnerMatch({ meetingId, courtNumber, play
 export function subscribeMeetingPartners(meetingId, onChange) {
   if (!supabase) return () => {};
   let channel = supabase.channel(`meeting-partners:${meetingId}`);
-  for (const table of ['meeting_partner_requests', 'attendance', 'court_matches']) {
+  for (const table of ['meeting_partner_requests', 'attendance', 'guest_applications', 'court_matches']) {
     channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `meeting_id=eq.${meetingId}` }, onChange);
   }
   channel.subscribe();

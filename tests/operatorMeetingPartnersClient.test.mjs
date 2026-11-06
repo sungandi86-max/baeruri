@@ -96,6 +96,38 @@ test('operator mutation rejects misleading null, identity, partner and version r
   }
 });
 
+test('operator mutation accepts an unchanged version only for an exact same-partner no-op', async () => {
+  payload = { meeting_id: MEETING_ID, requester_id: REQUESTER_ID, partner_id: PARTNER_ID, request_version: 2 };
+  const noOp = await service.saveOperatorMeetingPartnerRequest({
+    meetingId: MEETING_ID, requesterId: REQUESTER_ID, currentPartnerId: PARTNER_ID, partnerId: PARTNER_ID, version: 2,
+  });
+  assert.equal(noOp.request_version, 2);
+
+  await assert.rejects(service.saveOperatorMeetingPartnerRequest({
+    meetingId: MEETING_ID, requesterId: REQUESTER_ID, currentPartnerId: OTHER_ID, partnerId: PARTNER_ID, version: 2,
+  }), /PARTNER_RESPONSE_INVALID/);
+
+  payload = { meeting_id: MEETING_ID, requester_id: REQUESTER_ID, partner_id: null, request_version: 2 };
+  await assert.rejects(service.saveOperatorMeetingPartnerRequest({
+    meetingId: MEETING_ID, requesterId: REQUESTER_ID, currentPartnerId: PARTNER_ID, partnerId: null, version: 2,
+  }), /PARTNER_RESPONSE_INVALID/);
+});
+
+test('operator subscription includes canonical guest application changes in one channel', () => {
+  const tables = [];
+  let removals = 0;
+  const channel = {
+    on(_event, config) { tables.push(config.table); return this; },
+    subscribe() { return this; },
+  };
+  globalThis.__operatorPartnerRpcMock.channel = () => channel;
+  globalThis.__operatorPartnerRpcMock.removeChannel = (removed) => { assert.equal(removed, channel); removals += 1; };
+  const cleanup = service.subscribeMeetingPartners(MEETING_ID, () => {});
+  assert.deepEqual(tables, ['meeting_partner_requests', 'attendance', 'guest_applications', 'court_matches']);
+  cleanup();
+  assert.equal(removals, 1);
+});
+
 test('operator context fails closed on malformed shape', async () => {
   payload = { revision: 'invalid', requests: [], participants: [] };
   await assert.rejects(service.fetchOperatorMeetingPartnerContext('meeting'), /PARTNER_CONTEXT_INVALID/);
@@ -174,11 +206,34 @@ test('meeting coordinator owns one subscription, cleans it on change/unmount, an
   assert.deepEqual(cleanups, ['A', 'B']);
 });
 
+test('meeting coordinator keeps only the latest same-meeting refresh result', async () => {
+  const pending = [];
+  const contexts = [];
+  const api = {
+    fetchOperatorMeetingPartnerContext: () => new Promise((resolve) => pending.push(resolve)),
+    subscribeMeetingPartners: () => () => {},
+  };
+  const coordinator = hookModule.createOperatorMeetingPartnerCoordinator({
+    api,
+    onContext: (_meetingId, context) => contexts.push(context.revision),
+    onError: () => assert.fail('unexpected fetch error'),
+  });
+  const cleanup = coordinator.activate('A', true);
+  const latest = coordinator.refresh();
+  assert.equal(pending.length, 2);
+  pending[1]({ revision: '2'.repeat(32) });
+  assert.equal((await latest).revision, '2'.repeat(32));
+  pending[0]({ revision: '1'.repeat(32) });
+  await Promise.resolve();
+  assert.deepEqual(contexts, ['2'.repeat(32)]);
+  cleanup();
+});
+
 test('save executor freezes requester/version and rejects stale meeting scope', async () => {
   let resolve;
   const api = {
-    saveOperatorMeetingPartnerRequest: ({ meetingId, requesterId, version }) => new Promise((done) => {
-      assert.deepEqual({ meetingId, requesterId, version }, { meetingId: 'A', requesterId: 'R', version: 7 });
+    saveOperatorMeetingPartnerRequest: ({ meetingId, requesterId, currentPartnerId, version }) => new Promise((done) => {
+      assert.deepEqual({ meetingId, requesterId, currentPartnerId, version }, { meetingId: 'A', requesterId: 'R', currentPartnerId: 'OLD', version: 7 });
       resolve = () => done({ request_version: 8, partner_id: 'P' });
     }),
     partnerErrorMessage: () => '오류',
@@ -186,7 +241,7 @@ test('save executor freezes requester/version and rejects stale meeting scope', 
   let current = true;
   const operation = hookModule.executeOperatorPartnerSave({
     api,
-    snapshot: { meetingId: 'A', requesterId: 'R', version: 7 },
+    snapshot: { meetingId: 'A', requesterId: 'R', currentPartnerId: 'OLD', version: 7 },
     partnerId: 'P',
     isCurrent: () => current,
     refresh: async () => ({ revision: 'c'.repeat(32) }),
