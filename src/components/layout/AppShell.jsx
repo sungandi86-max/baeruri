@@ -20,6 +20,8 @@ import { QA_PREVIEW_MODE } from "../../constants/qaPreview";
 import { QaPreviewBanner } from "../ui/QaPreviewSwitcher";
 import { useQaPreview } from "../../hooks/useQaPreview";
 
+const APP_HISTORY_STATE_KEY = "baeruriAppScreen";
+
 export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null }) {
   const [activeTab, setActiveTab] = useState("홈");
   const [eventDetailTab, setEventDetailTab] = useState("참가자");
@@ -40,6 +42,24 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const [pwInput, setPwInput] = useState("");
   const [pwError, setPwError] = useState(false);
   const mainScrollRef = useRef(null);
+  const activeTabRef = useRef(activeTab);
+  const commitActiveTab = (tabName) => {
+    if (activeTabRef.current === tabName) return;
+    window.history.pushState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab: tabName } }, "", window.location.href);
+    activeTabRef.current = tabName;
+    setActiveTab(tabName);
+  };
+  useEffect(() => {
+    window.history.replaceState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab: activeTabRef.current } }, "", window.location.href);
+    const handlePopState = (event) => {
+      const restoredTab = event.state?.[APP_HISTORY_STATE_KEY]?.activeTab;
+      if (typeof restoredTab !== "string") return;
+      activeTabRef.current = restoredTab;
+      setActiveTab(restoredTab);
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
   useEffect(() => {
     document.documentElement.classList.add("baeruri-app-shell-active");
     document.body.classList.add("baeruri-app-shell-active");
@@ -88,8 +108,8 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const changeQaPreviewMode = qa.changeMode;
   const handleSignOut = qa.signOut;
   const navigateTo = (tabName) => {
-    notificationNavigation.clearContextForRoute(tabName);
     if (tabName === "현장모드" && isMemberMode) {
+      notificationNavigation.clearContextForRoute(tabName);
       const event = getPrimaryEvent(visibleEvents);
       if (!event) { setActiveTab("참석투표"); return; }
       notificationNavigation.selectEvent(event.id);
@@ -97,8 +117,15 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
       setActiveTab("정모상세");
       return;
     }
+    if (tabName === "현장모드") {
+      const fieldEventId = notificationNavigation.selectedEventId || getPrimaryEvent(visibleEvents)?.id;
+      if (fieldEventId) notificationNavigation.selectEvent(fieldEventId);
+      commitActiveTab(tabName);
+      return;
+    }
+    notificationNavigation.clearContextForRoute(tabName);
     const tab = allTabs.find((item) => item.name === tabName);
-    if (!tab || hasRoleAccess(tab.roles, currentRoles)) { setActiveTab(tabName); return; }
+    if (!tab || hasRoleAccess(tab.roles, currentRoles)) { commitActiveTab(tabName); return; }
     handleRoleSelect(OPERATOR_ROLE, tabName);
   };
   const openEvent = (eventId, tab = "참가자") => { notificationNavigation.selectEvent(eventId); setEventDetailTab(tab); setActiveTab("정모상세"); };

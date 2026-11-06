@@ -178,6 +178,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
           </div>
         </div>
         {selectedEvent && <p className="mt-3 flex items-center gap-2 text-xs text-baeruri-muted"><Icon name="calendar" size={16} />{selectedEvent.title} · 전체 대기 {queue.length}명 · {matchType}</p>}
+        {canManage && onNavigate ? <button type="button" onClick={() => onNavigate("참석관리")} className="mt-3 inline-flex min-h-12 items-center justify-center rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-secondary">참석·파트너 관리</button> : null}
       </section>
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">

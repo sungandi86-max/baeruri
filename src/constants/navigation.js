@@ -34,7 +34,7 @@ export const NAVIGATION_HUBS = [
   {
     id: "game",
     label: "게임 운영",
-    mobileLabel: "게임",
+    mobileLabel: "현장운영",
     icon: "activity",
     tab: "현장모드",
     routes: ["현장모드", "자동대진"],
@@ -188,7 +188,7 @@ export function getVisibleNavigationHubs(userRoles, surface, currentMember = nul
 export function getMobileNavigationHubs(userRoles, currentMember = null) {
   const visible = getVisibleNavigationHubs(userRoles, "mobile", currentMember);
   const preferredIds = isStaffRole(userRoles)
-    ? ["home", "guest", "board", "exercise", "all-menu"]
+    ? ["home", "guest", "game", "exercise", "all-menu"]
     : getMemberNavigationIds(currentMember);
   return preferredIds.map((id) => {
     const hub = visible.find((item) => item.id === id);
