@@ -279,6 +279,21 @@ begin
 end;
 $meeting_delete$;
 
+do $realtime_publication$
+begin
+  if (select count(*) from pg_catalog.pg_publication_tables
+      where pubname='supabase_realtime' and schemaname='public'
+        and tablename in ('guest_applications','members')) <> 2 then
+    raise exception 'OPERATOR_PARTNER_REALTIME_PUBLICATION_FAILED';
+  end if;
+  if (select count(*) from pg_catalog.pg_publication_tables
+      where pubname='supabase_realtime' and schemaname='public'
+        and tablename in ('attendance','court_matches','meeting_partner_requests')) <> 3 then
+    raise exception 'OPERATOR_PARTNER_EXISTING_PUBLICATION_CHANGED';
+  end if;
+end;
+$realtime_publication$;
+
 select json_build_object(
   'operatorPartnerRuntime','PASS',
   'auditRows',(select count(*) from public.meeting_partner_request_audit),

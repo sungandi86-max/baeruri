@@ -106,3 +106,13 @@ test("operator contract is local-only and does not add notification or network s
   assert.doesNotMatch(sql, /cron\.|net\.http_|http_post|vault\.|https:\/\/|notifications|push/i);
   assert.doesNotMatch(sql, /grant\s+(insert|update|delete|all)\b[^;]*meeting_partner_requests[^;]*to authenticated/i);
 });
+
+test("operator context dependencies are registered idempotently without new read grants", () => {
+  assert.match(sql, /pg_catalog\.pg_publication_tables/i);
+  assert.match(sql, /pubname='supabase_realtime'[\s\S]*tablename='guest_applications'/i);
+  assert.match(sql, /alter publication supabase_realtime add table public\.guest_applications/i);
+  assert.match(sql, /pubname='supabase_realtime'[\s\S]*tablename='members'/i);
+  assert.match(sql, /alter publication supabase_realtime add table public\.members/i);
+  assert.match(sql, /PARTNER_REALTIME_PUBLICATION_MISSING/);
+  assert.doesNotMatch(sql, /grant\s+select\b[^;]*(guest_applications|members)[^;]*to\s+(anon|authenticated)/i);
+});

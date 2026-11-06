@@ -12,7 +12,7 @@
 
 클라이언트를 migration보다 먼저 배포하면 새 RPC가 없어 기능이 실패하므로 순서를 바꾸지 않는다. 운영 DB 적용과 Production 배포는 별도 승인 대상이다.
 
-검증된 migration의 **LF 정규화 UTF-8 본문 SHA-256**은 `e61c2f25c6925a2dd28c6a91e7c0b084357acebf1220e9ad7765093c7109324a`이다. Windows checkout의 CRLF 변환 때문에 파일 바이트 해시만 비교하면 동일한 Git blob을 잘못 거부할 수 있으므로, 검증 시 UTF-8로 읽어 `CRLF → LF` 정규화한 뒤 계산한다. 적용 패키지의 파일 개수·마지막 파일명·정규화 해시가 하나라도 다르면 중단한다.
+검증된 migration의 **LF 정규화 UTF-8 본문 SHA-256**은 `e3700521f91220ca051e823c5540456f6cd93906a2d52e9ccac80dcfb309cc37`이다. Windows checkout의 CRLF 변환 때문에 파일 바이트 해시만 비교하면 동일한 Git blob을 잘못 거부할 수 있으므로, 검증 시 UTF-8로 읽어 `CRLF → LF` 정규화한 뒤 계산한다. 적용 패키지의 파일 개수·마지막 파일명·정규화 해시가 하나라도 다르면 중단한다.
 
 ## Rollback
 
@@ -21,6 +21,8 @@
 3. audit 및 요청 데이터를 임의 삭제하거나 migration을 역적용하지 않는다. DB 제거가 필요하면 별도 데이터 보존·권한 검토와 승인을 거친다.
 
 감사 행의 정모·요청자·파트너·운영진 UUID는 외래 키가 아닌 변경 시점의 안정적인 식별자 스냅샷으로 저장한다. 따라서 기존 정모·회원 물리 삭제를 새로 차단하지 않으며, 부모 행이 삭제된 뒤에도 최소 감사 ID는 유지된다. 격리 PostgreSQL에서 삭제 성공과 감사 행·ID 보존을 함께 검증한다.
+
+운영진 context가 사용하는 `guest_applications`와 `members` 변경을 Realtime에서 반영하기 위해 두 테이블을 기존 `supabase_realtime` publication에 누락된 경우에만 추가한다. 기존 publication 테이블은 유지하고, 이 등록을 이유로 `anon` 또는 `authenticated`에 새로운 테이블 권한을 부여하지 않는다. 실제 전송 범위는 기존 테이블 grant와 RLS를 그대로 따른다.
 
 ## 검증 범위
 

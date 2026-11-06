@@ -24,6 +24,12 @@ do $publication$ begin
   if not exists(select 1 from pg_publication where pubname='supabase_realtime') then
     create publication supabase_realtime;
   end if;
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='attendance') then
+    alter publication supabase_realtime add table public.attendance;
+  end if;
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='court_matches') then
+    alter publication supabase_realtime add table public.court_matches;
+  end if;
 end $publication$;
 
 do $preflight$

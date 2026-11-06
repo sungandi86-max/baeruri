@@ -15,6 +15,29 @@ create table public.meeting_partner_request_audit (
 alter table public.meeting_partner_request_audit enable row level security;
 revoke all on public.meeting_partner_request_audit from public, anon, authenticated;
 
+-- Operator context eligibility and read-only guest notes depend on these rows.
+-- Preserve the existing publication and add only missing tables so repeated
+-- application fails neither existing subscriptions nor this migration.
+do $publication$
+begin
+  if not exists(select 1 from pg_catalog.pg_publication where pubname='supabase_realtime') then
+    raise exception 'PARTNER_REALTIME_PUBLICATION_MISSING';
+  end if;
+  if not exists(
+    select 1 from pg_catalog.pg_publication_tables
+    where pubname='supabase_realtime' and schemaname='public' and tablename='guest_applications'
+  ) then
+    alter publication supabase_realtime add table public.guest_applications;
+  end if;
+  if not exists(
+    select 1 from pg_catalog.pg_publication_tables
+    where pubname='supabase_realtime' and schemaname='public' and tablename='members'
+  ) then
+    alter publication supabase_realtime add table public.members;
+  end if;
+end;
+$publication$;
+
 create function public.get_operator_meeting_partner_context(target_meeting_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare result jsonb;
