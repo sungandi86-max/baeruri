@@ -113,17 +113,24 @@ test('operator mutation accepts an unchanged version only for an exact same-part
   }), /PARTNER_RESPONSE_INVALID/);
 });
 
-test('operator subscription includes canonical guest application changes in one channel', () => {
-  const tables = [];
+test('operator subscription keeps meeting filters and watches canonical members on one channel', () => {
+  const registrations = [];
+  let channels = 0;
   let removals = 0;
   const channel = {
-    on(_event, config) { tables.push(config.table); return this; },
+    on(_event, config) { registrations.push(config); return this; },
     subscribe() { return this; },
   };
-  globalThis.__operatorPartnerRpcMock.channel = () => channel;
+  globalThis.__operatorPartnerRpcMock.channel = () => { channels += 1; return channel; };
   globalThis.__operatorPartnerRpcMock.removeChannel = (removed) => { assert.equal(removed, channel); removals += 1; };
   const cleanup = service.subscribeMeetingPartners(MEETING_ID, () => {});
-  assert.deepEqual(tables, ['meeting_partner_requests', 'attendance', 'guest_applications', 'court_matches']);
+  assert.equal(channels, 1);
+  assert.deepEqual(registrations, [
+    { event: '*', schema: 'public', table: 'meeting_partner_requests', filter: `meeting_id=eq.${MEETING_ID}` },
+    { event: '*', schema: 'public', table: 'attendance', filter: `meeting_id=eq.${MEETING_ID}` },
+    { event: '*', schema: 'public', table: 'court_matches', filter: `meeting_id=eq.${MEETING_ID}` },
+    { event: '*', schema: 'public', table: 'members' },
+  ]);
   cleanup();
   assert.equal(removals, 1);
 });

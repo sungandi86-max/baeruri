@@ -37,11 +37,17 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
   const activePartnerRequester = activePartnerRequesterId ? operatorParticipantById.get(String(activePartnerRequesterId)) || null : null;
   const activePartnerRequest = activePartnerRequester ? operatorRequestById.get(String(activePartnerRequester.id)) || null : null;
 
-  const openPartnerEditor = (participant, trigger) => {
+  const openPartnerEditor = async (participant, trigger) => {
     partnerTriggerRef.current = trigger;
     setOperatorPartnerError("");
     setOperatorPartnerSuccess("");
-    setActivePartnerRequesterId(participant.id);
+    const context = await operatorPartnerDirectory.refresh();
+    const refreshedParticipant = context?.participants?.find((item) => String(item.id) === String(participant.id));
+    if (!refreshedParticipant) {
+      showToast("최신 참가자 정보를 확인하지 못했습니다. 다시 시도해주세요.", "amber");
+      return;
+    }
+    setActivePartnerRequesterId(refreshedParticipant.id);
   };
 
   const closePartnerEditor = () => {

@@ -104,9 +104,10 @@ export async function createPreferredPartnerMatch({ meetingId, courtNumber, play
 export function subscribeMeetingPartners(meetingId, onChange) {
   if (!supabase) return () => {};
   let channel = supabase.channel(`meeting-partners:${meetingId}`);
-  for (const table of ['meeting_partner_requests', 'attendance', 'guest_applications', 'court_matches']) {
+  for (const table of ['meeting_partner_requests', 'attendance', 'court_matches']) {
     channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `meeting_id=eq.${meetingId}` }, onChange);
   }
+  channel = channel.on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, onChange);
   channel.subscribe();
   return () => { supabase.removeChannel(channel); };
 }

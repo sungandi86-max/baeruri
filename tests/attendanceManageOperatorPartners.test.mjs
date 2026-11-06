@@ -37,3 +37,10 @@ test('save result is explicit and refreshed directory remains authoritative', ()
 test('stale save results are ignored instead of surfacing after a scope change', () => {
   assert.match(attendanceSource, /if \(result\?\.ignored\) return;/);
 });
+
+test('dialog opening refreshes the operator RPC context before exposing guest details', () => {
+  assert.match(attendanceSource, /const context = await operatorPartnerDirectory\.refresh\(\);/);
+  assert.match(attendanceSource, /context\?\.participants\?\.find/);
+  assert.match(attendanceSource, /if \(!refreshedParticipant\)/);
+  assert.match(attendanceSource, /setActivePartnerRequesterId\(refreshedParticipant\.id\)/);
+});
