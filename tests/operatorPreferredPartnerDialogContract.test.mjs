@@ -21,3 +21,16 @@ test('responsive sheet and explicit actions are preserved', () => {
     assert.ok(source.includes(contract), `missing UI contract: ${contract}`);
   }
 });
+
+test('candidate radios implement roving keyboard navigation', () => {
+  for (const contract of ["'ArrowDown'", "'ArrowRight'", "'ArrowUp'", "'ArrowLeft'", "event.key === 'Home'", "event.key === 'End'", 'tabIndex={candidate.id === rovingCandidateId ? 0 : -1}']) {
+    assert.ok(source.includes(contract), `missing radio keyboard contract: ${contract}`);
+  }
+});
+
+test('dialog follows CJK wrapping and soft-shadow design rules', () => {
+  assert.ok(source.includes('[word-break:keep-all]'));
+  assert.ok(source.includes('shadow-sm'));
+  assert.ok(!source.includes('shadow-2xl'));
+  assert.ok(!source.includes('mt-1 truncate font-baeruri-display'));
+});

@@ -47,6 +47,7 @@ export function OperatorPreferredPartnerDialog({
 }) {
   const panelRef = useRef(null);
   const searchRef = useRef(null);
+  const candidateRefs = useRef(new Map());
   const savingRef = useRef(saving);
   const onCloseRef = useRef(onClose);
   const [query, setQuery] = useState('');
@@ -56,6 +57,7 @@ export function OperatorPreferredPartnerDialog({
   const currentPartner = participants.find((participant) => participant.id === currentPartnerId) || null;
   const candidates = useMemo(() => buildOperatorPartnerCandidates(participants, requester, query), [participants, requester, query]);
   const action = getOperatorPartnerAction(currentPartnerId, selectedId);
+  const rovingCandidateId = candidates.some((candidate) => candidate.id === selectedId) ? selectedId : candidates[0]?.id;
   savingRef.current = saving;
   onCloseRef.current = onClose;
 
@@ -93,13 +95,28 @@ export function OperatorPreferredPartnerDialog({
     onSave?.({ requesterId: requester.id, partnerId: selectedId, version: request?.request_version || 0, action });
   };
   const cancel = () => onSave?.({ requesterId: requester.id, partnerId: null, version: request?.request_version || 0, action: 'cancel' });
+  const moveCandidateFocus = (event, candidateId) => {
+    const currentIndex = candidates.findIndex((candidate) => candidate.id === candidateId);
+    if (currentIndex < 0) return;
+    const lastIndex = candidates.length - 1;
+    let nextIndex = currentIndex;
+    if (['ArrowDown', 'ArrowRight'].includes(event.key)) nextIndex = currentIndex === lastIndex ? 0 : currentIndex + 1;
+    else if (['ArrowUp', 'ArrowLeft'].includes(event.key)) nextIndex = currentIndex === 0 ? lastIndex : currentIndex - 1;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = lastIndex;
+    else return;
+    event.preventDefault();
+    const next = candidates[nextIndex];
+    setSelectedId(next.id);
+    candidateRefs.current.get(next.id)?.focus();
+  };
 
   return <div className="fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/45 sm:items-center sm:p-5"
     onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose?.(); }}>
     <section ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="operator-partner-title" aria-describedby="operator-partner-help"
-      className="flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-t-[28px] border border-baeruri-border bg-white shadow-2xl sm:max-h-[min(50rem,calc(100dvh-2rem))] sm:max-w-2xl sm:rounded-[28px]">
+      className="flex max-h-[calc(100dvh-1rem)] w-full flex-col overflow-hidden rounded-t-[28px] border border-baeruri-border bg-white shadow-sm sm:max-h-[min(50rem,calc(100dvh-2rem))] sm:max-w-2xl sm:rounded-[28px]">
       <header className="flex items-start justify-between gap-4 border-b border-baeruri-border px-5 py-4 sm:px-6">
-        <div className="min-w-0"><p className="text-xs font-bold text-baeruri-pink">운영진 관리</p><h2 id="operator-partner-title" className="mt-1 truncate font-baeruri-display text-xl text-baeruri-primary">{requester.name}님의 희망 파트너</h2></div>
+        <div className="min-w-0"><p className="text-xs font-bold text-baeruri-pink">운영진 관리</p><h2 id="operator-partner-title" className="mt-1 break-words font-baeruri-display text-xl leading-snug text-baeruri-primary [word-break:keep-all]">{requester.name}님의 희망 파트너</h2></div>
         <button type="button" aria-label="희망 파트너 창 닫기" onClick={onClose} disabled={saving} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-baeruri-border text-xl text-baeruri-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">×</button>
       </header>
 
@@ -113,11 +130,11 @@ export function OperatorPreferredPartnerDialog({
         </CardContent></Card>
 
         {requester.member_type === 'guest' && requester.guest_note ? <aside className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4" aria-label="게스트 신청 댓글">
-          <p className="text-xs font-bold text-amber-800">게스트 신청 댓글 · 읽기 전용</p><p className="mt-1 whitespace-pre-wrap text-sm text-amber-950">{requester.guest_note}</p>
-          <p className="mt-2 text-xs text-amber-800">댓글은 자동으로 파트너로 선택되지 않습니다. 운영진이 참가자를 직접 확인해주세요.</p>
+          <p className="text-xs font-bold text-amber-800">게스트 신청 댓글 · 읽기 전용</p><p className="mt-1 whitespace-pre-wrap break-words text-sm text-amber-950 [word-break:keep-all]">{requester.guest_note}</p>
+          <p className="mt-2 break-words text-xs text-amber-800 [word-break:keep-all]">댓글은 자동으로 파트너로 선택되지 않습니다. 운영진이 참가자를 직접 확인해주세요.</p>
         </aside> : null}
 
-        <p id="operator-partner-help" className="mt-4 rounded-2xl bg-baeruri-background p-3 text-sm leading-6 text-baeruri-secondary">희망 파트너는 최대 3게임까지 우선 편성되며, 급수·대기 순서·코트 상황에 따라 함께 배정되지 않을 수 있습니다.</p>
+        <p id="operator-partner-help" className="mt-4 break-words rounded-2xl bg-baeruri-background p-3 text-sm leading-6 text-baeruri-secondary [word-break:keep-all]">희망 파트너는 최대 3게임까지 우선 편성되며, 급수·대기 순서·코트 상황에 따라 함께 배정되지 않을 수 있습니다.</p>
 
         <label className="mt-4 block text-sm font-bold text-baeruri-primary" htmlFor="operator-partner-search">파트너 검색</label>
         <input ref={searchRef} id="operator-partner-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="이름, 급수, 회원 유형 검색"
@@ -126,7 +143,7 @@ export function OperatorPreferredPartnerDialog({
         <div className="mt-3 space-y-2" role="radiogroup" aria-label="희망 파트너 후보">
           {candidates.map((candidate) => {
             const selected = selectedId === candidate.id;
-            return <button type="button" role="radio" aria-checked={selected} key={candidate.id} onClick={() => setSelectedId(candidate.id)} disabled={saving}
+            return <button ref={(node) => { if (node) candidateRefs.current.set(candidate.id, node); else candidateRefs.current.delete(candidate.id); }} type="button" role="radio" aria-checked={selected} tabIndex={candidate.id === rovingCandidateId ? 0 : -1} key={candidate.id} onClick={() => setSelectedId(candidate.id)} onKeyDown={(event) => moveCandidateFocus(event, candidate.id)} disabled={saving}
               className={`flex min-h-16 w-full items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${selected ? 'border-baeruri-pink bg-baeruri-pink-soft' : 'border-baeruri-border bg-white hover:bg-baeruri-background'}`}>
               <span className="min-w-0"><span className="block font-bold text-baeruri-primary">{candidate.name}{candidate.disambiguator ? <span className="ml-2 text-xs font-medium text-baeruri-secondary">{candidate.disambiguator}</span> : null}</span><span className="mt-1 flex flex-wrap gap-1.5"><Badge tone="navy">{candidate.level || '급수 미정'}</Badge><Badge tone={candidate.member_type === 'guest' ? 'amber' : 'blue'}>{participantTypeLabel(candidate)}</Badge><Badge tone="green">{participantStatusLabel(candidate)}</Badge></span></span>
               <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${selected ? 'border-baeruri-pink bg-baeruri-pink text-white' : 'border-slate-300'}`}>{selected ? '✓' : ''}</span>
