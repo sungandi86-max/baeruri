@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PARTICIPATION_LABELS, participationCounts } from '../../utils/participation';
+import { PARTICIPATION_LABELS } from '../../utils/participation';
 
 export function ParticipationPanel({ directory, memberId }) {
   const [message, setMessage] = useState('');
@@ -35,14 +35,25 @@ export function ParticipationPanel({ directory, memberId }) {
 
 export function ParticipationSummary({ directory, eligibleCount = 0 }) {
   const [message, setMessage] = useState('');
-  const counts = participationCounts(directory.rows);
+  const counts = summarizeParticipation(directory.rows);
   return <section className="rounded-[20px] border border-baeruri-border bg-white p-4" aria-label="정모 참여 상태">
     <h2 className="font-baeruri-display text-[20px]">정모 참여 상태</h2>
     {directory.error ? <p role="alert" className="mt-2 text-sm text-rose-700">{directory.error}</p> : !directory.ready ? <p>확인 중…</p> : <>
-      <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{[['경기 참여 가능', counts.active], ['휴식 중', counts.resting], ['오늘 종료', counts.finished], ['현장 미출석', counts.notCheckedIn]].map(([label, count]) => <div key={label} className="rounded-xl bg-baeruri-background p-3"><dt className="text-xs">{label}</dt><dd className="mt-1 text-xl font-bold">{count}명</dd></div>)}</dl>
-      <p className="mt-3 text-sm">현재 신규 추천 후보 {eligibleCount}명 · 기존 경기 배정·대기열 휴식 제외</p>
+      <dl className="mt-3 grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 xl:grid-cols-5">{[['경기 참여 가능', counts.active], ['경기 배정 중', counts.assigned], ['휴식 중', counts.resting], ['오늘 종료', counts.finished], ['현장 미출석', counts.notCheckedIn]].map(([label, count]) => <div key={label} className="rounded-xl bg-baeruri-background p-3"><dt className="break-keep text-xs">{label}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{count}명</dd></div>)}</dl>
+      <p className="mt-3 text-sm leading-6">현재 신규 추천 후보 {eligibleCount}명 · 서버가 확인한 대기열과 경기 배정 상태를 반영합니다.</p>
       {directory.rows.filter((r) => r.return_requested).map((r) => <div key={r.member_id} className="mt-3 flex flex-wrap items-center gap-3 text-sm"><p className="break-all">{r.name} · #{r.member_id.slice(-8)} · 복귀 요청 대기</p><button className="min-h-12 rounded-xl border px-4" disabled={directory.saving || r.assigned} onClick={async () => { setMessage(''); const result = await directory.approve(r.member_id, r.version); setMessage(result.message); }}>복귀 승인</button></div>)}
       {message ? <p role="status" className="mt-3 text-sm">{message}</p> : null}
     </>}
   </section>;
+}
+
+export function summarizeParticipation(rows = []) {
+  return rows.reduce((counts, row) => {
+    if (!row.checked_in) counts.notCheckedIn += 1;
+    else if (row.assigned) counts.assigned += 1;
+    else if (row.state === 'ACTIVE') counts.active += 1;
+    else if (row.state === 'RESTING') counts.resting += 1;
+    else if (row.state === 'FINISHED_TODAY') counts.finished += 1;
+    return counts;
+  }, { active: 0, assigned: 0, resting: 0, finished: 0, notCheckedIn: 0 });
 }
