@@ -4,11 +4,13 @@ import test from "node:test";
 
 const navigation = readFileSync(new URL("../src/constants/navigation.js", import.meta.url), "utf8");
 const appShell = readFileSync(new URL("../src/components/layout/AppShell.jsx", import.meta.url), "utf8");
+const shellNavigation = readFileSync(new URL("../src/components/layout/AppShellNavigation.jsx", import.meta.url), "utf8");
 const liveCourt = readFileSync(new URL("../src/components/screens/LiveCourt/index.jsx", import.meta.url), "utf8");
 
 test("operator bottom navigation exposes exactly five field-focused hubs", () => {
-  assert.match(navigation, /\? \["home", "guest", "game", "exercise", "all-menu"\]/);
+  assert.match(navigation, /\? \["home", "guest", "board", "exercise", "game"\]/);
   assert.match(navigation, /id: "game",[\s\S]*?mobileLabel: "현장운영"/);
+  assert.match(shellNavigation, /aria-label="전체 메뉴 열기"/);
 });
 
 test("ordinary member and guest bottom navigation remains unchanged", () => {

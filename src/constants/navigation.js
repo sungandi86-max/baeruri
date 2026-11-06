@@ -188,7 +188,7 @@ export function getVisibleNavigationHubs(userRoles, surface, currentMember = nul
 export function getMobileNavigationHubs(userRoles, currentMember = null) {
   const visible = getVisibleNavigationHubs(userRoles, "mobile", currentMember);
   const preferredIds = isStaffRole(userRoles)
-    ? ["home", "guest", "game", "exercise", "all-menu"]
+    ? ["home", "guest", "board", "exercise", "game"]
     : getMemberNavigationIds(currentMember);
   return preferredIds.map((id) => {
     const hub = visible.find((item) => item.id === id);
