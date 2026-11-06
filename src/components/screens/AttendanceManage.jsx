@@ -1,9 +1,10 @@
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { getBaeruriMemberType, getFeeTypeLabel } from "../../utils/baeruriFees";
-import { PreferredPartnerRequests } from "../ui/PreferredPartnerRequests";
+import { PreferredPartnerRequestList } from "../ui/PreferredPartnerRequests";
+import { OperatorPartnerOptionsButton, OperatorPreferredPartnerDialog } from "../ui/OperatorPreferredPartnerDialog";
 import { EmptyState } from "../ui/EmptyState";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useToast } from "../../hooks/useToast";
@@ -11,8 +12,9 @@ import { getGuestDisplayName } from "../../utils/guest";
 import { BAERURI_STORAGE_KEYS } from "../../constants/storage";
 import { ATTENDANCE_VOTE, getAttendanceLabel } from "../../utils/attendance";
 import { getMemberDisplayName } from "../../utils/identity";
+import { useOperatorMeetingPartners } from "../../hooks/useOperatorMeetingPartners";
 
-export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, canManage = false, canMutate = canManage, onManageAttendance = null, attendanceSaving = false, partnerRequestsEnabled = false }) {
+export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, canManage = false, canMutate = canManage, onManageAttendance = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [notes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
@@ -20,6 +22,47 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
   const [selectedEventId, setSelectedEventId] = useState(events[0]?.id || "");
   const selectedEvent = events.find((event) => String(event.id) === String(selectedEventId)) || events[0];
   const eventVotes = votes[selectedEvent?.id] || {};
+  const operatorPartnersEnabled = Boolean(partnerRequestsEnabled && canMutate && selectedEvent?.id);
+  const operatorPartnerDirectory = useOperatorMeetingPartners({ meetingId: selectedEvent?.id || null, enabled: operatorPartnersEnabled }, operatorPartnerApi);
+  const [activePartnerRequesterId, setActivePartnerRequesterId] = useState(null);
+  const [operatorPartnerError, setOperatorPartnerError] = useState("");
+  const [operatorPartnerSuccess, setOperatorPartnerSuccess] = useState("");
+  const partnerTriggerRef = useRef(null);
+  const operatorParticipantById = useMemo(() => new Map(
+    operatorPartnerDirectory.participants.map((participant) => [String(participant.id), participant]),
+  ), [operatorPartnerDirectory.participants]);
+  const operatorRequestById = useMemo(() => new Map(
+    operatorPartnerDirectory.requests.map((request) => [String(request.requester_id), request]),
+  ), [operatorPartnerDirectory.requests]);
+  const activePartnerRequester = activePartnerRequesterId ? operatorParticipantById.get(String(activePartnerRequesterId)) || null : null;
+  const activePartnerRequest = activePartnerRequester ? operatorRequestById.get(String(activePartnerRequester.id)) || null : null;
+
+  const openPartnerEditor = (participant, trigger) => {
+    partnerTriggerRef.current = trigger;
+    setOperatorPartnerError("");
+    setOperatorPartnerSuccess("");
+    setActivePartnerRequesterId(participant.id);
+  };
+
+  const closePartnerEditor = () => {
+    if (operatorPartnerDirectory.saving) return;
+    setActivePartnerRequesterId(null);
+    setOperatorPartnerError("");
+    setOperatorPartnerSuccess("");
+  };
+
+  const saveOperatorPartner = async ({ requesterId, partnerId, version }) => {
+    if (!activePartnerRequester || String(activePartnerRequester.id) !== String(requesterId)) {
+      setOperatorPartnerSuccess("");
+      setOperatorPartnerError("참가자 정보가 변경됐습니다. 창을 닫고 다시 선택해주세요.");
+      return;
+    }
+    setOperatorPartnerError("");
+    setOperatorPartnerSuccess("");
+    const result = await operatorPartnerDirectory.saveForMember({ requesterId, partnerId, version });
+    if (result.ok) setOperatorPartnerSuccess(result.message);
+    else setOperatorPartnerError(result.message);
+  };
 
   const rows = Object.entries(eventVotes).map(([id, type]) => {
       const member = members.find((m) => String(m.id) === String(id));
@@ -122,7 +165,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
           {!canMutate && canManage ? <p className="mb-4 rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 출석관리 권한이 없어 저장 작업은 비활성화됩니다.</p> : null}
           <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{["전체", "회원 참가자", "게스트 참가자", "대기자", "불참자", "취소자"].map((item) => <Button key={item} onClick={() => setFilter(item)} variant="outline" className={`rounded-full ${filter === item ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : ""}`}>{item}</Button>)}</div>{canManage ? <Button disabled={attendanceSaving || !canMutate} onClick={markAllPresent} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : "확정자 전체 출석"}</Button> : null}</div>
 
-          <PreferredPartnerRequests meetingId={selectedEvent?.id} enabled={partnerRequestsEnabled && canMutate} />
+          {operatorPartnersEnabled ? <PreferredPartnerRequestList directory={operatorPartnerDirectory} /> : null}
           <details className="mt-4 rounded-2xl border border-baeruri-border bg-white">
             <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">요청 / 비고 {noteCount}건 <span className="shrink-0 text-xs text-baeruri-pink">{noteCount ? "모아보기" : "등록 없음"}</span></summary>
             <div className="border-t border-baeruri-border p-3">
@@ -133,6 +176,11 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
           <div className="mt-6 space-y-3">
             {filteredRows.length === 0 ? <EmptyState title="해당 참석자가 없습니다" desc="정모 참석 신청이 들어오면 이 목록에 표시됩니다." /> : filteredRows.map((row) => {
               const status = attendance[keyOf(row)] || "미처리";
+              const operatorParticipant = operatorPartnersEnabled && operatorPartnerDirectory.ready
+                ? operatorParticipantById.get(String(row.id)) || null
+                : null;
+              const partnerRequest = operatorParticipant ? operatorRequestById.get(String(operatorParticipant.id)) || null : null;
+              const partnerName = partnerRequest?.partner_id ? operatorParticipantById.get(String(partnerRequest.partner_id))?.name : null;
               return (
                 <div key={row.id} className="rounded-2xl border border-slate-100 p-4">
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -148,6 +196,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
                         {row.note ? <Badge tone="amber">비고 있음</Badge> : null}
                       </div>
                       {row.absenceReason ? <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary"><span className="font-semibold text-baeruri-text">불참 사유</span> · {row.absenceReason}</p> : null}
+                      {partnerName ? <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary"><span className="font-semibold text-baeruri-text">희망 파트너</span> · {partnerName} · 함께 {partnerRequest.games || 0}게임</p> : null}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {canManage && row.participantType === "회원 참가자" ? <>
@@ -156,6 +205,11 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
                         <Button disabled={attendanceSaving || !canMutate} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">취소</Button>
                       </> : <span className="flex min-h-10 items-center text-xs text-baeruri-muted">{canManage ? "신청 상태는 게스트 모집에서 관리" : "조회 전용"}</span>}
                       {canManage ? <Button onClick={() => setStatus(row, "출석")} disabled={attendanceSaving || !canMutate || row.type !== ATTENDANCE_VOTE.confirmed} className="rounded-full bg-baeruri-pink text-white disabled:opacity-40">현장 출석</Button> : null}
+                      {operatorParticipant ? <OperatorPartnerOptionsButton
+                        disabled={operatorPartnerDirectory.saving}
+                        label={`${operatorParticipant.name} 희망 파트너 옵션 열기`}
+                        onClick={(event) => openPartnerEditor(operatorParticipant, event.currentTarget)}
+                      /> : null}
                     </div>
                   </div>
                 </div>
@@ -164,6 +218,18 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
           </div>
         </CardContent>
       </Card>
+      <OperatorPreferredPartnerDialog
+        open={Boolean(activePartnerRequester)}
+        requester={activePartnerRequester}
+        participants={operatorPartnerDirectory.participants}
+        request={activePartnerRequest}
+        saving={operatorPartnerDirectory.savingRequesterId === activePartnerRequester?.id}
+        error={operatorPartnerError}
+        success={operatorPartnerSuccess}
+        onSave={saveOperatorPartner}
+        onClose={closePartnerEditor}
+        returnFocusRef={partnerTriggerRef}
+      />
     </div>
   );
 }
