@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase';
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
 export async function fetchMeetingPartnerContext(meetingId) {
   if (!supabase) throw new Error('PARTNER_UNAVAILABLE');
   const { data, error } = await supabase.rpc('get_meeting_partner_context', { target_meeting_id: meetingId });
@@ -18,7 +20,7 @@ export async function saveMeetingPartnerRequest({ meetingId, partnerId, version 
 }
 
 function normalizeOperatorParticipant(participant) {
-  if (!participant || typeof participant !== 'object' || !participant.id || !participant.name) throw new Error('PARTNER_CONTEXT_INVALID');
+  if (!participant || typeof participant !== 'object' || !UUID_PATTERN.test(participant.id) || !participant.name) throw new Error('PARTNER_CONTEXT_INVALID');
   return {
     id: String(participant?.id || ''),
     name: String(participant?.name || ''),
@@ -31,13 +33,19 @@ function normalizeOperatorParticipant(participant) {
 }
 
 function normalizeOperatorRequest(request) {
-  if (!request || typeof request !== 'object' || !request.meeting_id || !request.requester_id || !Number.isInteger(Number(request.request_version))) throw new Error('PARTNER_CONTEXT_INVALID');
+  const version = Number(request?.request_version);
+  const games = Number(request?.games);
+  if (!request || typeof request !== 'object'
+    || !UUID_PATTERN.test(request.meeting_id) || !UUID_PATTERN.test(request.requester_id)
+    || (request.partner_id != null && !UUID_PATTERN.test(request.partner_id))
+    || !Number.isInteger(version) || version < 1
+    || !Number.isInteger(games) || games < 0) throw new Error('PARTNER_CONTEXT_INVALID');
   return {
     meeting_id: String(request?.meeting_id || ''),
     requester_id: String(request?.requester_id || ''),
     partner_id: request?.partner_id == null ? null : String(request.partner_id),
-    request_version: Number(request?.request_version || 0),
-    games: Number(request?.games || 0),
+    request_version: version,
+    games,
     created_at: request?.created_at == null ? null : String(request.created_at),
     updated_at: request?.updated_at == null ? null : String(request.updated_at),
   };

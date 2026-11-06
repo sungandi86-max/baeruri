@@ -6,6 +6,68 @@ function successMessage({ partnerId, version, result }) {
   return version > 0 ? '희망 파트너를 변경했습니다.' : '희망 파트너를 지정했습니다.';
 }
 
+export function createOperatorPartnerSaveGate() {
+  let activeToken = null;
+  return {
+    reset() { activeToken = null; },
+    async run(operation) {
+      if (activeToken) return { accepted: false };
+      const token = Symbol('operator-partner-save');
+      activeToken = token;
+      try {
+        return { accepted: true, value: await operation() };
+      } finally {
+        if (activeToken === token) activeToken = null;
+      }
+    },
+  };
+}
+
+export function createOperatorMeetingPartnerCoordinator({ api, onContext, onError }) {
+  let meetingId = null;
+  let enabled = false;
+  let generation = 0;
+  let stop = null;
+
+  const refresh = async () => {
+    if (!enabled || !meetingId) return null;
+    const currentGeneration = generation;
+    const currentMeetingId = meetingId;
+    try {
+      const context = await api.fetchOperatorMeetingPartnerContext(currentMeetingId);
+      if (generation !== currentGeneration || meetingId !== currentMeetingId) return null;
+      onContext(currentMeetingId, context);
+      return context;
+    } catch (error) {
+      if (generation === currentGeneration && meetingId === currentMeetingId) onError(currentMeetingId, error);
+      return null;
+    }
+  };
+
+  const activate = (nextMeetingId, nextEnabled) => {
+    if (stop) stop();
+    stop = null;
+    generation += 1;
+    meetingId = nextMeetingId;
+    enabled = nextEnabled;
+    const currentGeneration = generation;
+    if (enabled && meetingId) {
+      stop = api.subscribeMeetingPartners(meetingId, refresh);
+      refresh();
+    }
+    return () => {
+      if (generation !== currentGeneration) return;
+      generation += 1;
+      if (stop) stop();
+      stop = null;
+      meetingId = null;
+      enabled = false;
+    };
+  };
+
+  return { activate, refresh };
+}
+
 export async function executeOperatorPartnerSave({ api, snapshot, partnerId, isCurrent, refresh }) {
   const frozen = { meetingId: snapshot.meetingId, requesterId: snapshot.requesterId, version: snapshot.version };
   let result;
@@ -23,60 +85,51 @@ export async function executeOperatorPartnerSave({ api, snapshot, partnerId, isC
 export function useOperatorMeetingPartners({ meetingId, enabled }, api = partnerService) {
   const [state, setState] = useState({ meetingId: null, requests: [], participants: [], revision: '', loading: false, error: '' });
   const [savingRequesterId, setSavingRequesterId] = useState(null);
-  const sequence = useRef(0);
   const activeScope = useRef({ meetingId, enabled });
-  const savingRef = useRef(false);
+  const saveGate = useRef(createOperatorPartnerSaveGate());
+  const coordinator = useRef(null);
+  if (!coordinator.current) {
+    coordinator.current = createOperatorMeetingPartnerCoordinator({
+      api,
+      onContext: (contextMeetingId, context) => setState({ ...context, meetingId: contextMeetingId, loading: false, error: '' }),
+      onError: (contextMeetingId) => setState({ meetingId: contextMeetingId, requests: [], participants: [], revision: '', loading: false, error: '운영진 희망 파트너 정보를 불러오지 못했습니다. 서버 연결을 확인해주세요.' }),
+    });
+  }
 
   useEffect(() => {
     activeScope.current = { meetingId, enabled };
-    savingRef.current = false;
+    saveGate.current.reset();
     setSavingRequesterId(null);
   }, [meetingId, enabled]);
 
   const refresh = useCallback(async () => {
     if (!enabled || !meetingId || activeScope.current.meetingId !== meetingId || !activeScope.current.enabled) return null;
-    const id = ++sequence.current;
     setState((old) => ({ ...old, loading: true, error: '' }));
-    try {
-      const context = await api.fetchOperatorMeetingPartnerContext(meetingId);
-      if (id !== sequence.current || activeScope.current.meetingId !== meetingId) return null;
-      setState({ ...context, meetingId, loading: false, error: '' });
-      return context;
-    } catch {
-      if (id === sequence.current && activeScope.current.meetingId === meetingId) {
-        setState({ meetingId, requests: [], participants: [], revision: '', loading: false, error: '운영진 희망 파트너 정보를 불러오지 못했습니다. 서버 연결을 확인해주세요.' });
-      }
-      return null;
-    }
-  }, [enabled, meetingId, api]);
+    return coordinator.current.refresh();
+  }, [enabled, meetingId]);
 
   useEffect(() => {
-    refresh();
-    if (!enabled || !meetingId) return () => { sequence.current += 1; };
-    const stop = api.subscribeMeetingPartners(meetingId, refresh);
-    return () => { sequence.current += 1; stop(); };
-  }, [enabled, meetingId, refresh, api]);
+    return coordinator.current.activate(meetingId, enabled);
+  }, [enabled, meetingId]);
 
   const saveForMember = async ({ requesterId, partnerId, version }) => {
     if (!enabled || !meetingId) return { ok: false, message: '서버 연결을 확인해주세요.' };
-    if (savingRef.current) return { ok: false, message: '저장 중입니다. 잠시 후 다시 시도해주세요.' };
     const snapshot = { meetingId, requesterId, version };
-    savingRef.current = true;
-    setSavingRequesterId(requesterId);
-    try {
-      return await executeOperatorPartnerSave({
-        api,
-        snapshot,
-        partnerId,
-        isCurrent: () => activeScope.current.enabled && activeScope.current.meetingId === snapshot.meetingId,
-        refresh,
-      });
-    } finally {
-      if (activeScope.current.meetingId === snapshot.meetingId) {
-        savingRef.current = false;
-        setSavingRequesterId(null);
+    const gated = await saveGate.current.run(async () => {
+      setSavingRequesterId(requesterId);
+      try {
+        return await executeOperatorPartnerSave({
+          api,
+          snapshot,
+          partnerId,
+          isCurrent: () => activeScope.current.enabled && activeScope.current.meetingId === snapshot.meetingId,
+          refresh,
+        });
+      } finally {
+        if (activeScope.current.meetingId === snapshot.meetingId) setSavingRequesterId(null);
       }
-    }
+    });
+    return gated.accepted ? gated.value : { ok: false, message: '저장 중입니다. 잠시 후 다시 시도해주세요.' };
   };
 
   const scoped = state.meetingId === meetingId && enabled;

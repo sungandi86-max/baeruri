@@ -6,14 +6,14 @@ const calls = [];
 let payload = {
   revision: 'b'.repeat(32),
   requests: [{
-    meeting_id: '10000000-0000-0000-0000-000000000001',
-    requester_id: '20000000-0000-0000-0000-000000000001',
+    meeting_id: '10000000-0000-4000-8000-000000000001',
+    requester_id: '20000000-0000-4000-8000-000000000001',
     partner_id: null,
     request_version: 2,
     games: 0,
   }],
   participants: [{
-    id: '20000000-0000-0000-0000-000000000001',
+    id: '20000000-0000-4000-8000-000000000001',
     name: '합성 회원',
     level: 'D',
     member_type: 'sponsor',
@@ -21,7 +21,7 @@ let payload = {
     application_status: 'waiting',
     guest_note: null,
   }, {
-    id: '20000000-0000-0000-0000-000000000002',
+    id: '20000000-0000-4000-8000-000000000002',
     name: '합성 게스트',
     level: 'C',
     member_type: 'guest',
@@ -84,6 +84,20 @@ test('operator context fails closed on malformed shape', async () => {
   await assert.rejects(service.fetchOperatorMeetingPartnerContext('meeting'), /PARTNER_CONTEXT_INVALID/);
   payload = { revision: 'a'.repeat(32), requests: [{}], participants: [] };
   await assert.rejects(service.fetchOperatorMeetingPartnerContext('meeting'), /PARTNER_CONTEXT_INVALID/);
+  for (const invalid of [
+    { request_version: 0, games: 0 },
+    { request_version: 1.5, games: 0 },
+    { request_version: 1, games: -1 },
+    { request_version: 1, games: Number.POSITIVE_INFINITY },
+  ]) {
+    payload = { revision: 'a'.repeat(32), requests: [{
+      meeting_id: '10000000-0000-4000-8000-000000000001',
+      requester_id: '20000000-0000-4000-8000-000000000001',
+      partner_id: null,
+      ...invalid,
+    }], participants: [] };
+    await assert.rejects(service.fetchOperatorMeetingPartnerContext('meeting'), /PARTNER_CONTEXT_INVALID/);
+  }
 });
 
 test('operator errors are structured and never leak raw server details', () => {
@@ -97,6 +111,51 @@ const hookSource = (await readFile(new URL('../src/hooks/useOperatorMeetingPartn
   .replace("import * as partnerService from '../services/meetingPartners';", 'const partnerService=globalThis.__operatorPartnerService;');
 globalThis.__operatorPartnerService = service;
 const hookModule = await import('data:text/javascript;base64,' + Buffer.from(hookSource).toString('base64'));
+
+test('save gate suppresses an immediate duplicate until the first operation settles', async () => {
+  const gate = hookModule.createOperatorPartnerSaveGate();
+  let resolve;
+  let calls = 0;
+  const first = gate.run(() => new Promise((done) => { calls += 1; resolve = done; }));
+  const duplicate = await gate.run(async () => { calls += 1; });
+  assert.deepEqual(duplicate, { accepted: false });
+  assert.equal(calls, 1);
+  resolve('saved');
+  assert.deepEqual(await first, { accepted: true, value: 'saved' });
+});
+
+test('meeting coordinator owns one subscription, cleans it on change/unmount, and drops stale fetch', async () => {
+  const pending = new Map();
+  const subscriptions = [];
+  const cleanups = [];
+  const contexts = [];
+  const api = {
+    fetchOperatorMeetingPartnerContext: (meetingId) => new Promise((resolve) => pending.set(meetingId, resolve)),
+    subscribeMeetingPartners: (meetingId) => {
+      subscriptions.push(meetingId);
+      return () => cleanups.push(meetingId);
+    },
+  };
+  const coordinator = hookModule.createOperatorMeetingPartnerCoordinator({
+    api,
+    onContext: (meetingId) => contexts.push(meetingId),
+    onError: () => assert.fail('unexpected fetch error'),
+  });
+  const cleanupA = coordinator.activate('A', true);
+  const cleanupB = coordinator.activate('B', true);
+  assert.deepEqual(subscriptions, ['A', 'B']);
+  assert.deepEqual(cleanups, ['A']);
+  pending.get('A')({ revision: 'a'.repeat(32) });
+  await Promise.resolve();
+  assert.deepEqual(contexts, []);
+  pending.get('B')({ revision: 'b'.repeat(32) });
+  await Promise.resolve();
+  assert.deepEqual(contexts, ['B']);
+  cleanupA();
+  assert.deepEqual(cleanups, ['A']);
+  cleanupB();
+  assert.deepEqual(cleanups, ['A', 'B']);
+});
 
 test('save executor freezes requester/version and rejects stale meeting scope', async () => {
   let resolve;
