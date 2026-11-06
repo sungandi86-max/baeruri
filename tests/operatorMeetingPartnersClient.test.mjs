@@ -173,6 +173,20 @@ test('save gate suppresses an immediate duplicate until the first operation sett
   assert.deepEqual(await first, { accepted: true, value: 'saved' });
 });
 
+test('operation scope rejects an old A save after A to B to A and preserves the newer save', () => {
+  const guard = hookModule.createOperatorPartnerOperationScope();
+  const firstScopeA = guard.enterScope();
+  const oldSaveA = guard.begin(firstScopeA);
+  guard.enterScope();
+  const secondScopeA = guard.enterScope();
+  const newSaveA = guard.begin(secondScopeA);
+
+  assert.equal(guard.isCurrent(oldSaveA), false);
+  assert.equal(guard.finish(oldSaveA), false);
+  assert.equal(guard.isCurrent(newSaveA), true);
+  assert.equal(guard.finish(newSaveA), true);
+});
+
 test('meeting coordinator owns one subscription, cleans it on change/unmount, and drops stale fetch', async () => {
   const pending = new Map();
   const subscriptions = [];
@@ -248,7 +262,57 @@ test('save executor freezes requester/version and rejects stale meeting scope', 
   });
   current = false;
   resolve();
-  assert.deepEqual(await operation, { ok: false, message: '정모 선택이 변경됐습니다.' });
+  assert.deepEqual(await operation, { ok: false, ignored: true, message: '' });
+});
+
+test('save executor cannot report or refresh an operation that is already stale', async () => {
+  let refreshes = 0;
+  let messages = 0;
+  const staleSuccess = await hookModule.executeOperatorPartnerSave({
+    api: {
+      saveOperatorMeetingPartnerRequest: async () => ({ request_version: 2, partner_id: 'P' }),
+      partnerErrorMessage: () => { messages += 1; return 'should not report'; },
+    },
+    snapshot: { meetingId: 'A', requesterId: 'R', currentPartnerId: 'OLD', version: 1 },
+    partnerId: 'P',
+    isCurrent: () => false,
+    refresh: async () => { refreshes += 1; return { requests: [] }; },
+  });
+  assert.deepEqual(staleSuccess, { ok: false, ignored: true, message: '' });
+  assert.equal(refreshes, 0);
+  assert.equal(messages, 0);
+
+  const staleFailure = await hookModule.executeOperatorPartnerSave({
+    api: {
+      saveOperatorMeetingPartnerRequest: async () => { throw new Error('server rejected'); },
+      partnerErrorMessage: () => { messages += 1; return 'should not report'; },
+    },
+    snapshot: { meetingId: 'A', requesterId: 'R', currentPartnerId: 'OLD', version: 1 },
+    partnerId: 'P',
+    isCurrent: () => false,
+    refresh: async () => { refreshes += 1; },
+  });
+  assert.deepEqual(staleFailure, { ok: false, ignored: true, message: '' });
+  assert.equal(refreshes, 0);
+  assert.equal(messages, 0);
+});
+
+test('save executor re-checks scope after refresh before reporting success', async () => {
+  let current = true;
+  const result = await hookModule.executeOperatorPartnerSave({
+    api: {
+      saveOperatorMeetingPartnerRequest: async () => ({ request_version: 2, partner_id: 'P' }),
+      partnerErrorMessage: service.partnerErrorMessage,
+    },
+    snapshot: { meetingId: 'A', requesterId: 'R', currentPartnerId: 'OLD', version: 1 },
+    partnerId: 'P',
+    isCurrent: () => current,
+    refresh: async () => {
+      current = false;
+      return { requests: [{ meeting_id: 'A', requester_id: 'R', partner_id: 'P', request_version: 2 }] };
+    },
+  });
+  assert.deepEqual(result, { ok: false, ignored: true, message: '' });
 });
 
 test('save executor refreshes failure, never retries, and only reports confirmed success', async () => {

@@ -32,6 +32,40 @@ export function createOperatorPartnerSaveGate() {
   };
 }
 
+export function createOperatorPartnerOperationScope() {
+  let scopeVersion = 0;
+  let activeSaveToken = null;
+  return {
+    enterScope() {
+      scopeVersion += 1;
+      activeSaveToken = null;
+      return scopeVersion;
+    },
+    begin(expectedScopeVersion) {
+      if (expectedScopeVersion !== scopeVersion) return null;
+      const saveToken = Symbol('operator-partner-operation');
+      activeSaveToken = saveToken;
+      return { scopeVersion, saveToken };
+    },
+    isCurrent(operation) {
+      return Boolean(operation
+        && operation.scopeVersion === scopeVersion
+        && operation.saveToken === activeSaveToken);
+    },
+    finish(operation) {
+      if (!operation
+        || operation.scopeVersion !== scopeVersion
+        || operation.saveToken !== activeSaveToken) return false;
+      activeSaveToken = null;
+      return true;
+    },
+  };
+}
+
+function ignoredSaveResult() {
+  return { ok: false, ignored: true, message: '' };
+}
+
 export function createOperatorMeetingPartnerCoordinator({ api, onContext, onError }) {
   let meetingId = null;
   let enabled = false;
@@ -90,11 +124,14 @@ export async function executeOperatorPartnerSave({ api, snapshot, partnerId, isC
   try {
     result = await api.saveOperatorMeetingPartnerRequest({ ...frozen, partnerId });
   } catch (error) {
-    if (isCurrent(frozen)) await refresh();
+    if (!isCurrent(frozen)) return ignoredSaveResult();
+    await refresh();
+    if (!isCurrent(frozen)) return ignoredSaveResult();
     return { ok: false, message: api.partnerErrorMessage(error) };
   }
-  if (!isCurrent(frozen)) return { ok: false, message: '정모 선택이 변경됐습니다.' };
+  if (!isCurrent(frozen)) return ignoredSaveResult();
   const context = await refresh();
+  if (!isCurrent(frozen)) return ignoredSaveResult();
   if (!refreshedContextConfirmsSave(context, frozen, partnerId, result)) {
     return { ok: false, message: api.partnerErrorMessage(new Error('PARTNER_REFRESH_UNCONFIRMED')) };
   }
@@ -104,8 +141,9 @@ export async function executeOperatorPartnerSave({ api, snapshot, partnerId, isC
 export function useOperatorMeetingPartners({ meetingId, enabled }, api = partnerService) {
   const [state, setState] = useState({ meetingId: null, requests: [], participants: [], revision: '', loading: false, error: '' });
   const [savingRequesterId, setSavingRequesterId] = useState(null);
-  const activeScope = useRef({ meetingId, enabled });
+  const activeScope = useRef({ meetingId: null, enabled: false, scopeVersion: null });
   const saveGate = useRef(createOperatorPartnerSaveGate());
+  const operationScope = useRef(createOperatorPartnerOperationScope());
   const coordinator = useRef(null);
   if (!coordinator.current) {
     coordinator.current = createOperatorMeetingPartnerCoordinator({
@@ -116,9 +154,16 @@ export function useOperatorMeetingPartners({ meetingId, enabled }, api = partner
   }
 
   useEffect(() => {
-    activeScope.current = { meetingId, enabled };
+    const scopeVersion = operationScope.current.enterScope();
+    activeScope.current = { meetingId, enabled, scopeVersion };
     saveGate.current.reset();
     setSavingRequesterId(null);
+    return () => {
+      if (activeScope.current.scopeVersion !== scopeVersion) return;
+      operationScope.current.enterScope();
+      activeScope.current = { meetingId: null, enabled: false, scopeVersion: null };
+      saveGate.current.reset();
+    };
   }, [meetingId, enabled]);
 
   const refresh = useCallback(async () => {
@@ -133,20 +178,32 @@ export function useOperatorMeetingPartners({ meetingId, enabled }, api = partner
 
   const saveForMember = async ({ requesterId, partnerId, version }) => {
     if (!enabled || !meetingId) return { ok: false, message: '서버 연결을 확인해주세요.' };
+    if (!activeScope.current.enabled || activeScope.current.meetingId !== meetingId) return ignoredSaveResult();
     const currentRequest = state.requests.find((request) => request.requester_id === requesterId && request.request_version === version);
-    const snapshot = { meetingId, requesterId, currentPartnerId: currentRequest?.partner_id ?? (version === 0 ? null : undefined), version };
+    const snapshot = {
+      meetingId,
+      requesterId,
+      currentPartnerId: currentRequest?.partner_id ?? (version === 0 ? null : undefined),
+      version,
+      scopeVersion: activeScope.current.scopeVersion,
+    };
     const gated = await saveGate.current.run(async () => {
+      const operation = operationScope.current.begin(snapshot.scopeVersion);
+      if (!operation) return ignoredSaveResult();
       setSavingRequesterId(requesterId);
       try {
         return await executeOperatorPartnerSave({
           api,
           snapshot,
           partnerId,
-          isCurrent: () => activeScope.current.enabled && activeScope.current.meetingId === snapshot.meetingId,
+          isCurrent: () => operationScope.current.isCurrent(operation)
+            && activeScope.current.enabled
+            && activeScope.current.meetingId === snapshot.meetingId
+            && activeScope.current.scopeVersion === snapshot.scopeVersion,
           refresh,
         });
       } finally {
-        if (activeScope.current.meetingId === snapshot.meetingId) setSavingRequesterId(null);
+        if (operationScope.current.finish(operation)) setSavingRequesterId(null);
       }
     });
     return gated.accepted ? gated.value : { ok: false, message: '저장 중입니다. 잠시 후 다시 시도해주세요.' };

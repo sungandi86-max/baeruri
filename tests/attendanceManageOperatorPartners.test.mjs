@@ -33,3 +33,7 @@ test('save result is explicit and refreshed directory remains authoritative', ()
   assert.match(attendanceSource, /operatorPartnerSuccess/);
   assert.match(attendanceSource, /operatorPartnerError/);
 });
+
+test('stale save results are ignored instead of surfacing after a scope change', () => {
+  assert.match(attendanceSource, /if \(result\?\.ignored\) return;/);
+});

@@ -60,6 +60,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
     setOperatorPartnerError("");
     setOperatorPartnerSuccess("");
     const result = await operatorPartnerDirectory.saveForMember({ requesterId, partnerId, version });
+    if (result?.ignored) return;
     if (result.ok) setOperatorPartnerSuccess(result.message);
     else setOperatorPartnerError(result.message);
   };
