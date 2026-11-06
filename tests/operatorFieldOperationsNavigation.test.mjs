@@ -23,11 +23,12 @@ test("field operation entry preserves a selected meeting or chooses the primary 
 test("bottom navigation participates in browser back and forward without duplicate entries", () => {
   assert.match(appShell, /window\.history\.pushState/);
   assert.match(appShell, /window\.addEventListener\("popstate"/);
-  assert.match(appShell, /if \(activeTabRef\.current === tabName\) return/);
+  assert.match(appShell, /if \(activeTab === tabName\) return/);
 });
 
 test("field operation screen links attendance and partner management with a 48px target", () => {
   assert.match(liveCourt, /onNavigate\("참석관리"\)/);
   assert.match(liveCourt, /참석·파트너 관리/);
   assert.match(liveCourt, /min-h-12/);
+  assert.match(liveCourt, /\[&_button\]:min-h-12/);
 });

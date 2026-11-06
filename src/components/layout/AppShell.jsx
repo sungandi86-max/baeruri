@@ -42,19 +42,16 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const [pwInput, setPwInput] = useState("");
   const [pwError, setPwError] = useState(false);
   const mainScrollRef = useRef(null);
-  const activeTabRef = useRef(activeTab);
   const commitActiveTab = (tabName) => {
-    if (activeTabRef.current === tabName) return;
+    if (activeTab === tabName) return;
     window.history.pushState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab: tabName } }, "", window.location.href);
-    activeTabRef.current = tabName;
     setActiveTab(tabName);
   };
   useEffect(() => {
-    window.history.replaceState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab: activeTabRef.current } }, "", window.location.href);
+    window.history.replaceState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab } }, "", window.location.href);
     const handlePopState = (event) => {
       const restoredTab = event.state?.[APP_HISTORY_STATE_KEY]?.activeTab;
       if (typeof restoredTab !== "string") return;
-      activeTabRef.current = restoredTab;
       setActiveTab(restoredTab);
     };
     window.addEventListener("popstate", handlePopState);
