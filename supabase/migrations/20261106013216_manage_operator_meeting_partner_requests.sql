@@ -1,13 +1,13 @@
 -- Operator-only preferred-partner management. The member self-service RPC remains unchanged.
 create table public.meeting_partner_request_audit (
   id uuid primary key default gen_random_uuid(),
-  meeting_id uuid not null references public.saturday_meetings(id) on delete cascade,
-  requester_id uuid not null references public.members(id) on delete cascade,
-  old_partner_id uuid references public.members(id) on delete cascade,
-  new_partner_id uuid references public.members(id) on delete cascade,
+  meeting_id uuid not null,
+  requester_id uuid not null,
+  old_partner_id uuid,
+  new_partner_id uuid,
   old_request_version bigint not null check (old_request_version >= 0),
   new_request_version bigint not null check (new_request_version > old_request_version),
-  operator_member_id uuid not null references public.members(id) on delete cascade,
+  operator_member_id uuid not null,
   action text not null check (action in ('set','change','cancel')),
   created_at timestamptz not null default now()
 );

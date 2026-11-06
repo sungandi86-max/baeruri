@@ -241,8 +241,13 @@ insert into public.meeting_partner_request_audit(
 delete from public.members where id='20000000-0000-0000-0000-000000000025';
 do $member_delete$
 begin
-  if exists(select 1 from public.meeting_partner_request_audit where id='50000000-0000-0000-0000-000000000025') then
-    raise exception 'OPERATOR_AUDIT_MEMBER_DELETE_BLOCKED';
+  if not exists(
+    select 1 from public.meeting_partner_request_audit
+    where id='50000000-0000-0000-0000-000000000025'
+      and requester_id='20000000-0000-0000-0000-000000000025'
+      and operator_member_id='20000000-0000-0000-0000-000000000001'
+  ) then
+    raise exception 'OPERATOR_AUDIT_MEMBER_HISTORY_LOST';
   end if;
 end;
 $member_delete$;
@@ -262,8 +267,14 @@ insert into public.meeting_partner_request_audit(
 delete from public.saturday_meetings where id='10000000-0000-0000-0000-000000000099';
 do $meeting_delete$
 begin
-  if exists(select 1 from public.meeting_partner_request_audit where id='50000000-0000-0000-0000-000000000099') then
-    raise exception 'OPERATOR_AUDIT_MEETING_DELETE_BLOCKED';
+  if not exists(
+    select 1 from public.meeting_partner_request_audit
+    where id='50000000-0000-0000-0000-000000000099'
+      and meeting_id='10000000-0000-0000-0000-000000000099'
+      and requester_id='20000000-0000-0000-0000-000000000001'
+      and operator_member_id='20000000-0000-0000-0000-000000000001'
+  ) then
+    raise exception 'OPERATOR_AUDIT_MEETING_HISTORY_LOST';
   end if;
 end;
 $meeting_delete$;

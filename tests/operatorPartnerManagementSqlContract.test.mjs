@@ -94,12 +94,12 @@ test("minimal audit is append-only and inaccessible to API roles", () => {
   assert.match(sql, /insert into public\.meeting_partner_request_audit/i);
 });
 
-test("audit foreign keys preserve established meeting and member deletion semantics", () => {
+test("audit stores stable UUID snapshots without blocking parent deletion", () => {
   const auditDefinition = sql.match(
     /create table public\.meeting_partner_request_audit\s*\(([\s\S]*?)\);/i,
   )?.[1] || "";
-  assert.equal((auditDefinition.match(/on delete cascade/gi) || []).length, 5);
-  assert.doesNotMatch(auditDefinition, /on delete restrict/i);
+  assert.doesNotMatch(auditDefinition, /\breferences\b/i);
+  assert.doesNotMatch(auditDefinition, /\bon delete\b/i);
 });
 
 test("operator contract is local-only and does not add notification or network side effects", () => {

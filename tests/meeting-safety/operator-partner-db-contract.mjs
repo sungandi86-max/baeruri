@@ -45,6 +45,6 @@ test("runtime scenario proves audit ACL, rollback, member RPC and court immutabi
   assert.match(scenario, /OPERATOR_PARTNER_FAILED_WRITE_AUDITED/);
   assert.match(scenario, /OPERATOR_PARTNER_CHANGED_COURTS/);
   assert.match(scenario, /set_meeting_partner_request\(uuid,uuid,bigint\)/);
-  assert.match(scenario, /OPERATOR_AUDIT_MEMBER_DELETE_BLOCKED/);
-  assert.match(scenario, /OPERATOR_AUDIT_MEETING_DELETE_BLOCKED/);
+  assert.match(scenario, /OPERATOR_AUDIT_MEMBER_HISTORY_LOST/);
+  assert.match(scenario, /OPERATOR_AUDIT_MEETING_HISTORY_LOST/);
 });
