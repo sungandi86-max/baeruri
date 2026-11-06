@@ -24,6 +24,11 @@ test("isolated setup applies operator migration and runtime scenarios", () => {
   assert.match(scenario, /UNCONFIRMED_GUEST_ACCEPTED/);
   assert.match(scenario, /UNRELATED_GUEST_ACCEPTED/);
   assert.match(scenario, /OPERATOR_GUEST_CONTEXT_FAILED/);
+  assert.ok(
+    setup.indexOf("20261104102000_add_member_participation.sql")
+      < setup.indexOf("20261106013216_manage_operator_meeting_partner_requests.sql"),
+    "operator migration must follow older migrations in filename order",
+  );
 });
 
 test("isolated runner proves same-requester CAS and unrelated requester progress", () => {
@@ -40,4 +45,6 @@ test("runtime scenario proves audit ACL, rollback, member RPC and court immutabi
   assert.match(scenario, /OPERATOR_PARTNER_FAILED_WRITE_AUDITED/);
   assert.match(scenario, /OPERATOR_PARTNER_CHANGED_COURTS/);
   assert.match(scenario, /set_meeting_partner_request\(uuid,uuid,bigint\)/);
+  assert.match(scenario, /OPERATOR_AUDIT_MEMBER_DELETE_BLOCKED/);
+  assert.match(scenario, /OPERATOR_AUDIT_MEETING_DELETE_BLOCKED/);
 });

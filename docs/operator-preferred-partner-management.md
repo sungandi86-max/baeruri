@@ -4,7 +4,7 @@
 
 ## 적용 순서
 
-1. 배포 대상 커밋과 migration inventory를 고정하고 격리 PostgreSQL 계약 검증 결과를 확인한다.
+1. 배포 대상 커밋과 migration inventory를 고정하고 격리 PostgreSQL 계약 검증 결과를 확인한다. 이 기능 브랜치는 배포 기준 67개에 additive migration 1개를 더한 총 68개이며 마지막 파일은 `20261106013216_manage_operator_meeting_partner_requests.sql`이다.
 2. additive migration `20261106013216_manage_operator_meeting_partner_requests.sql`을 먼저 적용한다.
 3. 운영진 context/mutation RPC의 signature, `authenticated` EXECUTE, `anon`/`PUBLIC` 거부, audit ACL을 확인한다.
 4. 그 뒤 동일 커밋의 클라이언트를 배포한다.
@@ -12,11 +12,15 @@
 
 클라이언트를 migration보다 먼저 배포하면 새 RPC가 없어 기능이 실패하므로 순서를 바꾸지 않는다. 운영 DB 적용과 Production 배포는 별도 승인 대상이다.
 
+검증된 migration SHA-256은 `b64d9e62bd5712e20d9a3eb0dff7a70b099143b0033cb30093bfede2c393a60f`이다. 적용 패키지의 파일 개수·마지막 파일명·해시가 하나라도 다르면 중단한다.
+
 ## Rollback
 
 1. 문제가 발생하면 먼저 클라이언트를 직전 배포 커밋으로 되돌린다.
 2. migration은 additive이며 기존 회원 RPC와 기존 데이터 경로를 변경하지 않으므로 비활성 상태로 남겨도 기존 클라이언트 동작에 영향이 없다.
 3. audit 및 요청 데이터를 임의 삭제하거나 migration을 역적용하지 않는다. DB 제거가 필요하면 별도 데이터 보존·권한 검토와 승인을 거친다.
+
+감사 행은 기존 파트너 요청·출석 자식 데이터와 동일하게 정모 또는 참조 회원이 물리 삭제될 때 함께 정리된다. 감사 FK가 기존 정모·회원 삭제를 새로 차단하지 않도록 격리 PostgreSQL에서 실제 삭제를 검증한다.
 
 ## 검증 범위
 

@@ -226,6 +226,48 @@ begin
 end;
 $permission$;
 
+-- Audit history follows the existing partner/attendance child-row lifecycle and
+-- must never prevent an authorized physical meeting or member deletion.
+insert into public.meeting_partner_request_audit(
+  id,meeting_id,requester_id,old_partner_id,new_partner_id,
+  old_request_version,new_request_version,operator_member_id,action
+) values (
+  '50000000-0000-0000-0000-000000000025',
+  '10000000-0000-0000-0000-000000000001',
+  '20000000-0000-0000-0000-000000000025',null,
+  '20000000-0000-0000-0000-000000000001',0,1,
+  '20000000-0000-0000-0000-000000000001','set'
+);
+delete from public.members where id='20000000-0000-0000-0000-000000000025';
+do $member_delete$
+begin
+  if exists(select 1 from public.meeting_partner_request_audit where id='50000000-0000-0000-0000-000000000025') then
+    raise exception 'OPERATOR_AUDIT_MEMBER_DELETE_BLOCKED';
+  end if;
+end;
+$member_delete$;
+
+insert into public.saturday_meetings(id,status,court_count)
+values ('10000000-0000-0000-0000-000000000099','open',1);
+insert into public.meeting_partner_request_audit(
+  id,meeting_id,requester_id,old_partner_id,new_partner_id,
+  old_request_version,new_request_version,operator_member_id,action
+) values (
+  '50000000-0000-0000-0000-000000000099',
+  '10000000-0000-0000-0000-000000000099',
+  '20000000-0000-0000-0000-000000000001',null,
+  '20000000-0000-0000-0000-000000000002',0,1,
+  '20000000-0000-0000-0000-000000000001','set'
+);
+delete from public.saturday_meetings where id='10000000-0000-0000-0000-000000000099';
+do $meeting_delete$
+begin
+  if exists(select 1 from public.meeting_partner_request_audit where id='50000000-0000-0000-0000-000000000099') then
+    raise exception 'OPERATOR_AUDIT_MEETING_DELETE_BLOCKED';
+  end if;
+end;
+$meeting_delete$;
+
 select json_build_object(
   'operatorPartnerRuntime','PASS',
   'auditRows',(select count(*) from public.meeting_partner_request_audit),
