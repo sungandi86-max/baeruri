@@ -156,13 +156,13 @@ begin
 end;
 $ineligible$;
 
-insert into public.members(id,name,level,status,member_type,approval_status)
+insert into public.members(id,name,level,status,member_type,approval_status,role)
 values
-  ('20000000-0000-0000-0000-000000000021','합성 미확정 게스트','D','active','guest','approved'),
-  ('20000000-0000-0000-0000-000000000022','합성 확정 게스트','D','active','guest','approved'),
-  ('20000000-0000-0000-0000-000000000023','합성 승인 게스트','D','active','guest','approved'),
-  ('20000000-0000-0000-0000-000000000024','합성 참석 게스트','D','active','guest','approved'),
-  ('20000000-0000-0000-0000-000000000025','합성 무관 게스트','D','active','guest','approved')
+  ('20000000-0000-0000-0000-000000000021','합성 미확정 게스트','D','active','guest','approved','member'),
+  ('20000000-0000-0000-0000-000000000022','합성 확정 게스트','D','active','guest','approved','member'),
+  ('20000000-0000-0000-0000-000000000023','합성 승인 게스트','D','active','guest','approved','member'),
+  ('20000000-0000-0000-0000-000000000024','합성 참석 게스트','D','active','guest','approved','member'),
+  ('20000000-0000-0000-0000-000000000025','합성 무관 게스트','D','active','guest','approved','member')
 on conflict(id) do update set status='active',member_type='guest',approval_status='approved';
 insert into public.guest_applications(id,meeting_id,member_id,status,confirmed_at,note)
 values

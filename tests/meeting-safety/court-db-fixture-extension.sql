@@ -5,6 +5,7 @@ alter table public.court_wait_queue add column if not exists status text not nul
 alter table public.court_wait_queue add column if not exists joined_at timestamptz not null default now();
 alter table public.court_wait_queue add column if not exists updated_at timestamptz not null default now();
 alter table public.members add column if not exists name text not null default '합성 회원';
+alter table public.members add column if not exists level text not null default 'D';
 alter table public.members add column if not exists member_type text not null default 'sponsor';
 alter table public.saturday_meetings add column if not exists meeting_date date not null default (now() at time zone 'Asia/Seoul')::date;
 create table if not exists public.guest_applications(
