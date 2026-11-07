@@ -97,10 +97,10 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   const serverGameResults = selectCompletedCourtMatchHistory(buildServerCourtMatchReadModels(gameHistoryDirectory.matches, { meetingIds: [selectedEvent?.id] }));
   const drawRecommendProps = {
     preferredStatuses: court.preferredStatuses, preferredError: court.preferredError,
-    next, activeQueue, currentCourtPlayers, partnerRequests,
+    next: safeNext, activeQueue: availableQueue, currentCourtPlayers, partnerRequests,
     partnerA, setPartnerA, partnerB, setPartnerB,
     partnerRequestType, setPartnerRequestType,
-    addPartnerRequest, removePartnerRequest, startGame,
+    addPartnerRequest, removePartnerRequest, startGame: safeStartGame,
     displayName, displayTeam, teamScore, getGender,
     matchType, nextHasUnknownGuestGender,
     saving: courtSaving,
@@ -112,6 +112,11 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     disabled: !queueWritable || courtSaving,
   };
   const reservedPlayers = new Set(manualPlanDirectory.rows.flatMap((plan) => plan.players || []));
+  const safeNext = next && [...(next.a || []), ...(next.b || [])].some((player) => reservedPlayers.has(player)) ? null : next;
+  const safeStartGame = () => {
+    if (!safeNext) return showToast("예정 경기 선수는 자동대진에 중복 편성할 수 없어요.", "amber");
+    return startGame();
+  };
   const availableQueue = activeQueue.filter((player) => !currentCourtPlayers.includes(player) && !reservedPlayers.has(player));
   const manualMatchProps = {
     activeQueue: availableQueue, manualPlayers, setManualPlayers, startManualGame,
@@ -183,11 +188,11 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
             <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           </section>
 
-          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} />
+          <NextMatchQueue next={safeNext} displayTeam={displayTeam} startGame={safeStartGame} canManage={canManage} saving={courtSaving} />
         </div>
 
         <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
-          <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
+          <QuickMatchActions activeQueue={availableQueue} paused={paused} next={safeNext} startGame={safeStartGame} partnerRequests={partnerRequests} saving={courtSaving} />
           <ManualMatchDetails {...manualMatchProps} />
 
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
@@ -210,14 +215,14 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
       </section>
 
       <OperatorCourtSummary court={court} votes={votes} attendance={attendance} />
-      <div className="xl:hidden"><QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving || courtLoading} /></div>
+      <div className="xl:hidden"><QuickMatchActions activeQueue={availableQueue} paused={paused} next={safeNext} startGame={safeStartGame} partnerRequests={partnerRequests} saving={courtSaving || courtLoading} /></div>
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <div className="min-w-0 space-y-6">
           <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} onRetry={retryCourtConnection} />
           <div className="[&_button]:min-h-12"><CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} /></div>
           <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
-          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} />
+          <NextMatchQueue next={safeNext} displayTeam={displayTeam} startGame={safeStartGame} canManage={canManage} saving={courtSaving} />
           {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
           {canManage ? <div className="space-y-3 xl:hidden">
             <ManualMatchDetails {...manualMatchProps} />
@@ -230,7 +235,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
           </div>
         </div>
         {canManage ? <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
-          <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
+          <QuickMatchActions activeQueue={availableQueue} paused={paused} next={safeNext} startGame={safeStartGame} partnerRequests={partnerRequests} saving={courtSaving} />
           <ManualMatchDetails {...manualMatchProps} />
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} />
