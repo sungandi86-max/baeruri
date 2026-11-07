@@ -95,6 +95,21 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   };
   const gameHistoryDirectory = useCourtMatchHistory({ events: selectedEvent ? [selectedEvent] : [], enabled: supabaseMode });
   const serverGameResults = selectCompletedCourtMatchHistory(buildServerCourtMatchReadModels(gameHistoryDirectory.matches, { meetingIds: [selectedEvent?.id] }));
+  const reservedPlayers = new Set(manualPlanDirectory.rows.flatMap((plan) => plan.players || []));
+  const safeNext = next && [...(next.a || []), ...(next.b || [])].some((player) => reservedPlayers.has(player)) ? null : next;
+  const safeStartGame = () => {
+    if (!safeNext) return showToast("예정 경기 선수는 자동대진에 중복 편성할 수 없어요.", "amber");
+    return startGame();
+  };
+  const availableQueue = activeQueue.filter((player) => !currentCourtPlayers.includes(player) && !reservedPlayers.has(player));
+  const manualMatchProps = {
+    activeQueue: availableQueue, manualPlayers, setManualPlayers, startManualGame,
+    saveManualPlan, displayName, getLevel, saving: courtSaving || manualPlanDirectory.saving,
+    plans: manualPlanDirectory.rows, plansLoading: manualPlanDirectory.loading,
+    plansError: manualPlanDirectory.error, planMessage: manualPlanMessage,
+    onStartPlan: startSavedPlan, onCancelPlan: cancelSavedPlan, activeCourts,
+    serverMode: supabaseMode,
+  };
   const drawRecommendProps = {
     preferredStatuses: court.preferredStatuses, preferredError: court.preferredError,
     next: safeNext, activeQueue: availableQueue, currentCourtPlayers, partnerRequests,
@@ -110,21 +125,6 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     removeQueue, addQueue, manualName, setManualName,
     displayName, getGender, getScore, getWaitMinutes,
     disabled: !queueWritable || courtSaving,
-  };
-  const reservedPlayers = new Set(manualPlanDirectory.rows.flatMap((plan) => plan.players || []));
-  const safeNext = next && [...(next.a || []), ...(next.b || [])].some((player) => reservedPlayers.has(player)) ? null : next;
-  const safeStartGame = () => {
-    if (!safeNext) return showToast("예정 경기 선수는 자동대진에 중복 편성할 수 없어요.", "amber");
-    return startGame();
-  };
-  const availableQueue = activeQueue.filter((player) => !currentCourtPlayers.includes(player) && !reservedPlayers.has(player));
-  const manualMatchProps = {
-    activeQueue: availableQueue, manualPlayers, setManualPlayers, startManualGame,
-    saveManualPlan, displayName, getLevel, saving: courtSaving || manualPlanDirectory.saving,
-    plans: manualPlanDirectory.rows, plansLoading: manualPlanDirectory.loading,
-    plansError: manualPlanDirectory.error, planMessage: manualPlanMessage,
-    onStartPlan: startSavedPlan, onCancelPlan: cancelSavedPlan, activeCourts,
-    serverMode: supabaseMode,
   };
   useEffect(() => { setCourtCountError(""); }, [selectedEvent?.id, selectedEvent?.courtCount]);
   const changeCourtCount = async (nextCourtCount) => {
