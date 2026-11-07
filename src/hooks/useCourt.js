@@ -141,7 +141,8 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   };
   const displayPlayerWithLevel = (identity) => {
     const level = getLevel(identity);
-    return level ? `${displayName(identity)} (${level})` : displayName(identity);
+    const age = String(getAgeGroup(identity) || "").replace("대", "");
+    return level || age ? `${displayName(identity)} ${age}${level}` : displayName(identity);
   };
   const displayTeam = (team) => team.map(displayPlayerWithLevel).join(" + ");
   const teamScore = (team) => team.reduce((sum, identity) => sum + getScore(identity), 0);
