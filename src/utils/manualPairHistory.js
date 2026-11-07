@@ -32,11 +32,12 @@ export function getManualPairHistory(matches = [], players = []) {
   }).length : 0;
   const latestQuartet = full ? [...completed].reverse().find((match) => ids.every((id) => rosterOf(match).includes(id))) : null;
   const recentQuartet = Boolean(latestQuartet && completed.slice(-3).some((match) => match.id === latestQuartet.id));
+  const playerTotals = Object.fromEntries([...new Set(completed.flatMap(rosterOf).filter(Boolean))].map((id) => [id, completed.filter((match) => rosterOf(match).includes(id)).length]));
   const warnings = [];
-  if (lastSamePair(ids[0], ids[1])) warnings.push("A팀 두 선수는 직전 출전 경기에서도 파트너였어요.");
-  else if (a >= 2) warnings.push(`A팀 두 선수는 오늘 이미 ${a}경기 파트너였어요.`);
-  if (lastSamePair(ids[2], ids[3])) warnings.push("B팀 두 선수는 직전 출전 경기에서도 파트너였어요.");
-  else if (b >= 2) warnings.push(`B팀 두 선수는 오늘 이미 ${b}경기 파트너였어요.`);
-  if (quartetCount > 0) warnings.push(`같은 네 명이 오늘 이미 ${quartetCount}경기 함께 뛰었어요.${recentQuartet ? " 최근 3경기 안에도 이 조합이 있었어요." : ""}`);
-  return { teamA: a, teamB: b, quartetCount, recentQuartet, warnings, complete: full };
+  if (lastSamePair(ids[0], ids[1])) warnings.push("A팀 방금도 같이 했어요.");
+  else if (a >= 2) warnings.push(`A팀 오늘 같이 ${a}게임 했어요.`);
+  if (lastSamePair(ids[2], ids[3])) warnings.push("B팀 방금도 같이 했어요.");
+  else if (b >= 2) warnings.push(`B팀 오늘 같이 ${b}게임 했어요.`);
+  if (quartetCount > 0) warnings.push(`이 4명 오늘 ${quartetCount}번 붙었어요.${recentQuartet ? " 아까도 한 게임이에요." : ""}`);
+  return { teamA: a, teamB: b, quartetCount, recentQuartet, warnings, complete: full, playerTotals };
 }
