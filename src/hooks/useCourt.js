@@ -25,6 +25,8 @@ export { resolveExternalCourtEventId } from "./court/courtModel";
 export function useCourt({ members, events, votes, attendance, currentMember = null, canManage = false, eventId = "", onEventChange = null }) {
   const showToast = useToast();
   const latest = useRef(null);
+  // Keep the shown automatic lineup stable across unrelated court completions.
+  const pinnedAutoRecommendation = useRef(null);
   const state = useCourtState(eventId || events[0]?.id || "");
   const externalEventId = useRef(eventId);
   const selectedEvent = events.find((event) => String(event.id) === String(state.selectedEventId)) || events[0];
@@ -179,7 +181,30 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const recommendationQueue = supabaseMode ? availableParticipantQueue(participation.rows, activeQueue, supabaseCourt.matches) : activeQueue;
   const recommendedNext = makeNext({ activeQueue: recommendationQueue, activeCourts, recentPairs: state.recentPairs, gameResults: state.gameResults, partnerRequests: [...preferredPlan.requests, ...eventPartnerRequests], forbiddenPartnerPairs: preferredPlan.forbiddenPairs, selectedEventId: selectedEvent?.id, members, guestDetails: state.guestDetails, queueJoinedAt: state.queueJoinedAt, nowTick: state.nowTick, matchType: state.matchType, supportBeginner: false, levelScores: LEVEL_SCORES });
   const waitingMatch = supabaseMode ? supabaseCourt.matches.find((match) => match.status === "waiting") : null;
-  const next = waitingMatch ? toCourtRecommendation(waitingMatch) : supabaseMode && !canManage ? null : recommendedNext;
+  const pin = pinnedAutoRecommendation.current;
+  const currentMeetingId = String(selectedEvent?.id || "");
+  const eligibleQueue = new Set(recommendationQueue.map(String));
+  const pinPlayers = pin ? [...pin.a, ...pin.b] : [];
+  const pinnedLineupValid = pin?.meetingId === currentMeetingId
+    && pinPlayers.length === 4
+    && pinPlayers.every((id) => eligibleQueue.has(String(id)))
+    && !waitingMatch;
+  if (!pinnedLineupValid) pinnedAutoRecommendation.current = null;
+  if (!waitingMatch && canManage && recommendedNext && !pinnedAutoRecommendation.current) {
+    pinnedAutoRecommendation.current = {
+      meetingId: currentMeetingId,
+      a: [...recommendedNext.a],
+      b: [...recommendedNext.b],
+      requestedPairApplied: recommendedNext.requestedPairApplied,
+      requestedPair: recommendedNext.requestedPair,
+    };
+  }
+  const pinned = pinnedAutoRecommendation.current;
+  const availableCourt = activeCourts.find((court) => court.status !== "경기중");
+  const next = waitingMatch ? toCourtRecommendation(waitingMatch)
+    : supabaseMode && !canManage ? null
+    : pinned ? { ...pinned, court: availableCourt?.name || "대기" } : null;
+  const clearPinnedRecommendation = () => { pinnedAutoRecommendation.current = null; };
   const nextHasUnknownGuestGender = next ? [...next.a, ...next.b].some((name) => getGender(name) === "게스트") : false;
   const resolveMemberId = (identity) => resolveCanonicalQueueMemberId({ identity, members, approvedMembers: supabaseCourt.approvedMembers });
   const queueWritable = !supabaseMode || (canManage && supabaseQueue.source === "remote");
@@ -189,7 +214,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const getCurrentState = () => latest.current;
 
   const queueActions = createQueueActions({ getCurrentState, safeCourts, activeCourts, attendance, clearQueueJoined, displayName, guestDetails: state.guestDetails, legacyPaused: state.legacyPaused, manualName: state.manualName, markQueueJoined, members, paused, queue, resolveMemberId, selectedEvent, setCourts: supabaseMode ? state.setCourts : setLocalCourts, setLegacyPaused: state.setLegacyPaused, setManualName: state.setManualName, setQueue, showToast, supabaseMode, supabaseQueue, votes });
-  const gameActions = createGameActions({ preferredContext: { ...preferredContext, ready: preferredContext.ready && participation.ready }, getCurrentState, members, guestDetails: state.guestDetails, isParticipantEligible, activeCourts, activeQueue, canManage, clearQueueJoined, currentCourtPlayers, displayName, manualPlayers: state.manualPlayers, markQueueJoined, matchType: state.matchType, next, queueWritable, resolveMemberId, safeCourts, selectedEvent, setCourts: supabaseMode ? state.setCourts : setLocalCourts, setGameResults: state.setGameResults, setManualPlayers: state.setManualPlayers, setPartnerRequests: state.setPartnerRequests, setQueue, setRecentPairs: state.setRecentPairs, showToast, supabaseCourt, supabaseMode, supabaseQueue });
+  const gameActions = createGameActions({ preferredContext: { ...preferredContext, ready: preferredContext.ready && participation.ready }, clearPinnedRecommendation, getCurrentState, members, guestDetails: state.guestDetails, isParticipantEligible, activeCourts, activeQueue, canManage, clearQueueJoined, currentCourtPlayers, displayName, manualPlayers: state.manualPlayers, markQueueJoined, matchType: state.matchType, next, queueWritable, resolveMemberId, safeCourts, selectedEvent, setCourts: supabaseMode ? state.setCourts : setLocalCourts, setGameResults: state.setGameResults, setManualPlayers: state.setManualPlayers, setPartnerRequests: state.setPartnerRequests, setQueue, setRecentPairs: state.setRecentPairs, showToast, supabaseCourt, supabaseMode, supabaseQueue });
   const recordActions = createRecordActions({ partnerA: state.partnerA, partnerB: state.partnerB, partnerRequestType: state.partnerRequestType, safePartnerRequests, selectedEvent, setGameResults: state.setGameResults, setPartnerA: state.setPartnerA, setPartnerB: state.setPartnerB, setPartnerRequestType: state.setPartnerRequestType, setPartnerRequests: state.setPartnerRequests, showToast });
   const manualQueueMembers = members.filter((member) => member.status !== "탈퇴" && getRealName(member) && (getBaeruriMemberType(member) !== "게스트" || votes?.[selectedEvent?.id]?.[member.id] === "참석"));
 
