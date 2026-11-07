@@ -31,3 +31,13 @@ export async function manageMemberAttendance({ meetingId, memberId, attendanceTy
   if (error) throw error;
   return Array.isArray(data) ? data[0] : data;
 }
+
+export async function undoMemberCheckIn({ meetingId, memberId }) {
+  if (!supabase) throw new Error("SUPABASE_NOT_CONFIGURED");
+  const { data, error } = await supabase.rpc("undo_member_checkin", {
+    target_meeting_id: meetingId,
+    target_member_id: memberId,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
