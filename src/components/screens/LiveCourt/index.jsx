@@ -2,6 +2,7 @@ import React, { useEffect, useId, useState } from "react";
 import { canReduceCourtCount } from "../../../hooks/court/courtModel";
 import { useCourt } from "../../../hooks/useCourt";
 import { useCourtMatchHistory } from "../../../hooks/useCourtMatchHistory";
+import { useCourtManualPlans } from "../../../hooks/useCourtManualPlans";
 import { useToast } from "../../../hooks/useToast";
 import { getMeetingMutationErrorMessage } from "../../../services/meetings";
 import { buildServerCourtMatchReadModels, selectCompletedCourtMatchHistory } from "../../../services/courtMatchHistoryModel";
@@ -69,6 +70,29 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     hasCourtMatches,
     queueWritable,
   } = court;
+  const manualPlanDirectory = useCourtManualPlans({ meetingId: selectedEvent?.id || null, enabled: supabaseMode && canMutate && Boolean(selectedEvent?.id) });
+  const [manualPlanMessage, setManualPlanMessage] = useState("");
+  const saveManualPlan = async () => {
+    setManualPlanMessage("");
+    const players = manualPlayers.filter(Boolean);
+    if (!queueWritable || players.length !== 4 || new Set(players).size !== 4) {
+      setManualPlanMessage("현재 대기 중인 서로 다른 선수 4명을 선택해주세요.");
+      return;
+    }
+    const result = await manualPlanDirectory.create(players);
+    setManualPlanMessage(result.message);
+    if (result.ok) setManualPlayers(["", "", "", ""]);
+  };
+  const startSavedPlan = async (planId, courtNumber) => {
+    const result = await manualPlanDirectory.start(planId, courtNumber);
+    setManualPlanMessage(result.message);
+    if (result.ok) await retryCourtConnection();
+  };
+  const cancelSavedPlan = async (planId) => {
+    if (!window.confirm("이 예정 경기를 취소할까요? 선수들은 대기열에 남아 있습니다.")) return;
+    const result = await manualPlanDirectory.cancel(planId);
+    setManualPlanMessage(result.message);
+  };
   const gameHistoryDirectory = useCourtMatchHistory({ events: selectedEvent ? [selectedEvent] : [], enabled: supabaseMode });
   const serverGameResults = selectCompletedCourtMatchHistory(buildServerCourtMatchReadModels(gameHistoryDirectory.matches, { meetingIds: [selectedEvent?.id] }));
   const drawRecommendProps = {
@@ -87,7 +111,16 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     displayName, getGender, getScore, getWaitMinutes,
     disabled: !queueWritable || courtSaving,
   };
-  const availableQueue = activeQueue.filter((player) => !currentCourtPlayers.includes(player));
+  const reservedPlayers = new Set(manualPlanDirectory.rows.flatMap((plan) => plan.players || []));
+  const availableQueue = activeQueue.filter((player) => !currentCourtPlayers.includes(player) && !reservedPlayers.has(player));
+  const manualMatchProps = {
+    activeQueue: availableQueue, manualPlayers, setManualPlayers, startManualGame,
+    saveManualPlan, displayName, getLevel, saving: courtSaving || manualPlanDirectory.saving,
+    plans: manualPlanDirectory.rows, plansLoading: manualPlanDirectory.loading,
+    plansError: manualPlanDirectory.error, planMessage: manualPlanMessage,
+    onStartPlan: startSavedPlan, onCancelPlan: cancelSavedPlan, activeCourts,
+    serverMode: supabaseMode,
+  };
   useEffect(() => { setCourtCountError(""); }, [selectedEvent?.id, selectedEvent?.courtCount]);
   const changeCourtCount = async (nextCourtCount) => {
     if (!selectedEvent || !onUpdateCourtCount || Number(selectedEvent.courtCount) === nextCourtCount) return;
@@ -155,7 +188,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 
         <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
           <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
-          <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} getLevel={getLevel} saving={courtSaving} />
+          <ManualMatchDetails {...manualMatchProps} />
 
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
@@ -187,7 +220,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} />
           {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
           {canManage ? <div className="space-y-3 xl:hidden">
-            <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} getLevel={getLevel} saving={courtSaving} />
+            <ManualMatchDetails {...manualMatchProps} />
             <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
             <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
             <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} />
@@ -198,7 +231,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         </div>
         {canManage ? <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
           <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
-          <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} getLevel={getLevel} saving={courtSaving} />
+          <ManualMatchDetails {...manualMatchProps} />
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} />
         </aside> : null}
