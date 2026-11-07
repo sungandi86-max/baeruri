@@ -6,6 +6,7 @@ import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { exportLocalPrototype, importLocalPrototype } from "../../utils/backup";
 import { AppAdminAuthDialog } from "./AppAdminAuthDialog";
 import { AppScreenRouter } from "./AppScreenRouter";
+import { CopyrightFooter } from "./CopyrightFooter";
 import { BottomNavigation, DesktopSidebar, MobileHeader } from "./AppShellNavigation";
 import { NotificationMutationNotice } from "../ui/NotificationBell";
 import { usePendingMembers } from "../../hooks/usePendingMembers";
@@ -280,6 +281,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
 
       <main ref={mainScrollRef} id="main-content" className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 sm:px-6 sm:py-8 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14">
         <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />
+        <CopyrightFooter />
       </main>
 
       {activeTab !== "알림센터" ? <NotificationMutationNotice message={notificationDirectory.mutationErrorMessage} onOpen={() => setActiveTab("알림센터")} /> : null}

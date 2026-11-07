@@ -1,4 +1,9 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "codex/copyright-footer": false
+    }
+  },
   "headers": [
     {
       "source": "/sw.js",

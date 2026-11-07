@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { CopyrightFooter } from "../layout/CopyrightFooter";
 import { isValidBirthDate } from "../../utils/identity";
 import { removeMemberAvatar, uploadMemberAvatar } from "../../lib/memberAvatars";
 import { supabase } from "../../lib/supabase";
@@ -154,6 +155,7 @@ export function MemberProfileForm({ authUser, existingMember = null, onSubmitted
           <button type="submit" disabled={saving} className="mt-5 min-h-12 w-full rounded-2xl bg-baeruri-pink-strong px-5 text-sm font-bold text-white disabled:opacity-60">{saving ? "저장 중" : existingMember ? "정보 보완하기" : "가입 신청하기"}</button>
           <button type="button" onClick={onSignOut} className="mt-3 min-h-12 w-full rounded-2xl border border-baeruri-border text-sm font-semibold text-baeruri-secondary">로그아웃</button>
         </form>
+        <CopyrightFooter />
       </div>
     </main>
   );

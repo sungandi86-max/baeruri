@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Button } from "../ui/Button";
 import { Card, CardContent } from "../ui/Card";
 import { PromoPoster } from "../ui/PromoPoster";
+import { CopyrightFooter } from "../layout/CopyrightFooter";
 
 export function AuthStatusScreen({ mode, configured = true, errorMessage = "", onPrimary, onSignOut }) {
   const [working, setWorking] = useState(false);
@@ -15,15 +16,15 @@ export function AuthStatusScreen({ mode, configured = true, errorMessage = "", o
 
   if (mode === "signedOut") {
     return (
-      <main className="min-h-[100dvh] bg-baeruri-background px-4 py-3 text-baeruri-text sm:px-6 sm:py-6 min-[1024px]:py-5">
-        <section className="mx-auto w-full max-w-lg min-[1024px]:max-w-[1320px]" aria-live="polite">
+      <main className="flex min-h-[100dvh] flex-col bg-baeruri-background px-4 py-3 text-baeruri-text sm:px-6 sm:py-6 min-[1024px]:py-5">
+        <section className="mx-auto w-full max-w-lg flex-1 min-[1024px]:max-w-[1320px]" aria-live="polite">
           <header className="flex h-12 items-center min-[1024px]:h-14">
             <span className="baeruri-logo-crop baeruri-logo-crop-landing">
               <img src="/brand/baeruri-logo.png" alt="TEAM BAERURI" width="800" height="800" />
             </span>
           </header>
 
-          <div className="min-[1024px]:mt-3 min-[1024px]:grid min-[1024px]:min-h-[calc(100dvh-88px)] min-[1024px]:grid-cols-[minmax(0,clamp(520px,48vw,620px))_minmax(0,1fr)] min-[1024px]:items-start min-[1024px]:gap-10">
+          <div className="min-[1024px]:mt-3 min-[1024px]:grid min-[1024px]:grid-cols-[minmax(0,clamp(520px,48vw,620px))_minmax(0,1fr)] min-[1024px]:items-start min-[1024px]:gap-10">
             <PromoPoster className="mt-2 min-[1024px]:mt-0" />
 
             <div className="min-[1024px]:max-w-2xl min-[1024px]:pt-8">
@@ -51,12 +52,13 @@ export function AuthStatusScreen({ mode, configured = true, errorMessage = "", o
             </div>
           </div>
         </section>
+        <div className="mx-auto w-full max-w-lg min-[1024px]:max-w-[1320px]"><CopyrightFooter /></div>
       </main>
     );
   }
 
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center bg-baeruri-background px-4 py-8 text-baeruri-text">
+    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-baeruri-background px-4 py-8 text-baeruri-text">
       <section className="w-full max-w-md" aria-live="polite">
         <Card className="rounded-[24px] shadow-sm">
           <CardContent className="p-6 text-center sm:p-8">
@@ -73,6 +75,7 @@ export function AuthStatusScreen({ mode, configured = true, errorMessage = "", o
           </CardContent>
         </Card>
       </section>
+      <div className="w-full max-w-md"><CopyrightFooter /></div>
     </main>
   );
 }
