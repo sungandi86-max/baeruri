@@ -53,11 +53,12 @@ export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue
             const firstOpenCourt = openCourts[0]?.name || "";
             const courtName = selectedCourt[plan.id] || firstOpenCourt;
             const selectedIsOpen = openCourts.some((court) => court.name === courtName);
+            const playersAvailable = plan.players.every((id) => activeQueue.includes(id));
             const allPlayersWaiting = plan.players.every((id) => activeQueue.includes(id));
             const courtNumber = Number.parseInt(courtName, 10);
             return <div key={plan.id} className="rounded-2xl border border-baeruri-border bg-baeruri-background p-3">
               <div className="flex items-center justify-between gap-2"><b className="text-sm">예정 경기 {index + 1}</b><span className="text-xs text-baeruri-muted">{!allPlayersWaiting ? "선수 경기 종료 대기" : openCourts.length ? "코트 선택 후 시작" : "코트 사용 중"}</span></div>
-              <p className="mt-2 break-keep text-xs font-semibold leading-5">{plan.players.slice(0, 2).map((id) => `${displayName(id)}${getLevel?.(id) ? ` (${getLevel(id)})` : ""}`).join(" + ")} vs {plan.players.slice(2).map((id) => `${displayName(id)}${getLevel?.(id) ? ` (${getLevel(id)})` : ""}`).join(" + ")}</p>
+              <p className="mt-2 break-keep text-xs font-semibold leading-5">{plan.players.slice(0, 2).map((id) => `${displayName(id)}${getLevel?.(id) ? ` (${getLevel(id)})` : ""}${currentCourtPlayers.includes(id) ? " · 경기중" : ""}`).join(" + ")} vs {plan.players.slice(2).map((id) => `${displayName(id)}${getLevel?.(id) ? ` (${getLevel(id)})` : ""}${currentCourtPlayers.includes(id) ? " · 경기중" : ""}`).join(" + ")}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <select aria-label={`예정 경기 ${index + 1} 시작 코트`} value={selectedIsOpen ? courtName : ""} disabled={saving || !openCourts.length} onChange={(event) => setSelectedCourt((old) => ({ ...old, [plan.id]: event.target.value }))} className="min-h-12 min-w-0 flex-1 rounded-xl border border-baeruri-border bg-white px-2 text-xs"><option value="">코트 선택</option>{openCourts.map((court) => <option key={court.name} value={court.name}>{court.name}</option>)}</select>
                 <Button disabled={saving || !allPlayersWaiting || !selectedIsOpen || !Number.isInteger(courtNumber)} onClick={() => onStartPlan?.(plan.id, courtNumber)}>경기 시작</Button>
