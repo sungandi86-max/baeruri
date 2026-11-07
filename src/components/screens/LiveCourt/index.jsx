@@ -131,7 +131,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   const manualMatchProps = {
     activeQueue: availableQueue, manualCandidates, currentCourtPlayers,
     manualPlayers, setManualPlayers, startManualGame,
-    saveManualPlan, displayName, getLevel, getWaitMinutes, getPlayerGameCount, manualPairHistory, manualPairHistoryReady, saving: courtSaving || manualPlanDirectory.saving,
+    saveManualPlan, displayName, getLevel, getAgeGroup, getWaitMinutes, getPlayerGameCount, manualPairHistory, manualPairHistoryReady, saving: courtSaving || manualPlanDirectory.saving,
     plans: manualPlanDirectory.rows, plansLoading: manualPlanDirectory.loading,
     plansError: manualPlanDirectory.error, planMessage: manualPlanMessage,
     onStartPlan: startSavedPlan, onCancelPlan: cancelSavedPlan, activeCourts,
