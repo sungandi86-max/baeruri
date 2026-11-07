@@ -62,6 +62,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     displayName,
     displayTeam,
     getLevel,
+    getAgeGroup,
     getGender,
     getScore,
     getWaitMinutes,
@@ -223,7 +224,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
               <span className="text-xs font-semibold text-baeruri-secondary">{activeCourts.length}개 코트</span>
             </div>
             <div className="[&_button]:min-h-12"><CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} /></div>
-            <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
+            <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} getAgeGroup={getAgeGroup} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           </section>
 
           {isAutoMode ? <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} /> : null}
@@ -254,6 +255,10 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         {modeSwitcher}
       </section>
 
+      <div className="space-y-3" aria-label="현재 코트 우선 표시">
+        <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} onRetry={retryCourtConnection} />
+        <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} getAgeGroup={getAgeGroup} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
+      </div>
       <OperatorCourtSummary court={court} votes={votes} attendance={attendance} />
       <div className="space-y-3 xl:hidden">
         {isAutoMode ? <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving || courtLoading} /> : null}
@@ -262,9 +267,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <div className="min-w-0 space-y-6">
-          <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} onRetry={retryCourtConnection} />
           <div className="[&_button]:min-h-12"><CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} /></div>
-          <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           {isAutoMode ? <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} /> : null}
           {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
           {canManage ? <div className="space-y-3 xl:hidden">
