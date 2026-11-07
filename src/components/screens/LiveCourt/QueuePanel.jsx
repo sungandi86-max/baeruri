@@ -10,7 +10,7 @@ const queueStatusOptions = [
   { value: "cancelled", label: "취소" },
 ];
 
-export function QueuePanel({ members, queue, paused, togglePaused, moveQueue, removeQueue, addQueue, manualName, setManualName, displayName, getLevel, getGender, getScore, getWaitMinutes, disabled = false }) {
+export function QueuePanel({ members, queue, paused, togglePaused, moveQueue, removeQueue, addQueue, manualName, setManualName, displayName, getLevel, getGender, getScore, getWaitMinutes, getPlayerGameCount, disabled = false }) {
   const changeQueueStatus = (name, isPaused, status) => {
     if (status === "cancelled") {
       removeQueue(name);
@@ -44,11 +44,11 @@ export function QueuePanel({ members, queue, paused, togglePaused, moveQueue, re
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1">
                         <b className="truncate text-xs">{displayName(name)}</b>
-                        {getLevel?.(name) ? <Badge tone="blue">{getLevel(name)}</Badge> : null}{getLevel?.(name) ? <Badge tone="blue">{getLevel(name)}</Badge> : null}
+                        {getLevel?.(name) ? <Badge tone="blue">{getLevel(name)}</Badge> : null}
                         {getGender(name) && getGender(name) !== "게스트" ? <Badge>{getGender(name)}</Badge> : null}
                         {!isPaused && getWaitMinutes(name) >= 10 ? <Badge tone="amber">우선</Badge> : null}
                       </div>
-                      <p className="mt-1 text-xs leading-5 text-baeruri-muted">대기 {getWaitMinutes(name)}분 · 점수 {getScore(name)}</p>
+                      <p className="mt-1 text-xs leading-5 text-baeruri-muted">대기 {getWaitMinutes(name)}분 · {getPlayerGameCount?.(name) ?? 0}게임 · 점수 {getScore(name)}</p>
                     </div>
                     <label className="shrink-0">
                       <span className="sr-only">{displayName(name)} 대기열 상태</span>
