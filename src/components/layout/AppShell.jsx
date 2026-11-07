@@ -308,10 +308,12 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
 
       <main ref={mainScrollRef} id="main-content" className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 sm:px-6 sm:py-8 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14">
         {(activeTab === "현장모드" || activeTab === "참석관리" || activeTab === "자동대진") && Boolean(actualPermissions.attendanceManage) ? (
-          <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
-            {lastFieldRefresh ? <span className="text-xs text-baeruri-muted">마지막 새로고침 {new Date(lastFieldRefresh).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span> : null}
-            {(activeTab === "현장모드" || activeTab === "자동대진") ? <button type="button" onClick={() => window.dispatchEvent(new Event("baeruri:sync-field-attendance"))} className="min-h-12 rounded-2xl border border-baeruri-pink bg-baeruri-pink-soft px-3 text-sm font-semibold text-baeruri-pink" aria-label="현장 출석자 동기화">출석자 동기화</button> : null}
-            <button type="button" onClick={refreshFieldData} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-3 text-sm font-semibold text-baeruri-secondary" aria-label="현장운영 새로고침">↻ 새로고침</button>
+          <div className="mb-4 flex min-w-0 items-center justify-end gap-2">
+            {lastFieldRefresh ? <span className="mr-auto min-w-0 text-[10px] leading-tight text-baeruri-muted sm:text-xs">갱신 {new Date(lastFieldRefresh).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span> : null}
+            <div className="ml-auto flex min-w-0 shrink-0 flex-nowrap items-center gap-2">
+              {(activeTab === "현장모드" || activeTab === "자동대진") ? <button type="button" onClick={() => window.dispatchEvent(new Event("baeruri:sync-field-attendance"))} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl border border-baeruri-pink bg-baeruri-pink-soft px-2.5 text-xs font-semibold text-baeruri-pink sm:px-3 sm:text-sm" aria-label="현장 출석자 동기화">출석자 동기화</button> : null}
+              <button type="button" onClick={refreshFieldData} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl border border-baeruri-border bg-white px-2.5 text-xs font-semibold text-baeruri-secondary sm:px-3 sm:text-sm" aria-label="현장운영 새로고침">↻ 새로고침</button>
+            </div>
           </div>
         ) : null}
         <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />
