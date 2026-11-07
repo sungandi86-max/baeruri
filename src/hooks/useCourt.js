@@ -127,6 +127,13 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     const guest = findGuest(identity);
     return guest ? guest.gender || "게스트" : findMember(identity)?.gender || "";
   };
+  const getAgeGroup = (identity) => {
+    const member = findMember(identity) || supabaseCourt.memberMap.get(String(identity))
+      || supabaseCourt.approvedMembers.find((item) => String(item.id) === String(identity));
+    const year = Number(member?.birth_year || String(member?.birth_date || "").slice(0, 4));
+    if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear()) return "";
+    return `${Math.floor((new Date().getFullYear() - year) / 10) * 10}대`;
+  };
   const getLevel = (identity) => {
     const member = findMember(identity);
     const guest = findGuest(identity);
@@ -201,7 +208,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     queue, activeQueue, paused, safeCourts, activeCourts, currentCourtPlayers, next, nextHasUnknownGuestGender,
     preferredStatuses: preferredPlan.statuses, preferredError: preferredContext.error,
     gameResults: state.gameResults, partnerRequests: eventPartnerRequests, selectedEvent, manualQueueMembers,
-    displayName, displayTeam, getLevel, getGender, getScore, getWaitMinutes, teamScore, formatElapsed,
+    displayName, displayTeam, getLevel, getAgeGroup, getGender, getScore, getWaitMinutes, teamScore, formatElapsed,
     ...queueActions, ...gameActions, ...recordActions,
     participation, recommendationCount: recommendationQueue.length, supabaseMode, queueWritable,
     courtLoading: supabaseCourt.loading || Boolean(supabaseCourt.meeting && supabaseQueue.loading),
