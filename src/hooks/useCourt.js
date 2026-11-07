@@ -128,11 +128,23 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     return guest ? guest.gender || "게스트" : findMember(identity)?.gender || "";
   };
   const getAgeGroup = (identity) => {
-    const member = findMember(identity) || supabaseCourt.memberMap.get(String(identity))
-      || supabaseCourt.approvedMembers.find((item) => String(item.id) === String(identity));
-    const year = Number(member?.birth_year || String(member?.birth_date || "").slice(0, 4));
-    if (!Number.isInteger(year) || year < 1900 || year > new Date().getFullYear()) return "";
-    return `${Math.floor((new Date().getFullYear() - year) / 10) * 10}대`;
+    const id = String(typeof identity === "object" ? identity?.id || identity?.member_id || "" : identity);
+    // The public member directory may not include birth_year. Prefer a populated
+    // year from the authenticated court roster rather than stopping at a partial record.
+    const candidates = [
+      supabaseCourt.memberMap.get(id),
+      supabaseCourt.approvedMembers.find((item) => String(item.id) === id),
+      findMember(id),
+      typeof identity === "object" ? identity : null,
+    ];
+    const currentYear = new Date().getFullYear();
+    for (const member of candidates) {
+      if (!member) continue;
+      const year = Number(member.birth_year || String(member.birth_date || "").slice(0, 4));
+      if (Number.isInteger(year) && year >= 1900 && year <= currentYear)
+        return `${Math.floor((currentYear - year) / 10) * 10}대`;
+    }
+    return "";
   };
   const getLevel = (identity) => {
     const member = findMember(identity);
