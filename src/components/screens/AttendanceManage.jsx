@@ -16,7 +16,7 @@ import { useOperatorMeetingPartners } from "../../hooks/useOperatorMeetingPartne
 import { OperatorMeetingSelector } from "../ui/OperatorMeetingSelector";
 import { isPastOperatorMeeting, resolveOperatorMeetingId } from "../../utils/operatorMeetingSelection";
 
-export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, canManage = false, canMutate = canManage, onManageAttendance = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined, eventId = "", onEventChange = null }) {
+export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, canManage = false, canMutate = canManage, onManageAttendance = null, onUndoCheckIn = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined, eventId = "", onEventChange = null }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [notes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
@@ -110,6 +110,22 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
     }
     setAttendance((prev) => ({ ...prev, [keyOf(row)]: status }));
     showToast(`${row.name} ${status} 처리`, status === "출석" ? "green" : status === "노쇼" ? "red" : "amber");
+  };
+
+  const undoCheckIn = async (row) => {
+    if (!canMutateSelectedEvent || attendanceSaving) return;
+    if (!window.confirm(`${row.name}님의 현장 출석을 취소할까요? 참가 신청은 유지되고 경기 대기열에서는 제외됩니다.`)) return;
+    if (onUndoCheckIn && row.member) {
+      const result = await onUndoCheckIn({ meetingId: selectedEvent.id, memberId: row.id });
+      showToast(result.ok ? `${row.name}님 현장 출석을 취소했어요.` : result.message, result.ok ? "green" : "amber");
+      return;
+    }
+    if (onManageAttendance && row.member) {
+      showToast("서버 출석 취소 기능을 사용할 수 없어요. 최신 버전으로 다시 접속해주세요.", "amber");
+      return;
+    }
+    setAttendance((current) => ({ ...current, [keyOf(row)]: null }));
+    showToast(`${row.name}님 현장 출석을 취소했어요.`, "green");
   };
 
   const setApplicationStatus = async (row, vote) => {
@@ -222,7 +238,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
                         <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.waiting)} variant="outline" className="rounded-full">대기</Button>
                         <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">취소</Button>
                       </> : <span className="flex min-h-10 items-center text-xs text-baeruri-muted">{canManage ? "신청 상태는 게스트 모집에서 관리" : "조회 전용"}</span>}
-                      {canManage ? <Button onClick={() => setStatus(row, "출석")} disabled={attendanceSaving || !canMutateSelectedEvent || row.type !== ATTENDANCE_VOTE.confirmed} className="rounded-full bg-baeruri-pink text-white disabled:opacity-40">현장 출석</Button> : null}
+                      {canManage && status === "출석" ? <Button onClick={() => undoCheckIn(row)} disabled={attendanceSaving || !canMutateSelectedEvent} variant="outline" className="rounded-full border-rose-200 text-rose-700 disabled:opacity-40">출석 취소</Button> : canManage ? <Button onClick={() => setStatus(row, "출석")} disabled={attendanceSaving || !canMutateSelectedEvent || row.type !== ATTENDANCE_VOTE.confirmed} className="rounded-full bg-baeruri-pink text-white disabled:opacity-40">현장 출석</Button> : null}
                       {operatorParticipant ? <OperatorPartnerOptionsButton
                         disabled={operatorPartnerDirectory.saving}
                         label={`${operatorParticipant.name} 희망 파트너 옵션 열기`}
