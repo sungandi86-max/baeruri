@@ -32,14 +32,11 @@ export function getManualPairHistory(matches = [], players = []) {
   }).length : 0;
   const latestQuartet = full ? [...completed].reverse().find((match) => ids.every((id) => rosterOf(match).includes(id))) : null;
   const recentQuartet = Boolean(latestQuartet && completed.slice(-3).some((match) => match.id === latestQuartet.id));
-  const sameOpponents = full ? completed.filter((match) => {
-    const roster = rosterOf(match);
-    return ids.every((id) => roster.includes(id))
-      && [ids[0], ids[1]].every((id) => roster.slice(0, 2).includes(id) || roster.slice(2).every((name) => name !== id) === false);
-  }).length : 0;
   const warnings = [];
   if (lastSamePair(ids[0], ids[1])) warnings.push("A팀 두 선수는 직전 출전 경기에서도 파트너였어요.");
+  else if (a >= 2) warnings.push(`A팀 두 선수는 오늘 이미 ${a}경기 파트너였어요.`);
   if (lastSamePair(ids[2], ids[3])) warnings.push("B팀 두 선수는 직전 출전 경기에서도 파트너였어요.");
-  if (recentQuartet) warnings.push(`같은 네 명이 최근 3경기 안에 함께 뛰었어요. (오늘 총 ${quartetCount}경기)`);
+  else if (b >= 2) warnings.push(`B팀 두 선수는 오늘 이미 ${b}경기 파트너였어요.`);
+  if (quartetCount > 0) warnings.push(`같은 네 명이 오늘 이미 ${quartetCount}경기 함께 뛰었어요.${recentQuartet ? " 최근 3경기 안에도 이 조합이 있었어요." : ""}`);
   return { teamA: a, teamB: b, quartetCount, recentQuartet, warnings, complete: full };
 }
