@@ -24,7 +24,7 @@ export function PartnerRequestDetails({ partnerRequests, drawRecommendProps }) {
   );
 }
 
-export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue, currentCourtPlayers = [], manualPlayers, setManualPlayers, startManualGame, saveManualPlan, displayName, getLevel, getWaitMinutes, saving = false, plans = [], plansLoading = false, plansError = "", planMessage = "", onStartPlan, onCancelPlan, activeCourts = [], serverMode = false }) {
+export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue, currentCourtPlayers = [], manualPlayers, setManualPlayers, startManualGame, saveManualPlan, displayName, getLevel, getWaitMinutes, manualPairHistory = null, manualPairHistoryReady = false, saving = false, plans = [], plansLoading = false, plansError = "", planMessage = "", onStartPlan, onCancelPlan, activeCourts = [], serverMode = false }) {
   const labels = ["A팀 선수 1", "A팀 선수 2", "B팀 선수 1", "B팀 선수 2"];
   const openCourts = activeCourts.filter((court) => court.status !== "경기중");
   const [selectedCourt, setSelectedCourt] = React.useState({});
@@ -38,8 +38,19 @@ export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue
             <label key={labels[index]} className="block"><span className="mb-1 block text-xs font-semibold text-baeruri-secondary">{labels[index]}</span><select value={player} onChange={(event) => setManualPlayers((current) => current.map((value, playerIndex) => playerIndex === index ? event.target.value : value))} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-3 text-sm outline-none focus:border-baeruri-pink"><option value="">선수 선택</option>{manualCandidates.map((name) => <option key={name} value={name} disabled={manualPlayers.some((selected, playerIndex) => playerIndex !== index && selected === name)}>{displayName(name)}{getLevel?.(name) ? ` (${getLevel(name)})` : ""}{currentCourtPlayers.includes(name) ? " · 경기중" : activeQueue.includes(name) ? ` · 대기 ${getWaitMinutes?.(name) ?? 0}분` : " · 대기 확인 필요"}</option>)}</select></label>
           ))}
         </div>
+        {serverMode ? <div className="space-y-2 rounded-2xl border border-baeruri-border bg-baeruri-background p-3" aria-live="polite">
+          <p className="text-xs font-bold text-baeruri-secondary">오늘 함께 뛴 경기 수 · 이번 정모 기준</p>
+          {!manualPairHistoryReady ? <p className="text-xs text-baeruri-muted">경기 기록 확인 중…</p> : <>
+            <p className="text-sm">A팀 {manualPlayers[0] && manualPlayers[1] ? <strong>{manualPairHistory?.teamA ?? 0}경기</strong> : "두 명 선택 후 표시"}</p>
+            <p className="text-sm">B팀 {manualPlayers[2] && manualPlayers[3] ? <strong>{manualPairHistory?.teamB ?? 0}경기</strong> : "두 명 선택 후 표시"}</p>
+            {manualPairHistory?.complete ? <p className="text-sm">같은 네 명의 경기 <strong>{manualPairHistory?.quartetCount ?? 0}경기</strong></p> : null}
+            {manualPairHistory?.warnings?.length ? <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+              <b>반복 대진 주의</b>{manualPairHistory.warnings.map((warning, index) => <p key={index} className="mt-1">{warning}</p>)}
+            </div> : null}
+          </>}
+        </div> : null}
         {serverMode ? (
-          <Button onClick={saveManualPlan} disabled={saving || manualCandidates.length < 4} className="w-full">{saving ? "저장 중" : "예정 경기 저장"}</Button>
+          <Button onClick={saveManualPlan} disabled={saving || !manualPairHistoryReady || manualCandidates.length < 4} className="w-full">{saving ? "저장 중" : "예정 경기 저장"}</Button>
         ) : (
           <Button onClick={startManualGame} disabled={saving || activeQueue.length < 4} className="w-full">{saving ? "경기 저장 중" : "자유대진 시작"}</Button>
         )}
