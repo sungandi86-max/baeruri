@@ -127,7 +127,16 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     const guest = findGuest(identity);
     return guest ? guest.gender || "게스트" : findMember(identity)?.gender || "";
   };
-  const displayTeam = (team) => team.map(displayName).join(" + ");
+  const getLevel = (identity) => {
+    const member = findMember(identity);
+    const guest = findGuest(identity);
+    return member?.level || guest?.level || supabaseCourt.memberMap.get(String(identity))?.level || findQueueMember(identity)?.member_level || "";
+  };
+  const displayPlayerWithLevel = (identity) => {
+    const level = getLevel(identity);
+    return level ? `${displayName(identity)} (${level})` : displayName(identity);
+  };
+  const displayTeam = (team) => team.map(displayPlayerWithLevel).join(" + ");
   const teamScore = (team) => team.reduce((sum, identity) => sum + getScore(identity), 0);
   const formatElapsed = (startedAt) => {
     if (!startedAt) return "대기 중";
@@ -192,7 +201,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     queue, activeQueue, paused, safeCourts, activeCourts, currentCourtPlayers, next, nextHasUnknownGuestGender,
     preferredStatuses: preferredPlan.statuses, preferredError: preferredContext.error,
     gameResults: state.gameResults, partnerRequests: eventPartnerRequests, selectedEvent, manualQueueMembers,
-    displayName, displayTeam, getGender, getScore, getWaitMinutes, teamScore, formatElapsed,
+    displayName, displayTeam, getLevel, getGender, getScore, getWaitMinutes, teamScore, formatElapsed,
     ...queueActions, ...gameActions, ...recordActions,
     participation, recommendationCount: recommendationQueue.length, supabaseMode, queueWritable,
     courtLoading: supabaseCourt.loading || Boolean(supabaseCourt.meeting && supabaseQueue.loading),
