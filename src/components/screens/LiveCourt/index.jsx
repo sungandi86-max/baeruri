@@ -150,7 +150,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   const queuePanelProps = {
     members: manualQueueMembers, queue, paused, togglePaused, moveQueue,
     removeQueue, addQueue, manualName, setManualName,
-    displayName, getLevel, getGender, getScore, getWaitMinutes, getPlayerGameCount,
+    displayName, getLevel, getAgeGroup, getGender, getScore, getWaitMinutes, getPlayerGameCount,
     disabled: !queueWritable || courtSaving,
   };
   useEffect(() => {
