@@ -10,7 +10,7 @@ const COURT_RESULT_CODES = Object.freeze({
 
 export function createGameActions(context) {
   const {
-    preferredContext, activeCourts, activeQueue, canManage, clearQueueJoined, currentCourtPlayers,
+    preferredContext, activeCourts, activeQueue, canManage, clearPinnedRecommendation, clearQueueJoined, currentCourtPlayers,
     displayName, markQueueJoined, matchType, next, queueWritable, resolveMemberId,
     safeCourts, selectedEvent, setCourts, setGameResults, setManualPlayers,
     setPartnerRequests, setQueue, setRecentPairs, showToast, supabaseCourt,
@@ -119,6 +119,7 @@ export function createGameActions(context) {
         return !(belongsToEvent && usedSameTeam && (!request.type || request.type === "normal"));
       }));
     }
+    clearPinnedRecommendation?.();
     showToast(`${next.court} 경기를 시작했어요`, "green");
   };
 
