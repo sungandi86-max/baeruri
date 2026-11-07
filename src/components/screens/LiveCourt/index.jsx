@@ -20,6 +20,23 @@ import { ManualMatchDetails, OperatingSettings, PartnerRequestDetails, QueueDeta
 
 export function LiveCourt({ members, events, votes, attendance, embedded = false, canManage = true, canMutate = canManage, viewerMemberId = null, currentMember = null, onNavigate = null, onUpdateCourtCount = null, eventId = "", onEventChange = null, courtMatchId = null }) {
   const showToast = useToast();
+  const [operationMode, setOperationMode] = useState(() => {
+    try { return window.sessionStorage.getItem("baeruri-field-operation-mode") === "manual" ? "manual" : "auto"; }
+    catch { return "auto"; }
+  });
+  const selectOperationMode = (mode) => {
+    setOperationMode(mode);
+    try { window.sessionStorage.setItem("baeruri-field-operation-mode", mode); } catch { /* Storage optional. */ }
+  };
+  const isAutoMode = operationMode === "auto";
+  const modeSwitcher = (
+    <div className="grid grid-cols-2 gap-2 rounded-2xl border border-baeruri-border bg-white p-1.5" role="group" aria-label="게임 운영 모드">
+      <button type="button" onClick={() => selectOperationMode("auto")} aria-pressed={isAutoMode}
+        className={`min-h-12 rounded-xl px-3 text-sm font-bold transition-colors ${isAutoMode ? "bg-baeruri-pink text-white" : "bg-white text-baeruri-secondary"}`}>자동모드</button>
+      <button type="button" onClick={() => selectOperationMode("manual")} aria-pressed={!isAutoMode}
+        className={`min-h-12 rounded-xl px-3 text-sm font-bold transition-colors ${!isAutoMode ? "bg-baeruri-pink text-white" : "bg-white text-baeruri-secondary"}`}>수동모드</button>
+    </div>
+  );
   const [courtCountSaving, setCourtCountSaving] = useState(false);
   const [courtCountError, setCourtCountError] = useState("");
   const court = useCourt({ members, events, votes, attendance, currentMember, canManage: canMutate, eventId, onEventChange });
@@ -207,12 +224,13 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
             <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           </section>
 
-          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} />
+          {isAutoMode ? <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} /> : null}
         </div>
 
         <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
-          <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
-          <ManualMatchDetails {...manualMatchProps} />
+          {modeSwitcher}
+          {isAutoMode ? <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} /> : null}
+          {!isAutoMode ? <ManualMatchDetails {...manualMatchProps} /> : null}
 
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
@@ -231,12 +249,13 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
           {canManage && onNavigate ? <button type="button" onClick={() => onNavigate("참석관리")} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-baeruri-border bg-white px-3 text-sm font-semibold text-baeruri-secondary">참석·파트너 관리</button> : null}
         </div>
         <OperatorMeetingSelector meetings={events} selectedMeetingId={selectedEventId} onChange={setSelectedEventId} label="게임 운영 정모 선택" />
+        {modeSwitcher}
       </section>
 
       <OperatorCourtSummary court={court} votes={votes} attendance={attendance} />
       <div className="space-y-3 xl:hidden">
-        <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving || courtLoading} />
-        {canManage ? <ManualMatchDetails {...manualMatchProps} /> : null}
+        {isAutoMode ? <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving || courtLoading} /> : null}
+        {!isAutoMode && canManage ? <ManualMatchDetails {...manualMatchProps} /> : null}
       </div>
 
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
@@ -251,13 +270,13 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
             <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
             <OperatingSettings matchType={matchType} setMatchType={setMatchType} disabled={!queueWritable || courtSaving} />
           </div> : null}
-          <div className="hidden xl:block">
+          {isAutoMode ? <div className="hidden xl:block">
             <DrawRecommend {...drawRecommendProps} />
-          </div>
+          </div> : null}
         </div>
         {canManage ? <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
-          <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
-          <ManualMatchDetails {...manualMatchProps} />
+          {isAutoMode ? <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} /> : null}
+          {!isAutoMode ? <ManualMatchDetails {...manualMatchProps} /> : null}
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <OperatingSettings matchType={matchType} setMatchType={setMatchType} disabled={!queueWritable || courtSaving} />
         </aside> : null}
