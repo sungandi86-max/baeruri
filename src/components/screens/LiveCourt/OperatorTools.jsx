@@ -24,7 +24,7 @@ export function PartnerRequestDetails({ partnerRequests, drawRecommendProps }) {
   );
 }
 
-export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue, currentCourtPlayers = [], manualPlayers, setManualPlayers, startManualGame, saveManualPlan, displayName, getLevel, getWaitMinutes, manualPairHistory = null, manualPairHistoryReady = false, saving = false, plans = [], plansLoading = false, plansError = "", planMessage = "", onStartPlan, onCancelPlan, activeCourts = [], serverMode = false }) {
+export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue, currentCourtPlayers = [], manualPlayers, setManualPlayers, startManualGame, saveManualPlan, displayName, getLevel, getWaitMinutes, getPlayerGameCount, manualPairHistory = null, manualPairHistoryReady = false, saving = false, plans = [], plansLoading = false, plansError = "", planMessage = "", onStartPlan, onCancelPlan, activeCourts = [], serverMode = false }) {
   const labels = ["A팀 선수 1", "A팀 선수 2", "B팀 선수 1", "B팀 선수 2"];
   const openCourts = activeCourts.filter((court) => court.status !== "경기중");
   const [selectedCourt, setSelectedCourt] = React.useState({});
@@ -35,7 +35,7 @@ export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue
         <p className="break-keep text-xs leading-5 text-baeruri-secondary">경기 중인 선수도 다음 경기에 미리 편성할 수 있어요. 같은 선수를 여러 예정 경기에 등록할 수 있지만, 실제 시작은 해당 선수가 대기 상태일 때만 가능해요.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {manualPlayers.map((player, index) => (
-            <label key={labels[index]} className="block"><span className="mb-1 block text-xs font-semibold text-baeruri-secondary">{labels[index]}</span><select value={player} onChange={(event) => setManualPlayers((current) => current.map((value, playerIndex) => playerIndex === index ? event.target.value : value))} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-3 text-sm outline-none focus:border-baeruri-pink"><option value="">선수 선택</option>{manualCandidates.map((name) => <option key={name} value={name} disabled={manualPlayers.some((selected, playerIndex) => playerIndex !== index && selected === name)}>{displayName(name)}{getLevel?.(name) ? ` (${getLevel(name)})` : ""}{currentCourtPlayers.includes(name) ? " · 경기중" : activeQueue.includes(name) ? ` · 대기 ${getWaitMinutes?.(name) ?? 0}분` : " · 대기 확인 필요"}</option>)}</select></label>
+            <label key={labels[index]} className="block"><span className="mb-1 block text-xs font-semibold text-baeruri-secondary">{labels[index]}</span><select value={player} onChange={(event) => setManualPlayers((current) => current.map((value, playerIndex) => playerIndex === index ? event.target.value : value))} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-3 text-sm outline-none focus:border-baeruri-pink"><option value="">선수 선택</option>{manualCandidates.map((name) => <option key={name} value={name} disabled={manualPlayers.some((selected, playerIndex) => playerIndex !== index && selected === name)}>{displayName(name)}{getLevel?.(name) ? ` (${getLevel(name)})` : ""}{getPlayerGameCount ? ` · ${getPlayerGameCount(name)}게임` : ""}{currentCourtPlayers.includes(name) ? " · 경기중" : activeQueue.includes(name) ? ` · 대기 ${getWaitMinutes?.(name) ?? 0}분` : " · 대기 확인 필요"}</option>)}</select></label>
           ))}
         </div>
         {serverMode ? <div className="space-y-2 rounded-2xl border border-baeruri-border bg-baeruri-background p-3" aria-live="polite">
@@ -45,7 +45,7 @@ export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue
             <p className="text-sm">B팀 {manualPlayers[2] && manualPlayers[3] ? <strong>{manualPairHistory?.teamB ?? 0}경기</strong> : "두 명 선택 후 표시"}</p>
             {manualPairHistory?.complete ? <p className="text-sm">같은 네 명의 경기 <strong>{manualPairHistory?.quartetCount ?? 0}경기</strong></p> : null}
             {manualPairHistory?.warnings?.length ? <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-              <b>반복 대진 주의</b>{manualPairHistory.warnings.map((warning, index) => <p key={index} className="mt-1">{warning}</p>)}
+              <b>중복 대진</b>{manualPairHistory.warnings.map((warning, index) => <p key={index} className="mt-1">{warning}</p>)}
             </div> : null}
           </>}
         </div> : null}
