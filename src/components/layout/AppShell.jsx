@@ -24,6 +24,17 @@ import { resolveOperatorMeetingId } from "../../utils/operatorMeetingSelection";
 
 const APP_HISTORY_STATE_KEY = "baeruriAppScreen";
 const OPERATOR_MEETING_SESSION_KEY = "baeruri-operator-meeting-id";
+const LAST_ACTIVE_TAB_SESSION_KEY = "baeruri-last-active-tab";
+const FIELD_REFRESH_TIME_SESSION_KEY = "baeruri-last-field-refresh";
+
+function getInitialActiveTab() {
+  try {
+    const saved = window.history.state?.[APP_HISTORY_STATE_KEY]?.activeTab || window.sessionStorage.getItem(LAST_ACTIVE_TAB_SESSION_KEY);
+    return typeof saved === "string" && allTabs.some((tab) => tab.name === saved) ? saved : "홈";
+  } catch {
+    return "홈";
+  }
+}
 
 function getInitialOperatorMeetingId() {
   const params = new URLSearchParams(window.location.search);
@@ -31,8 +42,11 @@ function getInitialOperatorMeetingId() {
 }
 
 export function AppShell({ authMember = null, onRefreshAuthMember = null, onSignOut = null }) {
-  const [activeTab, setActiveTab] = useState("홈");
+  const [activeTab, setActiveTab] = useState(getInitialActiveTab);
   const [eventDetailTab, setEventDetailTab] = useState("참가자");
+  const [lastFieldRefresh, setLastFieldRefresh] = useState(() => {
+    try { return window.sessionStorage.getItem(FIELD_REFRESH_TIME_SESSION_KEY) || ""; } catch { return ""; }
+  });
   const [selectedEventId, setSelectedEventId] = useState(getInitialOperatorMeetingId);
   const [announcementCreateRequested, setAnnouncementCreateRequested] = useState(false);
   const [storedMembers, setMembers] = useLocalStorageState("funcock-members", []);
@@ -58,6 +72,9 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   };
   useEffect(() => {
     window.history.replaceState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab, selectedEventId } }, "", window.location.href);
+    try { window.sessionStorage.setItem(LAST_ACTIVE_TAB_SESSION_KEY, activeTab); } catch { /* Session storage may be disabled. */ }
+  }, [activeTab, selectedEventId]);
+  useEffect(() => {
     const handlePopState = (event) => {
       const restoredTab = event.state?.[APP_HISTORY_STATE_KEY]?.activeTab;
       const restoredEventId = event.state?.[APP_HISTORY_STATE_KEY]?.selectedEventId;
@@ -221,6 +238,16 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     };
     void openPushTarget();
   }, [authMember, notificationDirectory.loading]);
+  const refreshFieldData = () => {
+    // A full reload re-fetches every field directory without writing attendance,
+    // queue, partner preferences, or matches. The current tab/meeting are restored.
+    try {
+      window.sessionStorage.setItem(LAST_ACTIVE_TAB_SESSION_KEY, activeTab);
+      window.sessionStorage.setItem(FIELD_REFRESH_TIME_SESSION_KEY, new Date().toISOString());
+      window.history.replaceState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab, selectedEventId } }, "", window.location.href);
+    } catch { /* History still restores the tab when session storage is unavailable. */ }
+    window.location.reload();
+  };
   const reset = () => { if (!window.confirm("테스트 데이터를 초기화할까요?")) return; STORAGE_KEYS.forEach((key) => localStorage.removeItem(key)); window.location.reload(); };
   const screen = { activeTab, eventDetailTab };
   const viewer = { authMember, viewMember: qaPreview.member, canManage: currentRoles.some((role) => role !== "회원"), currentRoles, isMemberMode, isStaff, actualIsStaff, permissions, actualPermissions, viewerMemberId, qaPreviewMode, qaPreviewSurface, canUseQaPreview: Boolean(authMember?.qaRoleSwitch) };
@@ -280,6 +307,12 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
       <QaPreviewBanner mode={qaPreviewMode} profilePreview={qaPreviewSurface === "profile"} onReset={() => changeQaPreviewMode(QA_PREVIEW_MODE.actual)} />
 
       <main ref={mainScrollRef} id="main-content" className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 sm:px-6 sm:py-8 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14">
+        {(activeTab === "현장모드" || activeTab === "참석관리" || activeTab === "자동대진") && Boolean(actualPermissions.attendanceManage) ? (
+          <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
+            {lastFieldRefresh ? <span className="text-xs text-baeruri-muted">마지막 새로고침 {new Date(lastFieldRefresh).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span> : null}
+            <button type="button" onClick={refreshFieldData} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-secondary" aria-label="현장운영 새로고침">↻ 새로고침</button>
+          </div>
+        ) : null}
         <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />
         <CopyrightFooter />
       </main>
