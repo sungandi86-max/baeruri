@@ -1,4 +1,6 @@
 import React, { useMemo } from "react";
+import { useParticipation } from "../../hooks/useParticipation";
+import { ParticipationPanel } from "../ui/ParticipationPanel";
 import { useMemberExerciseMatches } from "../../hooks/useMemberExerciseMatches";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { getMemberDisplayName } from "../../utils/identity";
@@ -12,6 +14,9 @@ const GAME_RESULTS_STORAGE_KEY = "funcock-game-results";
 export { buildMemberExerciseRows, resolveMemberExerciseRows } from "./memberExerciseRows";
 
 export function MemberExercise({ member, events = [], members = [], gameResults: providedGameResults = null, courtMatches = [] }) {
+  const todayKst = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+  const todaysMeeting = events.find((event) => event?.date === todayKst && ["scheduled", "open"].includes(event?.status || "scheduled"));
+  const participantDirectory = useParticipation({ meetingId: todaysMeeting?.id || null, enabled: Boolean(member?.supabaseMember && todaysMeeting?.id) });
   const [storedGameResults] = useLocalStorageState(GAME_RESULTS_STORAGE_KEY, []);
   const remote = useMemberExerciseMatches({ member, events });
   const gameResults = Array.isArray(providedGameResults) ? providedGameResults : storedGameResults;
@@ -29,6 +34,12 @@ export function MemberExercise({ member, events = [], members = [], gameResults:
         <h1 className="font-baeruri-display mt-1 text-[25px]">내 경기</h1>
         <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">{getMemberDisplayName(member)}님의 정모 경기 기록을 모아 보여줘요.</p>
       </header>
+
+      {todaysMeeting && member?.supabaseMember ? (
+        <section aria-label="내 휴식 및 운동 종료">
+          <ParticipationPanel directory={participantDirectory} memberId={member.id} />
+        </section>
+      ) : null}
 
       <section className="baeruri-panel p-5 sm:p-6">
         <div className="flex items-start gap-3">
