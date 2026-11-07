@@ -24,19 +24,47 @@ export function PartnerRequestDetails({ partnerRequests, drawRecommendProps }) {
   );
 }
 
-export function ManualMatchDetails({ activeQueue, manualPlayers, setManualPlayers, startManualGame, displayName, getLevel, saving = false }) {
+export function ManualMatchDetails({ activeQueue, manualPlayers, setManualPlayers, startManualGame, saveManualPlan, displayName, getLevel, saving = false, plans = [], plansLoading = false, plansError = "", planMessage = "", onStartPlan, onCancelPlan, activeCourts = [], serverMode = false }) {
   const labels = ["A팀 선수 1", "A팀 선수 2", "B팀 선수 1", "B팀 선수 2"];
+  const openCourts = activeCourts.filter((court) => court.status !== "경기중");
+  const [selectedCourt, setSelectedCourt] = React.useState({});
   return (
-    <details className="rounded-[20px] border border-baeruri-border bg-white">
-      <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">자유대진 <span className="shrink-0 text-xs text-baeruri-pink">선수 4명 선택</span></summary>
+    <details className="rounded-[20px] border border-baeruri-border bg-white" open={undefined}>
+      <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">자유대진 <span className="shrink-0 text-xs text-baeruri-pink">예정 경기 저장·시작</span></summary>
       <div className="space-y-3 border-t border-baeruri-border p-4">
-        <p className="break-keep text-xs leading-5 text-baeruri-secondary">현재 대기 중인 선수 4명을 선택하면 비어 있는 첫 코트에서 바로 시작합니다.</p>
+        <p className="break-keep text-xs leading-5 text-baeruri-secondary">두 코트가 모두 경기 중이어도 다음 경기를 미리 저장할 수 있어요. 예정 선수는 다른 자유대진에서 중복 선택되지 않습니다.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {manualPlayers.map((player, index) => (
             <label key={labels[index]} className="block"><span className="mb-1 block text-xs font-semibold text-baeruri-secondary">{labels[index]}</span><select value={player} onChange={(event) => setManualPlayers((current) => current.map((value, playerIndex) => playerIndex === index ? event.target.value : value))} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-3 text-sm outline-none focus:border-baeruri-pink"><option value="">선수 선택</option>{activeQueue.map((name) => <option key={name} value={name} disabled={manualPlayers.some((selected, playerIndex) => playerIndex !== index && selected === name)}>{displayName(name)}{getLevel?.(name) ? ` (${getLevel(name)})` : ""}</option>)}</select></label>
           ))}
         </div>
-        <Button onClick={startManualGame} disabled={saving || activeQueue.length < 4} className="w-full">{saving ? "경기 저장 중" : "자유대진 시작"}</Button>
+        {serverMode ? (
+          <Button onClick={saveManualPlan} disabled={saving || activeQueue.length < 4} className="w-full">{saving ? "저장 중" : "예정 경기 저장"}</Button>
+        ) : (
+          <Button onClick={startManualGame} disabled={saving || activeQueue.length < 4} className="w-full">{saving ? "경기 저장 중" : "자유대진 시작"}</Button>
+        )}
+        {planMessage ? <p role="status" className="break-keep text-xs text-baeruri-secondary">{planMessage}</p> : null}
+        {serverMode ? <section className="space-y-3 border-t border-baeruri-border pt-3" aria-label="예정 자유대진 목록">
+          <h3 className="font-semibold">예정 경기 {plans.length}건</h3>
+          {plansLoading ? <p className="text-xs text-baeruri-muted">목록 확인 중…</p> : null}
+          {plansError ? <p role="alert" className="text-xs text-rose-700">{plansError}</p> : null}
+          {!plans.length && !plansLoading ? <p className="text-xs text-baeruri-muted">저장된 예정 경기가 없어요.</p> : null}
+          {plans.map((plan, index) => {
+            const firstOpenCourt = openCourts[0]?.name || "";
+            const courtName = selectedCourt[plan.id] || firstOpenCourt;
+            const selectedIsOpen = openCourts.some((court) => court.name === courtName);
+            const courtNumber = Number.parseInt(courtName, 10);
+            return <div key={plan.id} className="rounded-2xl border border-baeruri-border bg-baeruri-background p-3">
+              <div className="flex items-center justify-between gap-2"><b className="text-sm">예정 경기 {index + 1}</b><span className="text-xs text-baeruri-muted">{openCourts.length ? "코트 선택 후 시작" : "코트 사용 중"}</span></div>
+              <p className="mt-2 break-keep text-xs font-semibold leading-5">{plan.players.slice(0, 2).map((id) => `${displayName(id)}${getLevel?.(id) ? ` (${getLevel(id)})` : ""}`).join(" + ")} vs {plan.players.slice(2).map((id) => `${displayName(id)}${getLevel?.(id) ? ` (${getLevel(id)})` : ""}`).join(" + ")}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <select aria-label={`예정 경기 ${index + 1} 시작 코트`} value={selectedIsOpen ? courtName : ""} disabled={saving || !openCourts.length} onChange={(event) => setSelectedCourt((old) => ({ ...old, [plan.id]: event.target.value }))} className="min-h-12 min-w-0 flex-1 rounded-xl border border-baeruri-border bg-white px-2 text-xs"><option value="">코트 선택</option>{openCourts.map((court) => <option key={court.name} value={court.name}>{court.name}</option>)}</select>
+                <Button disabled={saving || !selectedIsOpen || !Number.isInteger(courtNumber)} onClick={() => onStartPlan?.(plan.id, courtNumber)}>경기 시작</Button>
+                <Button variant="outline" disabled={saving} onClick={() => onCancelPlan?.(plan.id)}>예약 취소</Button>
+              </div>
+            </div>;
+          })}
+        </section> : null}
       </div>
     </details>
   );
