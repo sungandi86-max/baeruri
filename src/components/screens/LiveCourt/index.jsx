@@ -42,6 +42,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     manualName, setManualName,
     displayName,
     displayTeam,
+    getLevel,
     getGender,
     getScore,
     getWaitMinutes,
@@ -146,7 +147,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
               <span className="text-xs font-semibold text-baeruri-secondary">{activeCourts.length}개 코트</span>
             </div>
             <div className="[&_button]:min-h-12"><CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} /></div>
-            <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
+            <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           </section>
 
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} />
@@ -154,7 +155,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
 
         <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
           <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
-          <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
+          <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} getLevel={getLevel} saving={courtSaving} />
 
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
@@ -182,11 +183,11 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         <div className="min-w-0 space-y-6">
           <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} onRetry={retryCourtConnection} />
           <div className="[&_button]:min-h-12"><CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} /></div>
-          <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
+          <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
           <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} />
           {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
           {canManage ? <div className="space-y-3 xl:hidden">
-            <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
+            <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} getLevel={getLevel} saving={courtSaving} />
             <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
             <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
             <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} />
@@ -197,7 +198,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         </div>
         {canManage ? <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
           <QuickMatchActions activeQueue={activeQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} />
-          <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} saving={courtSaving} />
+          <ManualMatchDetails activeQueue={availableQueue} manualPlayers={manualPlayers} setManualPlayers={setManualPlayers} startManualGame={startManualGame} displayName={displayName} getLevel={getLevel} saving={courtSaving} />
           <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
           <OperatingSettings matchType={matchType} setMatchType={setMatchType} syncFromAttendance={syncFromAttendance} disabled={!queueWritable || courtSaving} />
         </aside> : null}
