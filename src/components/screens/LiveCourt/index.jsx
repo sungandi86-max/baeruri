@@ -2,6 +2,7 @@ import React, { useEffect, useId, useState } from "react";
 import { canReduceCourtCount } from "../../../hooks/court/courtModel";
 import { useCourt } from "../../../hooks/useCourt";
 import { useCourtMatchHistory } from "../../../hooks/useCourtMatchHistory";
+import { getManualPairHistory } from "../../../utils/manualPairHistory";
 import { useCourtManualPlans } from "../../../hooks/useCourtManualPlans";
 import { useToast } from "../../../hooks/useToast";
 import { getMeetingMutationErrorMessage } from "../../../services/meetings";
@@ -79,11 +80,17 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
       setManualPlanMessage("현재 대기 중인 서로 다른 선수 4명을 선택해주세요.");
       return;
     }
+    const history = getManualPairHistory(gameHistoryDirectory.matches, players);
+    if (history.warnings.length && !window.confirm(`중복 대진 주의!\\n${history.warnings.join("\\n")}\\n그래도 예정 경기를 저장할까요?`)) return;
     const result = await manualPlanDirectory.create(players);
     setManualPlanMessage(result.message);
     if (result.ok) setManualPlayers(["", "", "", ""]);
   };
   const startSavedPlan = async (planId, courtNumber) => {
+    const plan = manualPlanDirectory.rows.find((entry) => entry.id === planId);
+    if (!plan) return setManualPlanMessage("예정 경기를 다시 확인해주세요.");
+    const history = getManualPairHistory(gameHistoryDirectory.matches, plan.players);
+    if (history.warnings.length && !window.confirm(`중복 대진 주의!\\n${history.warnings.join("\\n")}\\n그래도 경기를 시작할까요?`)) return;
     const result = await manualPlanDirectory.start(planId, courtNumber);
     setManualPlanMessage(result.message);
     if (result.ok) await retryCourtConnection();
@@ -95,6 +102,8 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   };
   const gameHistoryDirectory = useCourtMatchHistory({ events: selectedEvent ? [selectedEvent] : [], enabled: supabaseMode });
   const serverGameResults = selectCompletedCourtMatchHistory(buildServerCourtMatchReadModels(gameHistoryDirectory.matches, { meetingIds: [selectedEvent?.id] }));
+  const manualPairHistory = getManualPairHistory(gameHistoryDirectory.matches, manualPlayers);
+  const manualPairHistoryReady = !gameHistoryDirectory.loading && !gameHistoryDirectory.errorMessage;
   const availableQueue = activeQueue.filter((player) => !currentCourtPlayers.includes(player));
   const manualCandidates = supabaseMode
     ? court.participation.rows.filter((row) => row.checked_in && row.state === "ACTIVE" && !row.return_requested).map((row) => row.member_id)
@@ -102,7 +111,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   const manualMatchProps = {
     activeQueue: availableQueue, manualCandidates, currentCourtPlayers,
     manualPlayers, setManualPlayers, startManualGame,
-    saveManualPlan, displayName, getLevel, getWaitMinutes, saving: courtSaving || manualPlanDirectory.saving,
+    saveManualPlan, displayName, getLevel, getWaitMinutes, manualPairHistory, manualPairHistoryReady, saving: courtSaving || manualPlanDirectory.saving,
     plans: manualPlanDirectory.rows, plansLoading: manualPlanDirectory.loading,
     plansError: manualPlanDirectory.error, planMessage: manualPlanMessage,
     onStartPlan: startSavedPlan, onCancelPlan: cancelSavedPlan, activeCourts,
