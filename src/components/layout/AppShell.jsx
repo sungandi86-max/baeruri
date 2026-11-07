@@ -310,7 +310,8 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
         {(activeTab === "현장모드" || activeTab === "참석관리" || activeTab === "자동대진") && Boolean(actualPermissions.attendanceManage) ? (
           <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
             {lastFieldRefresh ? <span className="text-xs text-baeruri-muted">마지막 새로고침 {new Date(lastFieldRefresh).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span> : null}
-            <button type="button" onClick={refreshFieldData} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-secondary" aria-label="현장운영 새로고침">↻ 새로고침</button>
+            {(activeTab === "현장모드" || activeTab === "자동대진") ? <button type="button" onClick={() => window.dispatchEvent(new Event("baeruri:sync-field-attendance"))} className="min-h-12 rounded-2xl border border-baeruri-pink bg-baeruri-pink-soft px-3 text-sm font-semibold text-baeruri-pink" aria-label="현장 출석자 동기화">출석자 동기화</button> : null}
+            <button type="button" onClick={refreshFieldData} className="min-h-12 rounded-2xl border border-baeruri-border bg-white px-3 text-sm font-semibold text-baeruri-secondary" aria-label="현장운영 새로고침">↻ 새로고침</button>
           </div>
         ) : null}
         <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />
