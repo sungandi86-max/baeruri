@@ -24,7 +24,7 @@ export function PartnerRequestDetails({ partnerRequests, drawRecommendProps }) {
   );
 }
 
-export function ManualMatchDetails({ activeQueue, manualPlayers, setManualPlayers, startManualGame, displayName, saving = false }) {
+export function ManualMatchDetails({ activeQueue, manualPlayers, setManualPlayers, startManualGame, displayName, getLevel, saving = false }) {
   const labels = ["A팀 선수 1", "A팀 선수 2", "B팀 선수 1", "B팀 선수 2"];
   return (
     <details className="rounded-[20px] border border-baeruri-border bg-white">
@@ -33,7 +33,7 @@ export function ManualMatchDetails({ activeQueue, manualPlayers, setManualPlayer
         <p className="break-keep text-xs leading-5 text-baeruri-secondary">현재 대기 중인 선수 4명을 선택하면 비어 있는 첫 코트에서 바로 시작합니다.</p>
         <div className="grid gap-2 sm:grid-cols-2">
           {manualPlayers.map((player, index) => (
-            <label key={labels[index]} className="block"><span className="mb-1 block text-xs font-semibold text-baeruri-secondary">{labels[index]}</span><select value={player} onChange={(event) => setManualPlayers((current) => current.map((value, playerIndex) => playerIndex === index ? event.target.value : value))} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-3 text-sm outline-none focus:border-baeruri-pink"><option value="">선수 선택</option>{activeQueue.map((name) => <option key={name} value={name} disabled={manualPlayers.some((selected, playerIndex) => playerIndex !== index && selected === name)}>{displayName(name)}</option>)}</select></label>
+            <label key={labels[index]} className="block"><span className="mb-1 block text-xs font-semibold text-baeruri-secondary">{labels[index]}</span><select value={player} onChange={(event) => setManualPlayers((current) => current.map((value, playerIndex) => playerIndex === index ? event.target.value : value))} className="min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-3 text-sm outline-none focus:border-baeruri-pink"><option value="">선수 선택</option>{activeQueue.map((name) => <option key={name} value={name} disabled={manualPlayers.some((selected, playerIndex) => playerIndex !== index && selected === name)}>{displayName(name)}{getLevel?.(name) ? ` (${getLevel(name)})` : ""}</option>)}</select></label>
           ))}
         </div>
         <Button onClick={startManualGame} disabled={saving || activeQueue.length < 4} className="w-full">{saving ? "경기 저장 중" : "자유대진 시작"}</Button>
