@@ -2,14 +2,22 @@
 
 후속 개인정보 보완 결과와 현재 승인 조건은 [privacy-review.md](privacy-review.md)를 우선 참조한다.
 
+## 이번 통합의 미실행 항목과 배포 순서
+
+- `20261110153308_court_stale_conflict_no_retry.sql`은 Production에 이미 적용된 역사 소스이며 재실행하지 않는다.
+- 신규 게스트 migration, Supabase Redirect URL 변경, 실제 Kakao 왕복, Production migration, Vercel Production 배포는 모두 **NOT RUN**이며 각각 별도 승인이 필요하다.
+- Supabase Redirect URL 후보는 정확히 `https://baeruri.vercel.app/guest/invite/*`이고, Kakao callback은 기존 `https://zbdnvdjleipnrprpwqyd.supabase.co/auth/v1/callback`을 유지한다. 광범위한 `*.vercel.app/**` wildcard는 허용하지 않는다.
+- 승인 후 순서는 서버 migration → 읽기 전용 postflight → 호환 프런트 배포 → 실제 smoke다. smoke는 초대 생성 → Kakao 로그인 → 원 초대 경로 복귀 → 초대 정모 신청/본인 코트 → 다른 정모·회원 정보 거부를 확인하며 token/session/개인정보를 증거에서 가린다.
+- 실패 시 신규 초대 발급을 중지하고 승인된 철회 절차를 사용한다. additive schema와 기록을 자동 삭제하거나 RLS를 완화하지 않으며, 프런트 복귀도 별도 승인 후 수행한다.
+
 검증 기준: `fe2c23c8dc6aed83af31d8e818ff16763003932b`. 이 준비 변경은 기존 기능 SQL/프런트를 변경하지 않고 이미 운영에 적용된 migration 소스 8개를 복구한다. 운영 DML/DDL, Auth 설정 변경, 백업 생성/복원, Production 배포, main 병합은 실행하지 않았다.
 
 ## 판정
 
 | 항목 | 판정 | 근거 / 남은 조건 |
 |---|---|---|
-| migration 소스 정합성 | PASS | 운영 이력 76개 대조. 원 version/name 8개 복원. 저장소 77개 중 신규 pending은 `20261110140346` 한 개. history repair/재적용 없음 |
-| 변경 경로 검증 | PASS | migration 계획 테스트 4/4. 이전 검증의 68+8+1과 복구 후 77개의 SQL 순서·canonical hash 동일. 격리 PostgreSQL 17.11에서 77개를 각 1회 적용, overlay 0 |
+| migration 소스 정합성 | PASS | 운영 이력 77개 대조. 원 version/name 8개와 이미 적용된 `20261110153308` 소스를 보존. 저장소 78개 중 신규 pending은 `20261110235405` 한 개. history repair/재적용 없음 |
+| 변경 경로 검증 | PASS | migration 계획 테스트 4/4. 독립 manifest의 적용 이력 68+8+1=77개와 현재 소스의 version/path/SHA-256이 일치. 게스트 SQL canonical hash는 기존 격리 검증본과 동일 |
 | 기존 기능 호환성 | PASS / 조건부 운영 확인 | 선정·결제·출석·회원/게스트 신청·경기·자유대진·체크인 RPC 8종 정의 해시가 운영과 격리 DB에서 일치. 기존 기능/보안/REST/경합/Node/build/GUI 증거 재사용. 실제 운영에 새 기능을 실행한 것은 아님 |
 | 운영 데이터 사전 정합성 | PASS | 집계만 조회. 게스트 신청/결제 중복 및 신청/결제/출석 고아 참조 0, 미검증 public 제약 0, public RLS 비활성 테이블 0. 개인별 원문 조회 없음 |
 | 게스트 최소 수집·만료 | PASS / 정책 조건 | 앱 입력은 실명·성별·급수·연령대. 생년월일/연락처/사진 입력 없음. DB는 매 RPC에 만료/철회/정모 상태를 확인. 기존 JWT로도 차단 검증됨. OAuth 공급자 메타데이터 및 익명화는 아래 별도 조건 |
@@ -36,7 +44,7 @@
 
 운영에는 이미 적용되어 있으므로 새 timestamp로 만들거나 다시 실행하지 않는다. `migration repair`, 이력 삭제/수정, 전체 `db push`를 이번 준비 작업에서 실행하지 않았다. 기존 QA fixture 8개도 보존하되 runner는 동일 version의 복구 파일과 내용을 비교하고 **한 번만** 선택한다. 내용 차이/중복 version은 실패 처리한다.
 
-운영 적용 직전에 새 읽기 전용 이력을 다시 받아 local versions와 비교한다. 현재 기대 결과는 remote=76/local=77/pending=`20261110140346`이다. 누락/추가/해시 변화 또는 다른 pending이 있으면 NO-GO. 원래 검증 SHA와 비교해 `src`, 신규 게스트 migration, package/lockfile, index.html이 바뀌지 않았음을 확인했으므로 빌드·전체 기능 QA를 반복하지 않았다.
+운영 적용 직전에 새 읽기 전용 이력을 다시 받아 local versions와 비교한다. 현재 기대 결과는 remote=77/local=78/pending=`20261110235405`이다. 누락/추가/해시 변화 또는 다른 pending이 있으면 NO-GO. `20261110153308`은 이미 적용된 이력이며 재실행하지 않는다.
 
 ## 개인정보 권장안 — 사람의 정책 승인 필요
 
@@ -50,8 +58,8 @@
 
 ### 제안할 보관 기준 (법정 보존기간으로 단정하지 않는 운영안)
 
-1. 미선정·신청 취소·미납/미참석 게스트: 정모 종료 후 30일 이내 문의 처리를 마치고 프로필 최소화.
-2. 실제 참석/납부 게스트: 정모 종료 후 90일 또는 정산·환불/분쟁 종료까지 제한 보관. 예외 연장은 목적/담당자/기한을 기록하고 필요한 항목만 보존한다.
+1. 미선정·신청 취소·미납/미참석 게스트: 정모 종료 후 30일 이내 문의 처리를 마치고 불필요한 PII를 삭제하거나 가명화한다.
+2. 실제 참석/납부 게스트: 정모 종료 후 30일 이내 불필요한 PII를 삭제하거나 가명화한다. 정산·환불/분쟁 때문에 예외가 필요하면 목적/담당자/기한을 기록하고 필요한 항목만 제한 보관한다.
 3. 금액·납부일·결과·경기 구조는 회계/운영 필요 기간을 따로 승인한다. 필요한 경우 식별이 분리된 참가자 키로 남기며 해당 키를 실명 목록과 함께 보관하지 않는다.
 4. 백업에도 개인정보가 있으므로 암호화·보관기간·삭제/복원 시 재익명화 정책을 같이 정한다.
 
@@ -99,8 +107,8 @@ Auth UID 연결을 admission에 남기면 재연결 가능한 **가명화**다. 
 2. 최종 승인 SHA·트리·신규 migration hash·현재 Production SHA를 고정한다. 새 Production 변경이나 운영 migration 추가가 있으면 재대조한다. PR은 Draft로 유지하고 main을 자동 병합하지 않는다.
 3. 운영 저부하 시간/정모 비운영 시간과 담당자를 정한다. 기존 회원 신청·게스트 선정·입금·출석·경기 쓰기를 중단하는 방법과 해제 담당자를 승인한다. UI만 숨기는 것은 직접 RPC 쓰기 차단 증거가 아니다. 기존 cron/영구 guard를 임의로 수정·우회하지 않으며, 필요한 일시 중단도 별도 승인한다. 쓰기 중단을 입증하지 못하면 NO-GO.
 4. [preflight-readonly.sql](preflight-readonly.sql)을 읽기 전용으로 실행하고 private release record에 저장한다. 적용 직전 백업/복구점과 write-freeze 이후의 데이터 변화가 없는지 확인한다. 예상 pending이 신규 1개인지 검사한다.
-5. **사람 승인 C:** 정확한 신규 migration `20261110140346_meeting_guest_invitations.sql` 한 개 적용. 트랜잭션·짧은 lock timeout·실패 시 전체 rollback을 사용한다. 기존 76개 재실행, version repair, 데이터 초기화 금지. 실제 사용하는 Supabase 적용 수단의 migration 이력 기록이 동일 트랜잭션에 포함되는지 사전 확인한다. schema-only SQL 실행 후 이력이 누락된 상태로 남기지 않는다.
-6. [postflight-readonly.sql](postflight-readonly.sql)로 총 77개/신규 1개, 기존 행 수 불변, RLS/ACL, 원 업무 RPC·cron·guard 해시 일치를 확인한다. 신규 `get_member_directory`와 의도한 내부 helper ACL 변경은 승인된 diff와 비교한다. 정상이라고 신규 게스트를 임의 생성하지 않는다.
+5. **사람 승인 C:** 정확한 신규 migration `20261110235405_meeting_guest_invitations.sql` 한 개 적용. 트랜잭션·짧은 lock timeout·실패 시 전체 rollback을 사용한다. 기존 77개 재실행, version repair, 데이터 초기화 금지. 실제 사용하는 Supabase 적용 수단의 migration 이력 기록이 동일 트랜잭션에 포함되는지 사전 확인한다. schema-only SQL 실행 후 이력이 누락된 상태로 남기지 않는다.
+6. [postflight-readonly.sql](postflight-readonly.sql)로 총 78개/신규 1개, 기존 행 수 불변, RLS/ACL, 원 업무 RPC·cron·guard 해시 일치를 확인한다. 신규 `get_member_directory`와 의도한 내부 helper ACL 변경은 승인된 diff와 비교한다. 정상이라고 신규 게스트를 임의 생성하지 않는다.
 7. **사람 승인 D:** 검증한 프런트 SHA를 Vercel Production으로 배포. READY·배포 SHA·실제 domain alias를 확인한다. DB 먼저→호환 프런트 순서를 지키며 쓰기 중단은 유지한다. 이전 프런트/신규 DB 혼용 중 초대 기능을 개방하지 않는다.
 8. 승인된 OAuth 실계정 smoke test와 아래 점검표를 확인한다. 문제가 없을 때 담당자 승인으로 쓰기를 재개하고 제한적으로 초대 링크 발급을 시작한다. 신규 테스트 기록도 정상 운영 기록과 같은 보존/취소 절차를 적용한다.
 
@@ -114,7 +122,7 @@ Auth UID 연결을 admission에 남기면 재연결 가능한 **가명화**다. 
 ## 배포 후 점검표
 
 - [ ] Production READY, 최종 승인 SHA와 실제 bundle/domain 일치.
-- [ ] migration 총 77개, 신규 version 1개만 추가, 복구한 8개는 재실행되지 않음.
+- [ ] migration 총 78개, 신규 version 1개만 추가, 기존 77개는 재실행되지 않음.
 - [ ] migration 직후 기존 행 수/참조 동일, 기존 cron·영구 guard 변화 없음.
 - [ ] 기존 회원 Kakao 로그인·정모 신청·게스트 모집·입금·체크인·자동/자유대진 진입 유지.
 - [ ] 초대는 로그인 전후 유효성을 검사하고 원 경로로 복귀, 정식 회원 역할 유지.
