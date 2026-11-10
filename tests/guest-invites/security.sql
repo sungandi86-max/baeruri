@@ -114,6 +114,7 @@ set session authorization authenticator;set role authenticated;
 select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset
 select public.create_meeting_guest_invite('10000000-0000-4000-8000-000000000001',:'invite_id') as renewed \gset
 select (:'renewed'::jsonb->>'token') as renewed_token \gset
+select qa.reject(format('select public.create_meeting_guest_invite(''10000000-0000-4000-8000-000000000001'',%L)',:'invite_id'),'P0001','stale reissue cannot create a disconnected token');
 select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000006","role":"authenticated"}',false) is not null as ignored \gset
 select qa.ok(public.get_meeting_guest_invite_status(:'renewed_token')->>'name'='합성게스트','reissue restores only the original guest admission');
 reset role;reset session authorization;

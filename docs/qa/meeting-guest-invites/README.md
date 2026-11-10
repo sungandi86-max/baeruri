@@ -29,7 +29,7 @@
 |---|---|
 | PostgreSQL 17.11, network=none, 미공개 포트, 읽기 전용 컨테이너 | PASS |
 | 기존 68 + 운영 추가 8 + 신규 1 migration SQL 적용 | PASS |
-| SQL/RPC 보안·선정·결제·출석·경기 lifecycle 47 assertions | PASS |
+| SQL/RPC 보안·선정·결제·출석·경기 lifecycle 48 assertions | PASS |
 | RLS·ACL·search_path 카탈로그 7 assertions | PASS |
 | 두 계정이 한 링크 경합 / 한 계정 중복 탭 경합 2종 | PASS (하나의 application/projection, 부분 저장 없음) |
 | 실제 PostgREST HTTP preview·직접 table/RPC 거부·격리 13 checks | PASS |
