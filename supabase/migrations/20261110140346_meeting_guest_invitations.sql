@@ -152,7 +152,7 @@ begin
  select jsonb_build_object('status',g.status,'name',m.name,'gender',m.gender,'level',m.level,'age_group',m.guest_age_group,
    'checked_in',coalesce(at.checked_in,false),'paid',coalesce(f.paid,false),'amount',f.amount,
    'matches',coalesce((select jsonb_agg(jsonb_build_object('court',c.court_number,'status',c.status,
-     'players',(select jsonb_agg(jsonb_build_object('name',pm.name,'level',pm.level) order by roster.pos)
+     'players',(select jsonb_agg(jsonb_build_object('name',case when pm.member_type='guest' and pm.id<>a.member_id then '게스트 참가자' else pm.name end,'level',case when pm.member_type='guest' and pm.id<>a.member_id then null else pm.level end) order by roster.pos)
        from unnest(array[c.player1_member_id,c.player2_member_id,c.player3_member_id,c.player4_member_id]) with ordinality roster(id,pos) join public.members pm on pm.id=roster.id)))
     from public.court_matches c where c.meeting_id=a.meeting_id and c.status in ('waiting','playing')
       and a.member_id in (c.player1_member_id,c.player2_member_id,c.player3_member_id,c.player4_member_id)
@@ -195,49 +195,44 @@ grant execute on function public.preview_meeting_guest_invite(text) to anon,auth
 grant execute on function public.create_meeting_guest_invite(uuid,uuid,timestamptz),public.revoke_meeting_guest_invite(uuid),public.list_meeting_guest_invites(uuid),public.submit_meeting_guest_invite(text,text,text,text,text),public.get_meeting_guest_invite_status(text),public.cancel_meeting_guest_invite_application(text) to authenticated;
 notify pgrst,'reload schema';
 
--- Scoped profiles are operational records, not ordinary directory memberships.
+-- Guest identities are private until confirmed, including existing registered guests.
+-- Formal members retain their directory behavior. External invite accounts cannot call this RPC.
 create or replace function public.get_member_directory()
 returns table (
-  id uuid,
-  name text,
-  level text,
-  birth_date date,
-  birth_year integer,
-  gender text,
-  avatar_path text,
-  member_type text,
-  role text,
-  status text
+  id uuid, name text, level text, birth_date date, birth_year integer, gender text,
+  avatar_path text, member_type text, role text, status text
 )
-language plpgsql
-stable
-security definer
-set search_path = ''
+language plpgsql stable security definer set search_path = ''
 as $function$
+declare
+  viewer_id uuid := public.current_member_id();
+  operator_view boolean := public.is_baeruri_operator();
+  regular_viewer boolean := exists(select 1 from public.members vm where vm.id=viewer_id and vm.member_type in ('sponsor','non_sponsor'));
 begin
-  if not public.is_approved_member() then
-    raise exception 'approved member required';
-  end if;
-
+  if not public.is_approved_member() then raise exception 'approved member required'; end if;
   return query
-  select
-    m.id,
-    m.name,
-    m.level,
-    m.birth_date,
-    m.birth_year,
-    m.gender,
-    m.avatar_path,
-    m.member_type,
-    m.role,
-    m.status
+  select m.id,m.name,m.level,
+    case when m.member_type='guest' and m.id<>viewer_id and not operator_view then null else m.birth_date end,
+    case when m.member_type='guest' and m.id<>viewer_id and not operator_view then null else m.birth_year end,
+    case when m.member_type='guest' and m.id<>viewer_id and not operator_view then null else m.gender end,
+    case when m.member_type='guest' and m.id<>viewer_id and not operator_view then null else m.avatar_path end,
+    m.member_type,m.role,m.status
   from public.members m
-  where (m.guest_meeting_id is null or public.has_baeruri_permission('attendance_manage')
-      or exists(select 1 from public.attendance viewer join public.saturday_meetings sm on sm.id=viewer.meeting_id
-        where viewer.meeting_id=m.guest_meeting_id and viewer.member_id=public.current_member_id()
-          and viewer.attendance_type='attending' and sm.meeting_date=(now() at time zone 'Asia/Seoul')::date
-          and sm.status in ('scheduled','open') and baeruri_guest_private.meeting_end(sm)>clock_timestamp())) and m.approval_status = 'approved'
-    and m.status <> 'withdrawn'
+  where m.approval_status='approved' and m.status<>'withdrawn'
+    and (operator_view or m.id=viewer_id
+      or (m.member_type is distinct from 'guest' and m.guest_meeting_id is null)
+      or (regular_viewer and exists (
+        select 1 from public.attendance viewer
+        join public.saturday_meetings sm on sm.id=viewer.meeting_id
+        join public.attendance target on target.meeting_id=sm.id and target.member_id=m.id
+        join public.guest_applications ga on ga.meeting_id=sm.id and ga.member_id=m.id
+        where viewer.member_id=viewer_id and viewer.attendance_type='attending'
+          and target.attendance_type='attending'
+          and (m.guest_meeting_id is null or m.guest_meeting_id=sm.id)
+          and (ga.status in ('approved','attended') or (ga.status='selected' and ga.confirmed_at is not null))
+          and sm.meeting_date=(now() at time zone 'Asia/Seoul')::date
+          and sm.status in ('scheduled','open') and baeruri_guest_private.meeting_end(sm)>clock_timestamp()
+      )))
   order by m.name;
 end;
 $function$;
