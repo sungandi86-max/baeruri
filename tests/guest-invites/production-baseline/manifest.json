@@ -1,0 +1,57 @@
+{
+  "source": "Supabase schema_migrations statements; read-only metadata 2026-11-10",
+  "project": "zbdnvdjleipnrprpwqyd",
+  "productionMigrationCount": 76,
+  "repositoryBaseMigrationCount": 68,
+  "notForProductionReapplication": true,
+  "files": [
+    {
+      "version": "20261107062848",
+      "file": "20261107062848.sql",
+      "sha256": "595e5325a8454cd47a98bdc4d07b01aad6e79d403011614e74e968174f329837",
+      "sourceSha256": "595e5325a8454cd47a98bdc4d07b01aad6e79d403011614e74e968174f329837"
+    },
+    {
+      "version": "20261107063449",
+      "file": "20261107063449.sql",
+      "sha256": "f4b15917220360f548b9d56cd9cee8866d477c78fed123c67721a7c5592b782f",
+      "sourceSha256": "201ceda158f089f89bb5b2276529617c5502bdd03f8db1235513ff22bbdf15d3"
+    },
+    {
+      "version": "20261107063929",
+      "file": "20261107063929.sql",
+      "sha256": "0e642d7479e7fb7523f3aa395a99229958f9981d88dadc24ee8761500c732ff0",
+      "sourceSha256": "0e642d7479e7fb7523f3aa395a99229958f9981d88dadc24ee8761500c732ff0"
+    },
+    {
+      "version": "20261107064358",
+      "file": "20261107064358.sql",
+      "sha256": "00fae04c0960653f1ac85bc36e6ce0498eb646a51c94f81fef0f69edd5d918a3",
+      "sourceSha256": "00fae04c0960653f1ac85bc36e6ce0498eb646a51c94f81fef0f69edd5d918a3"
+    },
+    {
+      "version": "20261107070929",
+      "file": "20261107070929.sql",
+      "sha256": "17dc4a3337831f7447913d27cc4942c873c52a90c8fd4c8910d9e354d5d2a184",
+      "sourceSha256": "17dc4a3337831f7447913d27cc4942c873c52a90c8fd4c8910d9e354d5d2a184"
+    },
+    {
+      "version": "20261107072438",
+      "file": "20261107072438.sql",
+      "sha256": "47cd32897ee31ecc81b004cbde11d62d39c52734ec10afad1d7ecd01186ec5fd",
+      "sourceSha256": "47cd32897ee31ecc81b004cbde11d62d39c52734ec10afad1d7ecd01186ec5fd"
+    },
+    {
+      "version": "20261107073016",
+      "file": "20261107073016.sql",
+      "sha256": "bc47154107976cb1707934301b282cb1a6d440677073cd34188dd51d1b2767a0",
+      "sourceSha256": "bc47154107976cb1707934301b282cb1a6d440677073cd34188dd51d1b2767a0"
+    },
+    {
+      "version": "20261107080453",
+      "file": "20261107080453.sql",
+      "sha256": "2bfbe934e675489e895a0b8a1529a8129cd0913ec0218123008c3e3535cae18b",
+      "sourceSha256": "0e2798a3a5a583e2d3f40ba49d243f49126c6b7e28e3d8f5e7912ad20e92bf61"
+    }
+  ]
+}

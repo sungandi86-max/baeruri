@@ -1,0 +1,8 @@
+select qa.ok((select bool_and(relrowsecurity) from pg_class where oid in ('public.meeting_guest_invites'::regclass,'public.meeting_guest_admissions'::regclass)),'new tables enforce RLS');
+select qa.ok(not has_schema_privilege('authenticated','baeruri_guest_private','usage'),'private schema inaccessible');
+select qa.ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='baeruri_guest_private' and has_function_privilege('authenticated',p.oid,'execute')),'private helpers have no authenticated execute');
+select qa.ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname in ('create_meeting_guest_invite','revoke_meeting_guest_invite','list_meeting_guest_invites','submit_meeting_guest_invite','get_meeting_guest_invite_status','cancel_meeting_guest_invite_application','is_meeting_invite_guest') and has_function_privilege('anon',p.oid,'execute')),'anon cannot execute authenticated APIs through PUBLIC');
+select qa.ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where (n.nspname='baeruri_guest_private' or (n.nspname='public' and p.proname like '%meeting_guest_invite%')) and p.prosecdef and not coalesce(p.proconfig @> array['search_path=""'],false)),'all new definer functions pin empty search_path');
+select qa.ok((select bool_and(length(token_hash)=64) from public.meeting_guest_invites),'only token digests retained');
+select qa.ok((select count(*)=0 from public.members where guest_meeting_id is not null and auth_user_id is not null),'no projection receives an Auth membership link');
+select 'CATALOG_SECURITY_PASS';
