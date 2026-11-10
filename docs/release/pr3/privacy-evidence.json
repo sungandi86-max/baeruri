@@ -1,0 +1,32 @@
+{
+  "baseSha": "5ef9eb050e237dc0a59d120b205ac170b6e1e585",
+  "privacyBranch": "codex/meeting-guest-privacy-20261110",
+  "pendingMigrationVersion": "20261110140346",
+  "migrationSha256": "14fbcaed5af681937c49606a3510b9ba8fe200d07805c057a1fcffc74ef44766",
+  "restoredMigrationFilesUnchanged": true,
+  "counts": {
+    "privacySqlPass": 20,
+    "privacyRestPass": 6,
+    "guiWidths": [
+      390,
+      1280
+    ]
+  },
+  "productionWrite": false,
+  "retentionOrAnonymizationApplied": false,
+  "backupLatestAt": null,
+  "pitrProjectEnabled": null,
+  "actualRestore": "NOT_RUN",
+  "actualOAuthConfig": "REDIRECT_LIST_EMPTY_OWNER_DASHBOARD",
+  "actualOAuthLogin": "NOT_RUN",
+  "overall": "CONDITIONAL",
+  "organizationPlan": "free",
+  "organizationTier": "tier_free",
+  "pitrSupportedOnCurrentPlan": false,
+  "pitrActualConfigurationQueried": false,
+  "scheduledBackup": "UNAVAILABLE_FREE_OWNER_DASHBOARD",
+  "guestRedirectCandidateMatchesImplementation": true,
+  "highCpuWarning": "OWNER_DASHBOARD",
+  "cpuObservedError": "COURT_MATCH_STALE_VERSION_SQLSTATE_40001",
+  "backupPreparationTestsPass": 6
+}

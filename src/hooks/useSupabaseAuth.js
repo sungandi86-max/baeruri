@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { guestInviteRedirect } from "../utils/guestInviteRoute";
 import { createMemberAvatarUrl } from "../lib/memberAvatars";
 import { adaptSupabaseMember } from "../lib/memberAdapter";
 import { isSupabaseConfigured, supabase } from "../lib/supabase";
@@ -115,7 +116,7 @@ export function useSupabaseAuth() {
     return () => { active = false; };
   }, [loadMember, session]);
 
-  const signInWithKakao = async () => {
+  const signInWithKakao = async (options = {}) => {
     setErrorMessage("");
     if (!supabase) {
       setErrorMessage("Supabase 연결 정보가 설정되지 않았어요.");
@@ -124,7 +125,7 @@ export function useSupabaseAuth() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "kakao",
       options: {
-        redirectTo: `${window.location.origin}/`,
+        redirectTo: guestInviteRedirect(window.location.origin, options.returnPath),
         scopes: "profile_nickname profile_image",
       },
     });

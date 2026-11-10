@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabase";
 
-export const MEMBER_DIRECTORY_SELECT = "id, auth_user_id, name, nickname, level, birth_date, birth_year, gender, avatar_path, member_type, sponsor_type, role, approval_status, status, approved_at, withdrawn_at, created_at, updated_at";
+export const MEMBER_DIRECTORY_SELECT = "id, auth_user_id, name, nickname, level, guest_age_group, guest_meeting_id, birth_date, birth_year, gender, avatar_path, member_type, sponsor_type, role, approval_status, status, approved_at, withdrawn_at, created_at, updated_at";
 
 export async function fetchApprovedMembers({ managementMode = false } = {}) {
   if (!supabase) return [];

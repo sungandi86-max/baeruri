@@ -1,3 +1,4 @@
+import { MeetingGuestInviteManager } from "./MeetingGuestInviteManager";
 import React, { useEffect, useState } from "react";
 import { useLocalStorageState } from "../../../hooks/useLocalStorage";
 import { useGuestApplications } from "../../../hooks/useGuestApplications";
@@ -154,6 +155,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <GuestHeader event={event} />
+      {adminMode && currentMember?.permissions?.attendanceManage ? <MeetingGuestInviteManager key={guestData.meeting?.id || "none"} meetingId={guestData.meeting?.id} /> : null}
       <div className="grid gap-6 min-[1200px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <section className="space-y-5" aria-labelledby="guest-status-title">
           <div className="rounded-[22px] border border-baeruri-border bg-white p-5">

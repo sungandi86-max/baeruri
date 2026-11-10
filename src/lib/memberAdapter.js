@@ -60,6 +60,8 @@ export function adaptSupabaseMember(member, avatarUrl = "", currentAuthUserId = 
     name: member.name,
     nick: member.nickname || "",
     level: member.level || "",
+    guestAgeGroup: member.guest_age_group || "",
+    guestMeetingId: member.guest_meeting_id || null,
     birthDate: member.birth_date || "",
     birthYear: member.birth_date ? String(member.birth_date).slice(0, 4) : member.birth_year ? String(member.birth_year) : "",
     birth: member.birth_date ? formatBirthDate(member.birth_date) : member.birth_year ? String(member.birth_year) : "",
