@@ -1,5 +1,7 @@
 # PR #4 운영 안정화 최종 검토
 
+후속 실제 함수 backup/격리 복원 결과는 [LAST-PREP.md](LAST-PREP.md)를 우선한다. 이 문서의 snapshot NOT RUN 표기는 d39d934 검토 당시 상태다.
+
 검토 대상 코드: `716c427e627b3e5cf07f8b936b6fab06e93c608b`. 이 후속 검토는 운영 절차/SQL과 그 표적 검증만 추가한다. 제품 코드·원 migration은 변경하지 않는다. **현재 운영 적용 NO-GO / 준비 상태 CONDITIONAL**.
 
 ## 1. 범위 및 보존 판정 — PASS

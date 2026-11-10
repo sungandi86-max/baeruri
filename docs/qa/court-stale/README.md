@@ -1,5 +1,7 @@
 # 경기 stale-version 반복 요청 조사 — 별도 수정
 
+최신 실제 운영 함수 backup/복원 상태: [ops/LAST-PREP.md](ops/LAST-PREP.md).
+
 후속 운영 적용/백업/관측/롤백 검토: [ops/REVIEW.md](ops/REVIEW.md). 검토 기준 제품 코드는 `716c427`이며 후속 변경은 운영 절차와 그 검증뿐이다.
 
 PR #3의 게스트 기능 변경과 분리한다. 기준은 Production 소스 `58190bc7357348589c3deb065c6eef74a27dddb6`이다. 운영 DB/설정/데이터/배포를 변경하지 않았다.
