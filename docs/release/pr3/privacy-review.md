@@ -1,5 +1,7 @@
 # PR #3 개인정보 보완 — 최종 배포 CONDITIONAL
 
+사용자 Dashboard 확인(자동 backup/PITR 미지원, Redirect 목록 비어 있음)과 CPU 진단/무료 backup 준비는 [후속 보고서](manual-backup-cpu.md)를 우선 참조한다.
+
 기준 SHA: `5ef9eb050e237dc0a59d120b205ac170b6e1e585`.
 별도 구현 브랜치: `codex/meeting-guest-privacy-20261110`.
 보관기간/삭제/익명화 정책은 **권장안**이며 DB·cron·계정·보관 데이터에 적용하지 않았다.
@@ -73,7 +75,7 @@ npm run build
 | Supabase 백업 기능 | 현재 공식 문서는 Pro/Team/Enterprise 일일 백업, Free 수동 export 권장으로 안내 | 플랫폼 지원 확인 |
 | PITR 제품 지원 | 공식 문서상 Pro/Team/Enterprise 유료 add-on이며 compute 조건 존재 | 제품 지원 확인 |
 | 현재 프로젝트 요금제 | get_organization에서 plan=free/tier_free 확인. 관리형 일일 백업 보장 대상이 아님 | Free 확인 |
-| 최신 성공 백업 시각 | 현재 연결에는 backup-list 도구/관리 API credential 없음 | 미확인 |
+| 최신 성공 백업 시각 | 자동 backup은 사용자 Dashboard에서 미제공 확인. 최신 수동 backup 시각/파일 증거는 없음 | 수동 backup 미확인 |
 | 현재 요금제의 PITR 지원 | Free는 공식 PITR 지원 요금제가 아님. 실제 설정/복구 범위 목록을 조회한 것은 아님 | 현재 요금제 미지원 |
 | 실제 운영 백업 격리 복원 | 읽을 수 있는 backup 파일/복원 증거 없음. 합성 fixture로 대체하지 않음 | NOT RUN |
 
@@ -85,7 +87,7 @@ npm run build
 
 ## OAuth 설정과 안전한 실제 시험 순서
 
-코드의 redirect helper는 기준 SHA와 동일하며 외부 origin/query/fragment를 허용하지 않는다. 현재 실제 Supabase URL allow list와 Kakao 활성 설정은 읽을 수 없으므로 미확인이다. 필요한 두 URL을 구분한다.
+코드의 redirect helper는 기준 SHA와 동일하며 외부 origin/query/fragment를 허용하지 않는다. 사용자 Dashboard 확인으로 Supabase Redirect URLs가 현재 빈 목록임을 확정했다. Kakao 활성/provider 세부 설정은 별도 미확인이다. 필요한 두 URL을 구분한다.
 
 - Kakao Developers Redirect URI: `https://zbdnvdjleipnrprpwqyd.supabase.co/auth/v1/callback` — 기존 callback 유지.
 - Supabase [Redirect URLs](https://supabase.com/dashboard/project/zbdnvdjleipnrprpwqyd/auth/url-configuration): `https://baeruri.vercel.app/guest/invite/*` 및 기존 회원 홈 복귀 URL. 다른 도메인에서 발급하면 해당 exact origin을 별도 검토한다.
