@@ -1,0 +1,126 @@
+{
+  "verifiedBaseSha": "fe2c23c8dc6aed83af31d8e818ff16763003932b",
+  "project": "zbdnvdjleipnrprpwqyd",
+  "remoteAppliedCount": 76,
+  "localAfterCount": 77,
+  "pending": [
+    "20261110140346"
+  ],
+  "restored": [
+    {
+      "version": "20261107062848",
+      "name": "undo_member_checkin_guarded_20261107",
+      "file": "supabase/migrations/20261107062848_undo_member_checkin_guarded_20261107.sql",
+      "historyStatementsSha256": "3428571952ff96ffec37f8f06e6dfa999cbce671db98b3aea5bb471dcb55d079",
+      "fileSha256": "595e5325a8454cd47a98bdc4d07b01aad6e79d403011614e74e968174f329837",
+      "normalization": "trailing whitespace only"
+    },
+    {
+      "version": "20261107063449",
+      "name": "court_manual_plans_shared_safe_20261107",
+      "file": "supabase/migrations/20261107063449_court_manual_plans_shared_safe_20261107.sql",
+      "historyStatementsSha256": "f4b15917220360f548b9d56cd9cee8866d477c78fed123c67721a7c5592b782f",
+      "fileSha256": "f4b15917220360f548b9d56cd9cee8866d477c78fed123c67721a7c5592b782f",
+      "normalization": "trailing whitespace only"
+    },
+    {
+      "version": "20261107063929",
+      "name": "guard_pending_manual_match_players_20261107",
+      "file": "supabase/migrations/20261107063929_guard_pending_manual_match_players_20261107.sql",
+      "historyStatementsSha256": "7b89d976087a7fb0a6b7f2862eca37726ade1801aa17c61448c743f37fafe8d4",
+      "fileSha256": "0e642d7479e7fb7523f3aa395a99229958f9981d88dadc24ee8761500c732ff0",
+      "normalization": "trailing whitespace only"
+    },
+    {
+      "version": "20261107064358",
+      "name": "allow_future_manual_plans_with_current_players_20261107",
+      "file": "supabase/migrations/20261107064358_allow_future_manual_plans_with_current_players_20261107.sql",
+      "historyStatementsSha256": "ed9b0dd1b2d02c34505efcd66c95d568fa26d734cd2926deaf5c6128670a2047",
+      "fileSha256": "00fae04c0960653f1ac85bc36e6ce0498eb646a51c94f81fef0f69edd5d918a3",
+      "normalization": "trailing whitespace only"
+    },
+    {
+      "version": "20261107070929",
+      "name": "fix_manual_plan_start_composite_return_20261107",
+      "file": "supabase/migrations/20261107070929_fix_manual_plan_start_composite_return_20261107.sql",
+      "historyStatementsSha256": "e04614dbe1560c275cffcd0e9a96f05b30a31fcc079dbfe074c4d8eac1ddd4f5",
+      "fileSha256": "17dc4a3337831f7447913d27cc4942c873c52a90c8fd4c8910d9e354d5d2a184",
+      "normalization": "trailing whitespace only"
+    },
+    {
+      "version": "20261107072438",
+      "name": "fix_manual_match_start_partner_limit_and_swap_20261107",
+      "file": "supabase/migrations/20261107072438_fix_manual_match_start_partner_limit_and_swap_20261107.sql",
+      "historyStatementsSha256": "f74a709db1407927fcd9cbff851aebd8b4f0006b387b2d9cb88e8fbfce4ee87f",
+      "fileSha256": "47cd32897ee31ecc81b004cbde11d62d39c52734ec10afad1d7ecd01186ec5fd",
+      "normalization": "trailing whitespace only"
+    },
+    {
+      "version": "20261107073016",
+      "name": "allow_pending_court_plan_start_after_play_without_queue_sync_20261107",
+      "file": "supabase/migrations/20261107073016_allow_pending_court_plan_start_after_play_without_queue_sync_20261107.sql",
+      "historyStatementsSha256": "2cb10cee00a938ea1c5585f9552641f19002f391b66dac5274b2b60e13ca1d69",
+      "fileSha256": "bc47154107976cb1707934301b282cb1a6d440677073cd34188dd51d1b2767a0",
+      "normalization": "trailing whitespace only"
+    },
+    {
+      "version": "20261107080453",
+      "name": "link_exact_manual_plans_to_started_matches_20261107",
+      "file": "supabase/migrations/20261107080453_link_exact_manual_plans_to_started_matches_20261107.sql",
+      "historyStatementsSha256": "2bfbe934e675489e895a0b8a1529a8129cd0913ec0218123008c3e3535cae18b",
+      "fileSha256": "2bfbe934e675489e895a0b8a1529a8129cd0913ec0218123008c3e3535cae18b",
+      "normalization": "trailing whitespace only"
+    }
+  ],
+  "productionExecuted": false,
+  "effectivePlanSha256": "2255fd6272758be60612b240d2f1b08c06268f058d87d9449a8cc8a2232b8d38",
+  "effectivePlanUnchanged": true,
+  "unchangedOperationalFunctionFingerprints": [
+    {
+      "proname": "finalize_guest_selection",
+      "args": "target_meeting_id uuid, selected_application_ids uuid[]",
+      "sha256": "15104c8693aa5ed56122dad5de01863decd5e1c91115d685b60b3efca8f980f6"
+    },
+    {
+      "proname": "manage_court_manual_plan",
+      "args": "p_operation text, p_meeting_id uuid, p_players uuid[], p_plan_id uuid, p_court_number integer",
+      "sha256": "47a78cfc083a56e3b4ef7960b45aafe56a303f9e04ddee50b7cdd7053f8dc742"
+    },
+    {
+      "proname": "manage_member_attendance",
+      "args": "target_meeting_id uuid, target_member_id uuid, target_attendance_type text, target_checked_in boolean",
+      "sha256": "fdfba91543bd66995fbfd6cce15e69145098acb973e4ce295317d48e8e434096"
+    },
+    {
+      "proname": "mutate_court_match",
+      "args": "p_operation text, p_meeting_id uuid, p_match_id uuid, p_expected_version bigint, p_match_number integer, p_court_number integer, p_player_ids uuid[], p_result_code text",
+      "sha256": "17fa46026884ecc3e78b6a96bfa2300d68f7ba38c90a8bfa8865c4c2df51934d"
+    },
+    {
+      "proname": "set_guest_fee_paid",
+      "args": "target_guest_application_id uuid, target_paid boolean",
+      "sha256": "5921b969d7049013b3a02701c22cad30c3729783004cd537e94d578d008b66d4"
+    },
+    {
+      "proname": "submit_guest_waitlist_application",
+      "args": "target_meeting_id uuid, application_note text",
+      "sha256": "12bf88b371289fd06f98b014544adb95b09b7c8b40786ac56bb38aa7715e4524"
+    },
+    {
+      "proname": "submit_member_attendance",
+      "args": "target_meeting_id uuid, target_attendance_type text, target_absence_reason text",
+      "sha256": "77bc57724c849666e42418dbe82cd483d044039c988afe4b6e3727094db7c82b"
+    },
+    {
+      "proname": "undo_member_checkin",
+      "args": "target_meeting_id uuid, target_member_id uuid",
+      "sha256": "1c942bbbc6ddf8b1f6e4302f2300cfc826367c67d5eb127558bb530866111b34"
+    }
+  ],
+  "isolatedSchemaApply": {
+    "version": "17.11",
+    "migrationsAppliedOnce": 77,
+    "historicalOverlayCount": 0,
+    "functionalRerun": false
+  }
+}
