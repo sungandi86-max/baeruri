@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "productionBaseSha": "58190bc7357348589c3deb065c6eef74a27dddb6",
+  "productionAppliedVersionCount": 77,
+  "identityAuthority": "Production migration history",
+  "hashAuthority": "Pinned immutable Git and PR3 reconciliation artifacts",
+  "statement": "Production history proves the 77 applied version identities; immutable Git/artifact provenance proves the source-file hashes.",
+  "entries": [
+    {
+      "version": "20260819140934",
+      "path": "supabase/migrations/20260819140934_init_baeruri_core_schema.sql",
+      "sha256": "dc15ee8fca6db5b43f5db715ba7400444c9b4dba082100289c54affe745ff401",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260819141012",
+      "path": "supabase/migrations/20260819141012_harden_initial_database_security.sql",
+      "sha256": "2e25bbacdff0272830a39e2b710b7ae501d28656e2008651b8a41565052a54d7",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260821023836",
+      "path": "supabase/migrations/20260821023836_prepare_members_for_kakao_auth.sql",
+      "sha256": "5107e6e8f2f0ac372e2a9199807b8de8daba5d737b2e4cca0f54907ab59a9f2f",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260821030251",
+      "path": "supabase/migrations/20260821030251_add_meeting_and_attendance_rls.sql",
+      "sha256": "dac4bc0bc88d5a77b38a6ab5d06b5c185072e699645763e5caed29a9486116ac",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260821030308",
+      "path": "supabase/migrations/20260821030308_add_guest_rls.sql",
+      "sha256": "9005465ae726f89852abd6a8b6f8d8273b1c95ebdde275e302dd12dc465ba246",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260821035535",
+      "path": "supabase/migrations/20260821035535_add_guest_applications_and_fee_rls.sql",
+      "sha256": "2c4fd43455b4e6374c65fe3f36384314cc3fcbee54daaaf720d39147f0dc897c",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260821041825",
+      "path": "supabase/migrations/20260821041825_allow_guest_application_reapply_and_add_court_rls.sql",
+      "sha256": "324881b40682880b8ead7f9b4ffab83314aeb2270d6a5812c7b13ce0647596e1",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260821142529",
+      "path": "supabase/migrations/20260821142529_update_member_type.sql",
+      "sha256": "ab6a70fdd7dd05730abb675b10839a572c606e4b357c4cd260cff5f26c3c2c35",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260821145053",
+      "path": "supabase/migrations/20260821145053_update_member_type_require_non_null.sql",
+      "sha256": "ab6a70fdd7dd05730abb675b10839a572c606e4b357c4cd260cff5f26c3c2c35",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260821145415",
+      "path": "supabase/migrations/20260821145415_harden_update_member_type_validation.sql",
+      "sha256": "ab6a70fdd7dd05730abb675b10839a572c606e4b357c4cd260cff5f26c3c2c35",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260821162449",
+      "path": "supabase/migrations/20260821162449_add_club_leader_role_management.sql",
+      "sha256": "26a9e7afd4094d05c5077fabde4075ba6d67a0dc1a79d0d7235cf2a0cfe75064",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822035945",
+      "path": "supabase/migrations/20260822035945_expand_member_profiles_and_attendance_rules.sql",
+      "sha256": "f86b5170ecd4043c8ffeb14c39e280392ff4efc2885b98ba4489b041031d8f27",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822044316",
+      "path": "supabase/migrations/20260822044316_require_complete_profile_for_approval.sql",
+      "sha256": "2a62932b38233ddbb7f220e5f1fa7e78ebf484d2f9d8ddd228200b7323fe122b",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822044643",
+      "path": "supabase/migrations/20260822044643_add_operator_attendance_management.sql",
+      "sha256": "57ee25a4cd43b943019d5d1cda472198a2c2f1c3e62490f297d1655dd349da1e",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822051536",
+      "path": "supabase/migrations/20260822051536_harden_guest_capacity_and_checkin.sql",
+      "sha256": "214e8c5b17a52ec26248beb88ea22c436d69b67914552e57bb1c6833a54384a9",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822051745",
+      "path": "supabase/migrations/20260822051745_restrict_attendance_table_reads.sql",
+      "sha256": "3169bcddd54a822823aef8f5f1aa351ac8a14c831c2d9c30576e068e247d5678",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822053406",
+      "path": "supabase/migrations/20260822053406_restrict_guest_application_reads.sql",
+      "sha256": "b4bdbb6a7e2b1232fcec55dd84087f2fafc0c8ad144e684454f81bf5b2e9ae69",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822054010",
+      "path": "supabase/migrations/20260822054010_sync_guest_participants_and_capacity.sql",
+      "sha256": "9f839d8aede758c28a0e4d49b5a98412d31427d2a7013cc5973c0b817e442907",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822054015",
+      "path": "supabase/migrations/20260822054015_add_pending_profile_update_rpc.sql",
+      "sha256": "c59f258f195c16a6e4b12d67aec26477575c26c1f333d1144dd498a35a26fbc4",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822054800",
+      "path": "supabase/migrations/20260822054800_sync_guest_status_attendance.sql",
+      "sha256": "717c0bac9ed7b2ac73dc7bc062c2c035c86e250bff98045b444b60bef1cf8455",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822103117",
+      "path": "supabase/migrations/20260822103117_simplify_operator_permissions.sql",
+      "sha256": "3db5914da5bf68a9e9c2cdbc96361f8fa93ac9068d919ac22e8b432ae1957598",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822104422",
+      "path": "supabase/migrations/20260822104422_allow_representative_operator_demotion.sql",
+      "sha256": "d296b1c2490a8da4e3d5e7190b193b3b55f8f57ce51d0b3fdf0ac34792a203d9",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822104827",
+      "path": "supabase/migrations/20260822104827_prevent_representative_self_transfer.sql",
+      "sha256": "92c7e0bf20bed06cbe7c947c969f67f018c3b591f4c38af65ad2ac833b64c439",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822131233",
+      "path": "supabase/migrations/20260822131233_add_notification_center_core.sql",
+      "sha256": "14526ad526b9a097c001a772314d1b497cfa974a7362972030a61b8ee375b833",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822131306",
+      "path": "supabase/migrations/20260822131306_add_manual_payment_notifications.sql",
+      "sha256": "5dde2876686af3a64222a235daed99918b195da1dcd5d95aa44b81801f36beba",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822131435",
+      "path": "supabase/migrations/20260822131435_add_court_wait_queue_and_game_notifications.sql",
+      "sha256": "b4579e6fb00420432da8cb9e5c26550dfe0df0dc8aa73a30db7bf1f46d092cd2",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260822161644",
+      "path": "supabase/migrations/20260822161644_add_club_announcements.sql",
+      "sha256": "e4893dcf38c165a0fce9510b917b5bf3637ad6abc8acb3cca4aad92fce2c5315",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823070724",
+      "path": "supabase/migrations/20260823070724_fix_sync_court_wait_queue_ambiguous_member_id.sql",
+      "sha256": "2acb2c7ad4d50eda6b186dbb3b4ec681631c740ad9e194b32729686ac547eb4f",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823071437",
+      "path": "supabase/migrations/20260823071437_allow_recreate_cancelled_meeting_date.sql",
+      "sha256": "5ec9771338d1c1d3cc416acc7ec275f02a84438c2e0d426365ca06838378187f",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823072354",
+      "path": "supabase/migrations/20260823072354_fix_normalize_court_wait_queue_positive_positions.sql",
+      "sha256": "20a55db9d53226c2828e8d90f5db6e4849a2f00befeee6abb7cae0c4929bb0aa",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823081401",
+      "path": "supabase/migrations/20260823081401_fix_move_court_wait_queue_positive_reorder.sql",
+      "sha256": "f7cf6ec894c446591867804a836eba7846891b3343c7066ca9be5c0a10b8d979",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823084757",
+      "path": "supabase/migrations/20260823084757_create_web_push_delivery.sql",
+      "sha256": "981f67b94ba623feb926e3e0f39ce62513d8063efcd1e0eed1471fbbfb3a6269",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823085504",
+      "path": "supabase/migrations/20260823085504_grant_web_push_service_role.sql",
+      "sha256": "f17f8d387197e53062c3894bf0bc87a7f66f64d2c353ec516a48bede0f9c4827",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823090040",
+      "path": "supabase/migrations/20260823090040_restrict_push_subscription_grants.sql",
+      "sha256": "0e15e230548f3dc8a52ca5c600a40710916f989b9feb7217ec6a2dccdeb4bc88",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823090526",
+      "path": "supabase/migrations/20260823090526_index_push_delivery_subscription.sql",
+      "sha256": "f424501270c61e05d155775be4560bb2232ad4ad8dfd57c219c7e9d710c2a1a7",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823122201",
+      "path": "supabase/migrations/20260823122201_add_announcement_deletion.sql",
+      "sha256": "87ef39b505fb04f32c5fe64c65f4d84cf80e08e928bdfab59d1b8b63392cd5aa",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823124123",
+      "path": "supabase/migrations/20260823124123_tighten_announcements_table_grants.sql",
+      "sha256": "6d123ab5504ba80dd5fc1cf0cbe8ec21c0e326dc18e042e88f352d416c93b5b6",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823140501",
+      "path": "supabase/migrations/20260823140501_support_dynamic_court_count.sql",
+      "sha256": "ab8c940a6cdcb838745f360058ce9def4f5f008ff2db2428a801d888f00df61b",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260823142143",
+      "path": "supabase/migrations/20260823142143_enforce_active_court_match_count.sql",
+      "sha256": "7586f48baf7dfdbfbf9e328eadc13380e84b57505b13e8f7ea9d933d25ace4c6",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260824100525",
+      "path": "supabase/migrations/20260824100525_track_member_referral_source.sql",
+      "sha256": "34a490893515295572fad9b39d346d846d15a69cb8a6b890c2258efddf51530c",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260824103539",
+      "path": "supabase/migrations/20260824103539_guard_referral_approval_notification_dependency.sql",
+      "sha256": "8b53ff09d90ab7424b1344f672692e2536a118a7b5aa12df5939b8bd4484f5be",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260824104749",
+      "path": "supabase/migrations/20260824104749_enforce_referral_source_not_null_in_rpcs.sql",
+      "sha256": "7d859cb92bb42d2da78fca0da987094e7538a5221e0e073b3175e6330635f66a",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260824120610",
+      "path": "supabase/migrations/20260824120610_automate_weekly_meetups_and_vote_reminders.sql",
+      "sha256": "31d641b811059ddd62e2d47144118a323df766d3619c4335f979cefba624f602",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260825101913",
+      "path": "supabase/migrations/20260825101913_add_member_permissions_and_guest_waitlist_automation.sql",
+      "sha256": "150893aad98b2e13c582888e915c89fdca19a84bd7d01b43bca1b3b65fc2f455",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260825101936",
+      "path": "supabase/migrations/20260825101936_align_guest_waitlist_compatibility_and_visibility.sql",
+      "sha256": "24eb2b1640df5b54642f33d51e7c9ce682918f94e5a732fbeed0ca10f8df71dc",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260825121155",
+      "path": "supabase/migrations/20260825121155_fix_remote_permission_contract.sql",
+      "sha256": "73f2a848ce768c44655ebecd2e1f4f243c538a96305d0667758be73eb38a5eb5",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260825123608",
+      "path": "supabase/migrations/20260825123608_harden_member_attendance_contract.sql",
+      "sha256": "c46f3f3566bbc02a7b1df5c09c415dd8679c98c06a88e22dd9d4c0e77eaa7971",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260825124902",
+      "path": "supabase/migrations/20260825124902_restore_guest_selection_operator_guards.sql",
+      "sha256": "1a8fc0a9312436d2e8f90a211d80228fac96c8f65770ed5ada8eb196fd2fb809",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260826032912",
+      "path": "supabase/migrations/20260826032912_add_qa_role_switch_permission.sql",
+      "sha256": "a43143aebf006958d9b186fabfdede3a67a6b4e3f9b1529a9b250c48ba1df410",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260826235107",
+      "path": "supabase/migrations/20260826235107_enable_tournament_operations.sql",
+      "sha256": "4fab1d65bc28c5abf80c8fef5ec1055fe50ea1e99067219381bcf01eeedbe90f",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260827043044",
+      "path": "supabase/migrations/20260827043044_add_public_tournament_entries.sql",
+      "sha256": "6abfbbdde55ff8c16838a11eb651a4345f79ace861b7358b5c0eede78ea446be",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260827061450",
+      "path": "supabase/migrations/20260827061450_fix_tournament_match_payload_ordinality.sql",
+      "sha256": "970f8bb09228b82592c2a09648fa18f7e40a20af932c7527863ff1eda59fd0b6",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260827063027",
+      "path": "supabase/migrations/20260827063027_add_public_tournament_entry_info_rpc.sql",
+      "sha256": "9d238e3a767e8a83891901fd72be6f58c7a7f724ea6e5465070ae73c699655e1",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20260827065210",
+      "path": "supabase/migrations/20260827065210_add_individual_points_tournament_mode.sql",
+      "sha256": "14caa0873ae1f6c6e9d7f84a84f685b2471a40e46a1120c7db4a95d53cf109ed",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261027090000",
+      "path": "supabase/migrations/20261027090000_harden_court_match_mutations.sql",
+      "sha256": "c1b97a2c6a3519d3d9a74f87f5e31f7c1ea985608d859bbeb001ab3e7e3c072d",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261027120000",
+      "path": "supabase/migrations/20261027120000_allocate_court_match_numbers.sql",
+      "sha256": "ddd7909a48c20d82b8ffae915ae5121772a4dd07cc24ccea711ad9e4bd14e499",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261104100000",
+      "path": "supabase/migrations/20261104100000_add_meeting_partner_requests.sql",
+      "sha256": "9d9c83f08600e2f604fc06107d8fe4b10648fb970b89d3508952e7dd16546546",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261104101000",
+      "path": "supabase/migrations/20261104101000_guard_preferred_partner_matches.sql",
+      "sha256": "3319991f2f93a6ce43fe2acada8033f26da39613ec270fc66e3cd279325e00ce",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261104102000",
+      "path": "supabase/migrations/20261104102000_add_member_participation.sql",
+      "sha256": "aa732e7a851ab3edb969428baabf161b5a3b4b07c293af239355c44e6b1c7bc0",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261104103000",
+      "path": "supabase/migrations/20261104103000_approve_participation_return.sql",
+      "sha256": "1e2f510a66fb59f212cbec2f7830513b29d9bac76b36256f23d68793c8d7ab0a",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261104104000",
+      "path": "supabase/migrations/20261104104000_order_meeting_child_locks.sql",
+      "sha256": "522cfb3fab767239feae7779c1c1a5a6e5f48818f9d7f7016ceccadde3f85f58",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261104105000",
+      "path": "supabase/migrations/20261104105000_remove_application_deadlines.sql",
+      "sha256": "7042d3d971913c5fa2596927140bfeae6493c9fab9a53ef97c7568133c0e0c28",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261105020333",
+      "path": "supabase/migrations/20261105020333_harden_attendance_direct_dml.sql",
+      "sha256": "85098dc770e3c5061616828caa0fb08aebd596c253e43df540a843b1dded962b",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261105120000",
+      "path": "supabase/migrations/20261105120000_align_guest_reserved_capacity.sql",
+      "sha256": "da0dcdc16d02ecc903f905bb3a9e54e1cd0687f749981f33cea26019b853e055",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261105130000",
+      "path": "supabase/migrations/20261105130000_guard_court_rpc_boundaries.sql",
+      "sha256": "62901610fee0000f50e007439ecbf59e8061319c10f5a0641fdf285f9040aaea",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261105140000",
+      "path": "supabase/migrations/20261105140000_persist_court_match_results.sql",
+      "sha256": "a429f109957659ea8fef90abef996c6fdb7069b11c6de7674bc9c6a7b5fd3153",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261106010000",
+      "path": "supabase/migrations/20261106010000_enforce_client_write_contract.sql",
+      "sha256": "26796d1e61a1037df19da699812f42c79344b62c7177c6bc105cd209b48842fe",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261106013216",
+      "path": "supabase/migrations/20261106013216_manage_operator_meeting_partner_requests.sql",
+      "sha256": "5415511ee73fe13c359c1b7f29b5f70705711e7519b4f157f2e404da09cdfec2",
+      "provenance": "Production Git source 58190bc7357348589c3deb065c6eef74a27dddb6"
+    },
+    {
+      "version": "20261107062848",
+      "path": "supabase/migrations/20261107062848_undo_member_checkin_guarded_20261107.sql",
+      "sha256": "595e5325a8454cd47a98bdc4d07b01aad6e79d403011614e74e968174f329837",
+      "provenance": "PR3 restored source 674f6542e50a5454c2a5a659d2eddb2f0b8e327c"
+    },
+    {
+      "version": "20261107063449",
+      "path": "supabase/migrations/20261107063449_court_manual_plans_shared_safe_20261107.sql",
+      "sha256": "f4b15917220360f548b9d56cd9cee8866d477c78fed123c67721a7c5592b782f",
+      "provenance": "PR3 restored source 674f6542e50a5454c2a5a659d2eddb2f0b8e327c"
+    },
+    {
+      "version": "20261107063929",
+      "path": "supabase/migrations/20261107063929_guard_pending_manual_match_players_20261107.sql",
+      "sha256": "0e642d7479e7fb7523f3aa395a99229958f9981d88dadc24ee8761500c732ff0",
+      "provenance": "PR3 restored source 674f6542e50a5454c2a5a659d2eddb2f0b8e327c"
+    },
+    {
+      "version": "20261107064358",
+      "path": "supabase/migrations/20261107064358_allow_future_manual_plans_with_current_players_20261107.sql",
+      "sha256": "00fae04c0960653f1ac85bc36e6ce0498eb646a51c94f81fef0f69edd5d918a3",
+      "provenance": "PR3 restored source 674f6542e50a5454c2a5a659d2eddb2f0b8e327c"
+    },
+    {
+      "version": "20261107070929",
+      "path": "supabase/migrations/20261107070929_fix_manual_plan_start_composite_return_20261107.sql",
+      "sha256": "17dc4a3337831f7447913d27cc4942c873c52a90c8fd4c8910d9e354d5d2a184",
+      "provenance": "PR3 restored source 674f6542e50a5454c2a5a659d2eddb2f0b8e327c"
+    },
+    {
+      "version": "20261107072438",
+      "path": "supabase/migrations/20261107072438_fix_manual_match_start_partner_limit_and_swap_20261107.sql",
+      "sha256": "47cd32897ee31ecc81b004cbde11d62d39c52734ec10afad1d7ecd01186ec5fd",
+      "provenance": "PR3 restored source 674f6542e50a5454c2a5a659d2eddb2f0b8e327c"
+    },
+    {
+      "version": "20261107073016",
+      "path": "supabase/migrations/20261107073016_allow_pending_court_plan_start_after_play_without_queue_sync_20261107.sql",
+      "sha256": "bc47154107976cb1707934301b282cb1a6d440677073cd34188dd51d1b2767a0",
+      "provenance": "PR3 restored source 674f6542e50a5454c2a5a659d2eddb2f0b8e327c"
+    },
+    {
+      "version": "20261107080453",
+      "path": "supabase/migrations/20261107080453_link_exact_manual_plans_to_started_matches_20261107.sql",
+      "sha256": "2bfbe934e675489e895a0b8a1529a8129cd0913ec0218123008c3e3535cae18b",
+      "provenance": "PR3 restored source 674f6542e50a5454c2a5a659d2eddb2f0b8e327c"
+    },
+    {
+      "version": "20261110153308",
+      "path": "supabase/migrations/20261110153308_court_stale_conflict_no_retry.sql",
+      "sha256": "e2f5b7d0173b2f0a963ee490cd37c7428bb6818808d09b1e8519b377171e69d8",
+      "provenance": "PR4 exact source 716c427e627b3e5cf07f8b936b6fab06e93c608b"
+    }
+  ]
+}

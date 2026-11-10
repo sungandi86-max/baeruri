@@ -2,7 +2,7 @@
 begin read only;
 select current_setting('server_version') as server_version;
 select count(*) as applied_count,
-       count(*) filter(where version='20261110140346') as invite_migration_applied
+       count(*) filter(where version='20261110235405') as invite_migration_applied
 from supabase_migrations.schema_migrations;
 select version,name from supabase_migrations.schema_migrations order by version;
 select 'members' as source,count(*) from public.members
