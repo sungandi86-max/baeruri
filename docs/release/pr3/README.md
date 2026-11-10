@@ -1,5 +1,7 @@
 # Draft PR #3 배포 전 준비 — CONDITIONAL
 
+후속 개인정보 보완 결과와 현재 승인 조건은 [privacy-review.md](privacy-review.md)를 우선 참조한다.
+
 검증 기준: `fe2c23c8dc6aed83af31d8e818ff16763003932b`. 이 준비 변경은 기존 기능 SQL/프런트를 변경하지 않고 이미 운영에 적용된 migration 소스 8개를 복구한다. 운영 DML/DDL, Auth 설정 변경, 백업 생성/복원, Production 배포, main 병합은 실행하지 않았다.
 
 ## 판정
@@ -43,7 +45,7 @@
 - UI 입력은 4개 필드뿐이며 초대 원문은 DB에 저장하지 않는다. identity/admission은 정모별로 분리하고 관리 원장 직접 조회를 금지한다.
 - 종료/철회/만료 후 RPC는 이전 JWT에도 거부한다. 이는 접근 차단이며 **데이터 삭제·익명화는 아니다**. 이미 본 데이터나 사용자가 복사한 링크/화면까지 회수할 수는 없다.
 - 기존 Kakao 로그인은 `profile_nickname profile_image` scope를 공통 사용한다. 게스트 UI에 사진 입력이 없어도 Auth 공급자 ID/닉네임/사진 등 공급자 메타데이터가 남을 수 있다. 별도 동의 안내에 이를 포함하고, 게스트에 불필요한 scope 축소는 Kakao 설정/기존 회원 회귀를 확인한 후 별도 승인한다. 이메일/전화번호를 추가 요구하지 않는다.
-- `get_member_directory`의 일반 참가자 경로는 정모 당일·동일 정모 참석자로 제한된다. 대상 게스트가 최종 확정되었는지까지 확인하는 조건은 현재 없다. 최소 공개 정책으로는 **확정·참석 게스트의 현재 경기 표시만 공개**하도록 좁히는 것을 권장한다. 이번 소스 복구에서는 검증 SHA의 권한 로직을 바꾸지 않았다. 운영자가 허용 범위를 승인하거나 별도 수정·표적 테스트를 완료해야 한다.
+- 후속 별도 브랜치에서 `get_member_directory`를 확정·attending 게스트/동일 정모 당일/정식 참가자 범위로 좁히고, 외부 게스트 본인 코트 응답의 다른 게스트 신원도 마스킹했다. [개인정보 보완 및 표적 검증](privacy-review.md)을 참조한다. 보관기간/익명화 정책은 아직 권장안이다.
 - 정모가 종료되면 일반 참가자 directory 경로도 종료 시각 조건으로 닫히며 운영진 업무 조회만 남는다. 자동 보관 만료/익명화 작업은 구현되어 있지 않다.
 
 ### 제안할 보관 기준 (법정 보존기간으로 단정하지 않는 운영안)
@@ -61,7 +63,7 @@ Auth UID 연결을 admission에 남기면 재연결 가능한 **가명화**다. 
 
 ## 백업·복구 확인 결과와 최소 후속 조치
 
-운영 프로젝트 `zbdnvdjleipnrprpwqyd`는 ACTIVE_HEALTHY / PostgreSQL 17.6이다. 과거 2026-11-05 조사에는 Free로 기록되어 있으나 현재 요금제/백업 권한을 다시 증명한 것은 아니다. 연결된 MCP에는 backup-list/Auth-config 조회가 없고, 현재 환경에는 관리 API/DB 접속 credential binding 및 공유 브라우저 js 제어 도구가 없다. 진단 환경 ID는 `ccarenv_b64_Y2NhcmVudl85ZjY1NWFkNDRlOWM4MTkxODQ3YzU3NWY3ZDM3YmI1NA`이며 desktop은 enabled=true/state=unknown, desktop js/open_in_codex 도구는 제공되지 않았다. 인증 브라우저가 연결됐다고 간주하지 않았다. 따라서 다음은 전부 **미확인**이다: 최신 성공 백업 시각, 암호화 파일 위치/해시, PITR 활성 여부/earliest/latest recovery point, 실제 복원 결과, RPO/RTO.
+운영 프로젝트 `zbdnvdjleipnrprpwqyd`는 ACTIVE_HEALTHY / PostgreSQL 17.6이다. 후속 privacy review에서 현재 조직의 Free 요금제도 읽기 전용으로 확인했다. Free에서는 관리형 백업/PITR에 의존할 수 없으며 실제 수동 백업·복원 증거는 아직 미확인이다. 연결된 MCP에는 backup-list/Auth-config 조회가 없고, 현재 환경에는 관리 API/DB 접속 credential binding 및 공유 브라우저 js 제어 도구가 없다. 진단 환경 ID는 `ccarenv_b64_Y2NhcmVudl85ZjY1NWFkNDRlOWM4MTkxODQ3YzU3NWY3ZDM3YmI1NA`이며 desktop은 enabled=true/state=unknown, desktop js/open_in_codex 도구는 제공되지 않았다. 인증 브라우저가 연결됐다고 간주하지 않았다. 따라서 다음은 전부 **미확인**이다: 최신 성공 백업 시각, 암호화 파일 위치/해시, PITR 활성 여부/earliest/latest recovery point, 실제 복원 결과, RPO/RTO.
 
 운영자는 [Backups](https://supabase.com/dashboard/project/zbdnvdjleipnrprpwqyd/database/backups/scheduled)와 [PITR](https://supabase.com/dashboard/project/zbdnvdjleipnrprpwqyd/database/backups/pitr)에서 성공 백업 및 복구 범위를 확인한다. 비밀값 없이 시각/상태/복원 검증 결과만 인계하면 된다. Free에서 사용 가능한 백업이 없으면 안전한 로컬 접속을 마련해 수동 논리 백업과 별도 복원 검증이 필요하다. **백업 메타데이터/복원 증거가 없으면 신규 migration을 승인해도 실행하지 않는다.**
 

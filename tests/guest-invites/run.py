@@ -36,7 +36,7 @@ if __name__=='__main__':
   except Exception as e: print('FAIL',f.name,str(e),flush=True);raise
  print(f'Migration plan PASS: {len(plan)} unique versions, {len(overlays)} historical overlays',flush=True)
  if '--schema-only' in sys.argv:
-  print('SCHEMA_ONLY_PASS: functional/security results reused from fe2c23c',flush=True)
+  print('SCHEMA_ONLY_PASS: schema application only; no functional cases executed',flush=True)
   sys.exit(0)
  print(sql('show server_version;'),flush=True)
  for name in ['security.sql','catalog.sql']:
