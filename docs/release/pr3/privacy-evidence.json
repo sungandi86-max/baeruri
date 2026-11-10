@@ -17,11 +17,16 @@
   "backupLatestAt": null,
   "pitrProjectEnabled": null,
   "actualRestore": "NOT_RUN",
-  "actualOAuthConfig": "UNVERIFIED",
+  "actualOAuthConfig": "REDIRECT_LIST_EMPTY_OWNER_DASHBOARD",
   "actualOAuthLogin": "NOT_RUN",
   "overall": "CONDITIONAL",
   "organizationPlan": "free",
   "organizationTier": "tier_free",
   "pitrSupportedOnCurrentPlan": false,
-  "pitrActualConfigurationQueried": false
+  "pitrActualConfigurationQueried": false,
+  "scheduledBackup": "UNAVAILABLE_FREE_OWNER_DASHBOARD",
+  "guestRedirectCandidateMatchesImplementation": true,
+  "highCpuWarning": "OWNER_DASHBOARD",
+  "cpuObservedError": "COURT_MATCH_STALE_VERSION_SQLSTATE_40001",
+  "backupPreparationTestsPass": 6
 }
