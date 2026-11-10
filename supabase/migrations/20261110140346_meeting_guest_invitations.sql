@@ -84,6 +84,7 @@ begin
  if p_replace_id is not null then
   update public.meeting_guest_invites set revoked_at=coalesce(revoked_at,now()) where id=p_replace_id and meeting_id=p_meeting_id returning claimed_by into claim_user;
   if not found then raise exception 'GUEST_INVITE_NOT_FOUND'; end if;
+  if claim_user is not null and not exists(select 1 from public.meeting_guest_admissions where invite_id=p_replace_id and auth_user_id=claim_user) then raise exception 'GUEST_INVITE_ALREADY_REISSUED'; end if;
  end if;
  token:=encode(extensions.gen_random_bytes(32),'hex');
  insert into public.meeting_guest_invites(meeting_id,token_hash,expires_at,created_by,claimed_by)
