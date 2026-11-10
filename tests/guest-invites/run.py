@@ -1,5 +1,6 @@
 """Local, networkless PostgreSQL only. Never accepts an external database URL."""
-import subprocess, pathlib, time, re, json, os
+import subprocess, pathlib, time, re, json, os, sys
+from migration_plan import plan_migrations
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 DOCKER=['docker','--host=unix:///var/run/docker.sock']
 NAME='baeruri-issue2-guest-invites'
@@ -24,24 +25,19 @@ if __name__=='__main__':
  else:raise RuntimeError('PostgreSQL final TCP listener did not become ready')
  print('network:',json.loads(docker(['inspect',NAME]).stdout)[0]['HostConfig']['NetworkMode'],flush=True)
  sql((ROOT/'tests/guest-invites/platform.sql').read_text())
- feature=[]
- for f in sorted((ROOT/'supabase/migrations').glob('*.sql')):
-  if 'meeting_guest_invitations' in f.name:
-   feature.append(f);continue
+ drift=pathlib.Path(os.environ.get('GUEST_INVITE_BASELINE_DIR',str(ROOT/'tests/guest-invites/production-baseline')))
+ if not drift.exists():raise RuntimeError('Production baseline required, refusing reduced validation')
+ plan,overlays=plan_migrations(ROOT/'supabase/migrations',drift)
+ for f in plan:
   # Only unavailable Supabase platform extensions are mocked above; business SQL is untouched.
   source=re.sub(r'^create extension if not exists (pg_net|pg_cron)[^;]*;','',f.read_text(),flags=re.M|re.I)
   if f.name.startswith('20260823090526'): sql('drop index public.push_delivery_log_subscription_idx;')
   try: sql('begin;\n'+source+'\ncommit;')
-  except Exception as e: print('FAIL',f.name, str(e),flush=True);raise
- print('Repository migrations PASS',flush=True)
- drift=pathlib.Path(os.environ.get('GUEST_INVITE_BASELINE_DIR',str(ROOT/'tests/guest-invites/production-baseline')))
- # Production has eight source-history gaps. DDL-only baseline supplied separately; never fetched by this runner.
- if not drift.exists():raise RuntimeError('Production baseline required, refusing reduced validation')
- if drift.exists():
-  for f in sorted(drift.glob('*.sql')):sql(f.read_text())
-  print('Production baseline 8 schema migrations PASS',flush=True)
- for f in feature:sql(f.read_text())
- print('Guest invite migration PASS',flush=True)
+  except Exception as e: print('FAIL',f.name,str(e),flush=True);raise
+ print(f'Migration plan PASS: {len(plan)} unique versions, {len(overlays)} historical overlays',flush=True)
+ if '--schema-only' in sys.argv:
+  print('SCHEMA_ONLY_PASS: functional/security results reused from fe2c23c',flush=True)
+  sys.exit(0)
  print(sql('show server_version;'),flush=True)
  for name in ['security.sql','catalog.sql']:
   print(sql((ROOT/'tests/guest-invites'/name).read_text()).strip(),flush=True)

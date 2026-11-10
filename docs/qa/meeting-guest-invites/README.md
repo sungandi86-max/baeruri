@@ -7,7 +7,7 @@
 - 기존 main `2b37b17…`는 오래된 상태이므로 기준으로 사용하지 않음. Draft PR도 최신 제품 브랜치에 대해 작성함.
 - QA 저장소 최신 전용 브랜치 `codex/cloud-urgent-results-qa-20261107`: `981a592ed00ed9bb3bed090eb9e7dffb66d2b910` 확인. 기존 checkpoint를 이번 기능의 PASS로 간주하거나 Actions를 실행하지 않음.
 - Supabase 운영 프로젝트는 버전·migration·RLS·함수·확장 메타데이터만 읽음. 개인 데이터 조회, DML/DDL, migration 적용, 배포, main 병합 없음.
-- 운영 PostgreSQL 17.6 / 이력 76개. 제품 소스에는 68개. 20261107062848~20261107080453의 체크인·자유대진 관련 8개 이력이 소스에 없음. 해당 DDL만 `tests/guest-invites/production-baseline`에 해시와 함께 보존하고 격리 검증에 사용. 운영에 재적용할 migration이 아님.
+- 최초 검증 SHA 기준: 운영 PostgreSQL 17.6 / 이력 76개, 제품 소스 68개. 후속 배포 준비에서 누락된 기존 8개를 원 version/name으로 복원했으며 현재 소스는 신규 1개 포함 77개다. 검증 fixture는 대조용으로 보존하고 runner가 각 version을 한 번만 실행한다. [최종 준비 보고서](../../release/pr3/README.md)와 [대조 증빙](source-reconciliation.json)을 참조한다. 운영 이력/데이터는 변경하지 않았다.
 
 ## 동작과 권한
 
@@ -62,7 +62,7 @@ node tests/browser/meeting-guest-invite.cjs
 
 ## 배포 전 조건 / 적용 순서 (미실행)
 
-1. 운영 이력에만 존재하는 기존 8개 migration의 소스 정합성을 정리한다. 기존 76개를 재적용하지 않는다.
+1. 기존 8개 소스 정합성 복구 완료. 운영 적용 직전 이력을 다시 대조하고 기존 76개를 재적용하지 않는다. 현재 미적용은 신규 1개뿐이다.
 2. 이 Draft PR을 검토하고 운영 적용을 별도 승인한다. 보관/익명화 정책도 확정한다.
 3. 검증된 운영 백업과 복구 경로를 확인하고 **신규 `20261110140346_meeting_guest_invitations.sql` 한 개만 트랜잭션으로 적용**한다. 기존 행 삭제·초기화·일괄 역할 변환은 없다. RLS 변경을 함께 커밋한다.
 4. Supabase OAuth Redirect allow list에 배포 출처의 `/guest/invite/*`가 허용되는지 확인한다. 기존 Kakao provider/callback과 로그인 scope를 유지한다. 아직 설정을 조회·변경하지 않았으므로 현재 허용 여부는 미확인이다.
