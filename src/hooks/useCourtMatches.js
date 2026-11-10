@@ -139,7 +139,7 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
       }
       return { ok: true, match: updated };
     } catch (error) {
-      if (["40001", "23505", "23514", "55000", "P0002"].includes(error?.code)) await refresh();
+      if (["40001", "PT409", "23505", "23514", "55000", "P0002"].includes(error?.code)) await refresh();
       return { ok: false, message: errorMessage(error) };
     } finally {
       mutationInFlightRef.current.delete(key);
