@@ -171,6 +171,7 @@ select public.send_meeting_chat_message('11000000-0000-4000-8000-000000000001','
 select chat_qa.reject($$select public.send_meeting_chat_message('11000000-0000-4000-8000-000000000001','운영 본문','51000000-0000-4000-8000-000000000013','announcement')$$,'PT409','idempotency uuid kind mismatch denied');
 
 -- Read cursors are monotonic even when an older client races a newer one.
+select set_config('request.jwt.claims','{"sub":"31000000-0000-4000-8000-000000000004","role":"authenticated"}',false) is not null as ignored \gset
 select public.mark_meeting_chat_read('11000000-0000-4000-8000-000000000001','2099-12-19 09:00:00+09');
 select public.mark_meeting_chat_read('11000000-0000-4000-8000-000000000001','2099-12-19 08:00:00+09');
 reset role; reset session authorization;

@@ -45,6 +45,11 @@ test('security scenario executes malformed, direct-access, idempotency and rate 
   assert.equal(occurrences(security, /'51000000-0000-4000-8000-000000000004','message'/g), 3);
   assert.match(security, /select count\(\*\)=1 from public\.meeting_chat_messages where client_message_id='51000000-0000-4000-8000-000000000004'/);
   assert.match(security, /chat_qa\.reject\([^;]+'51000000-0000-4000-8000-000000000009'[^;]+,'PT429'/s);
+  assert.match(
+    security,
+    /"sub":"31000000-0000-4000-8000-000000000004"[^;]+mark_meeting_chat_read\('11000000-0000-4000-8000-000000000001','2099-12-19 09:00:00\+09'\)/s,
+    'monotonic read-cursor fixture must write and assert the same guest identity',
+  );
   assert.match(security, /last_read_at='2099-12-19 09:00:00\+09'::timestamptz/);
 });
 
