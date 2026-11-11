@@ -76,6 +76,17 @@ export async function setGuestApplicationStatus(applicationId, status) {
   return data;
 }
 
+export async function decideSharedGuestApplication({ applicationId, action, expectedVersion }) {
+  if (!["approve", "reject", "revoke"].includes(action)) throw new Error("invalid shared guest decision");
+  const { data, error } = await supabase.rpc("decide_meeting_guest_invite_application", {
+    p_application_id: applicationId,
+    p_action: action,
+    p_expected_version: expectedVersion,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
+
 export function isDuplicateApplicationError(error) {
   return error?.code === "23505" || String(error?.message || "").includes("application already exists");
 }
@@ -90,6 +101,11 @@ function adaptGuestApplication(row) {
     meeting_id: row.meeting_id,
     member_id: row.member_id,
     status: row.status,
+    application_source: row.application_source || "legacy",
+    request_version: Number(row.request_version || 1),
+    confirmation_basis: row.confirmation_basis || null,
+    last_decision_action: row.last_decision_action || null,
+    last_decision_at: row.last_decision_at || null,
     note: row.note,
     applied_at: row.applied_at,
     decided_at: row.decided_at,

@@ -46,8 +46,8 @@ export const NAVIGATION_HUBS = [
   },
   {
     id: "guest",
-    label: "게스트 모집",
-    mobileLabel: "게스트",
+    label: "게스트 초대",
+    mobileLabel: "초대 관리",
     icon: "users",
     tab: "게스트모집",
     routes: ["게스트모집"],
@@ -55,7 +55,7 @@ export const NAVIGATION_HUBS = [
     mobile: true,
     desktop: true,
     moreMenu: true,
-    description: "회차별 모집과 승인",
+    description: "정모별 공유 초대와 참가 확인",
   },
   {
     id: "board",
@@ -201,14 +201,5 @@ export function isHubActive(hub, activeRoute) {
 }
 
 function getMemberNavigationIds(currentMember) {
-  return getCurrentMemberType(currentMember) === "guest"
-    ? ["home", "guest", "board", "exercise", "profile"]
-    : ["home", "board", "exercise", "profile"];
-}
-
-function getCurrentMemberType(currentMember) {
-  const value = currentMember?.memberType || currentMember?.supabaseMember?.member_type || currentMember?.member_type || currentMember?.feeType || currentMember?.memberTypeLabel || "";
-  if (["guest", "게스트"].includes(value)) return "guest";
-  if (["non_sponsor", "미스폰"].includes(value)) return "non_sponsor";
-  return "sponsor";
+  return ["home", "board", "exercise", "profile"];
 }

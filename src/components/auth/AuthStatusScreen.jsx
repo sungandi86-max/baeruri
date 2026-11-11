@@ -44,7 +44,7 @@ export function AuthStatusScreen({ mode, configured = true, errorMessage = "", o
                   <Button type="button" onClick={runPrimary} disabled={working || !onPrimary} className="min-h-[52px] w-full !bg-kakao-yellow !text-kakao-text">
                     {working ? "잠시만요" : "카카오로 시작하기"}
                   </Button>
-                  <p className="mt-4 hidden break-keep text-sm leading-6 text-baeruri-secondary min-[1024px]:block">카카오 로그인 후 가입 신청을 완료해주세요. 승인된 게스트 회원은 모집 중인 정모에 신청할 수 있어요.</p>
+                  <p className="mt-4 hidden break-keep text-sm leading-6 text-baeruri-secondary min-[1024px]:block">카카오 로그인 후 가입 신청을 완료해주세요. 초대 게스트는 운영진에게 받은 정모별 공유 링크를 이용합니다.</p>
                 </div>
               ) : (
                 <p className="mt-2 hidden rounded-2xl bg-baeruri-pink-soft px-4 py-3 text-center text-sm leading-6 text-baeruri-secondary min-[1024px]:block">{content.description}</p>
