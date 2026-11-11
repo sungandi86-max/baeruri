@@ -7,7 +7,11 @@ export const meetingChatAccessCopy = {
 };
 
 export function getMeetingChatUnavailableMessage(reason, error) {
-  return error || meetingChatAccessCopy[reason] || "현재 계정의 정모 참가 자격을 확인해주세요.";
+  return meetingChatAccessCopy[reason] || error || "현재 계정의 정모 참가 자격을 확인해주세요.";
+}
+
+export function reconcileMeetingDetailTab(activeTab, availableTabs, fallback = "참가자") {
+  return availableTabs.includes(activeTab) ? activeTab : fallback;
 }
 
 export function applySuccessfulMeetingChatRetry(result, { clearBody, clearAnnouncement, focusInput }) {

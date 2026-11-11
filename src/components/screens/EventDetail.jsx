@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useCourtWaitQueue } from "../../hooks/useCourtWaitQueue";
 import { useCourtMatchHistory } from "../../hooks/useCourtMatchHistory";
@@ -10,6 +10,7 @@ import { getMemberDisplayName } from "../../utils/identity";
 import { getGuestDisplayName } from "../../utils/guest";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
 import { MeetingChatRoom } from "../meeting-chat/MeetingChatRoom";
+import { reconcileMeetingDetailTab } from "../meeting-chat/meetingChatUiState";
 
 const detailTabs = ["참가자", "게임", "기록", "결과"];
 
@@ -21,6 +22,10 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
   const [participantStatusMessage, setParticipantStatusMessage] = useState("");
   const chatAvailable = Boolean(isUuid(event?.id) && currentMember?.authUserId);
   const tabs = useMemo(() => chatAvailable ? [...detailTabs, "채팅"] : detailTabs, [chatAvailable]);
+  useEffect(() => {
+    const validTab = reconcileMeetingDetailTab(activeTab, tabs);
+    if (validTab !== activeTab) setActiveTab(validTab);
+  }, [activeTab, tabs]);
   const serverHistoryEnabled = Boolean(currentMember?.supabaseMember && activeTab !== "게임");
   const matchHistory = useCourtMatchHistory({ events: event ? [event] : [], enabled: serverHistoryEnabled });
   const isMixedMeeting = event?.meetingType === "mixed";

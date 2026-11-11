@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { applySuccessfulMeetingChatRetry, getMeetingChatUnavailableMessage } from "../src/components/meeting-chat/meetingChatUiState.js";
+import { applySuccessfulMeetingChatRetry, getMeetingChatUnavailableMessage, reconcileMeetingDetailTab } from "../src/components/meeting-chat/meetingChatUiState.js";
 
 const room = await readFile(new URL("../src/components/meeting-chat/MeetingChatRoom.jsx", import.meta.url), "utf8").catch(() => "");
 const uiState = await readFile(new URL("../src/components/meeting-chat/meetingChatUiState.js", import.meta.url), "utf8").catch(() => "");
@@ -12,6 +12,12 @@ test("EventDetail exposes a compact scrollable chat tab only for authenticated s
   assert.match(detail, /overflow-x-auto/);
   assert.match(detail, /MeetingChatRoom/);
   assert.match(detail, /currentMember\?\.authUserId/);
+  assert.match(detail, /reconcileMeetingDetailTab/);
+});
+
+test("EventDetail reconciles a removed chat tab after auth or account changes", () => {
+  assert.equal(reconcileMeetingDetailTab("채팅", ["참가자", "게임", "기록", "결과"]), "참가자");
+  assert.equal(reconcileMeetingDetailTab("게임", ["참가자", "게임", "기록", "결과"]), "게임");
 });
 
 test("chat room is RPC-hook driven and renders no HTML injection surface", () => {
@@ -58,7 +64,8 @@ test("composer prevents duplicate submits and supports Korean IME safely", () =>
 test("denied access renders the server reason without inventing participant data", () => {
   assert.equal(getMeetingChatUnavailableMessage("attendance_required"), "참석이 확정된 참가자만 채팅을 확인할 수 있어요.");
   assert.equal(getMeetingChatUnavailableMessage("guest_window_not_open"), "정모 시작 6시간 전부터 채팅방에 입장할 수 있어요.");
-  assert.equal(getMeetingChatUnavailableMessage("attendance_required", "서버에서 확인한 접근 거부 사유"), "서버에서 확인한 접근 거부 사유");
+  assert.equal(getMeetingChatUnavailableMessage("attendance_required", "채팅방에 접근할 수 없습니다."), "참석이 확정된 참가자만 채팅을 확인할 수 있어요.");
+  assert.equal(getMeetingChatUnavailableMessage("unknown_reason", "서버에서 확인한 접근 거부 사유"), "서버에서 확인한 접근 거부 사유");
 });
 
 test("successful retry clears the composer and restores focus while a failed retry preserves it", () => {
