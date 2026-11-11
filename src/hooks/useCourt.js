@@ -140,6 +140,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     const currentYear = new Date().getFullYear();
     for (const member of candidates) {
       if (!member) continue;
+      if (member.guest_age_group || member.guestAgeGroup) return member.guest_age_group || member.guestAgeGroup;
       const year = Number(member.birth_year || String(member.birth_date || "").slice(0, 4));
       if (Number.isInteger(year) && year >= 1900 && year <= currentYear)
         return `${Math.floor((currentYear - year) / 10) * 10}대`;
