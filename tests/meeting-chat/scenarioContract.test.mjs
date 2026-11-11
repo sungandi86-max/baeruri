@@ -84,6 +84,8 @@ test('announcement authorization is evaluated before actor rate-limit state exis
 });
 
 test('retention scenario uses exact fixed cutoffs and hashes complete business rows', () => {
+  assert.match(retention, /grant usage on schema chat_retention_qa to authenticated/i);
+  assert.match(retention, /grant execute on all functions in schema chat_retention_qa to authenticated/i);
   assert.match(retention, /set_config\('baeruri\.chat_test_now','2099-12-20 17:59:59\+09'/);
   assert.match(retention, /set_config\('baeruri\.chat_test_now','2099-12-20 18:00:00\+09'/);
   assert.doesNotMatch(retention, /clock_timestamp\s*\(\)/i);

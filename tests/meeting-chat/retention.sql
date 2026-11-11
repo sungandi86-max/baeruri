@@ -7,6 +7,8 @@ begin
   if condition is distinct from true then raise exception 'FAIL: %', label; end if;
   raise notice 'PASS: %', label;
 end $$;
+grant usage on schema chat_retention_qa to authenticated;
+grant execute on all functions in schema chat_retention_qa to authenticated;
 create or replace function baeruri_chat_private.current_time()
 returns timestamptz language sql stable security definer set search_path='' as $$
   select current_setting('baeruri.chat_test_now', false)::timestamptz
