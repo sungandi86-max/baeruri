@@ -23,9 +23,10 @@ test('SQL TEXT ONLY: original capacity and waiting upsert are retained, without 
   assert.match(sql, /on conflict\(meeting_id, member_id\) do update/);
   assert.doesNotMatch(sql, /update public\.court_wait_queue|delete from public\.court_wait_queue/i);
 });
-test('UI SOURCE ONLY: legacy operator action remains while ordinary signup moves to shared invites', () => {
+test('UI SOURCE ONLY: legacy recruitment creation is retired in favor of shared invites', () => {
   const source = readFileSync('src/components/screens/GuestRecruitment.jsx', 'utf8');
-  assert.equal((source.match(/\{actionLabel\}<\/button>/g) || []).length, 1);
+  assert.equal((source.match(/\{actionLabel\}<\/button>/g) || []).length, 0);
   assert.match(source, /정모별 공유 초대 링크/);
   assert.doesNotMatch(source, /href="\/join"/);
+  assert.doesNotMatch(source, /selectedMemberId|submitApplication/);
 });

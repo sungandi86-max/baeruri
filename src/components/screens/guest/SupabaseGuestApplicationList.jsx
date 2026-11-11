@@ -10,11 +10,10 @@ export const WAITING_STATUS = "waiting";
 
 const GUEST_PAYMENT_STATUSES = new Set(["selected", "approved", "attended"]);
 
-export function SupabaseGuestAction({ phase, application, saving, onApply, onCancel }) {
+export function SupabaseGuestAction({ application, saving, onCancel }) {
   if (application) {
     const sharedInvite = application.application_source === "shared_invite";
     const cancellable = ["pending", "waiting"].includes(application.status);
-    const canReapply = !sharedInvite && ["cancelled", "rejected"].includes(application.status) && phase.canApply;
     return (
       <div className="mt-4 rounded-2xl bg-baeruri-background p-4">
         <div className="flex items-center justify-between gap-3">
@@ -23,7 +22,6 @@ export function SupabaseGuestAction({ phase, application, saving, onApply, onCan
         </div>
         {cancellable ? <p className="mt-3 break-keep text-sm leading-6 text-baeruri-secondary">{sharedInvite ? "운영진이 소모임 초대 대상 여부를 확인하면 이 정모 참가가 확정돼요." : "대기 신청은 참석 확정이 아닙니다. 운영진 선정·승인 및 입금 안내를 확인해주세요."}</p> : null}
         {cancellable ? <button type="button" disabled={saving} onClick={onCancel} className="mt-3 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-secondary disabled:opacity-50">신청 취소</button> : null}
-        {canReapply ? <button type="button" disabled={saving} onClick={onApply} className="mt-3 min-h-12 w-full rounded-2xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:opacity-50">{saving ? "다시 신청 중" : phase.actionLabel === "대기 신청" ? "다시 대기 신청" : "다시 신청하기"}</button> : null}
       </div>
     );
   }
@@ -133,7 +131,7 @@ function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading,
             </div>
             <p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">{formatGuestProfile(member)} · {appliedAt}</p>
             {application.note ? <p className="mt-1 break-keep text-xs leading-5 text-baeruri-muted">{application.note}</p> : null}
-            {sharedInvite ? <p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">소모임에서 사전 확인된 초대 대상 · BAERURI 결제 기록 없음</p> : null}
+            {sharedInvite ? <p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">{["approved", "attended"].includes(application.status) ? "소모임 초대 대상 확인 완료" : "소모임 초대 대상 확인 요청"} · BAERURI 결제 기록 없음</p> : null}
             {paymentManaged ? <p className="mt-1 break-keep text-xs leading-5 text-baeruri-secondary">{payment ? `${Number(payment.amount || 0).toLocaleString("ko-KR")}원 · ${paidAt ? `확인 ${paidAt}` : "입금 확인 전"}` : feeLoading ? "게스트비 상태 확인 중" : "게스트비 내역을 확인할 수 없어요"}</p> : null}
           </div>
         </div>

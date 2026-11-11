@@ -3,13 +3,11 @@ import React, { useEffect, useState } from "react";
 import { useLocalStorageState } from "../../../hooks/useLocalStorage";
 import { useGuestApplications } from "../../../hooks/useGuestApplications";
 import { useGuestFeePayments } from "../../../hooks/useGuestFeePayments";
-import { BAERURI_FEE_POLICY } from "../../../utils/baeruriFees";
 import { ATTENDANCE_VOTE } from "../../../utils/attendance";
 import { getGuestApplicationLabel } from "../../../services/guestApplications";
 import { getGuestRecruitmentPhase } from "../../../utils/guestRecruitmentPhase";
 import { Icon } from "../../ui/Icon";
 import {
-  GuestConditions,
   GuestHeader,
   GuestMetric,
   GuestNoMeeting,
@@ -27,7 +25,6 @@ import {
 
 export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, members, currentMember, adminMode, canViewGuestPayments = null, canMutateGuestPayments = null, onGuestApplicationsChanged, selectedGuestApplicationId = null, selectedApplicationId = selectedGuestApplicationId }) {
   const [guestDetails, setGuestDetails] = useLocalStorageState("funcock-guest-details", {});
-  const [feePolicy] = useLocalStorageState("baeruri-fee-policy", BAERURI_FEE_POLICY);
   const [feedback, setFeedback] = useState("");
   const [checkedApplicationIds, setCheckedApplicationIds] = useState([]);
   const event = events.find((item) => String(item.id) === String(eventId)) || pickEvent(events);
@@ -99,7 +96,6 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
     end: guestData.meeting.end_time?.slice(0, 5) || '',
   } : event;
   const phase = getGuestRecruitmentPhase(applicationEvent, seatSummary.remaining);
-  const guestFee = Number(guestData.feeSetting?.guest_fee ?? feePolicy.guest ?? BAERURI_FEE_POLICY.guest);
   const displayedApplications = prioritizeSelectedApplication(guestData.applications, selectedApplicationId);
   const rowCounts = getGuestRowCounts(guestData.applications);
   const waitingIds = displayedApplications.filter((application) => application.application_source !== "shared_invite" && application.status === WAITING_STATUS).map((application) => String(application.id));
@@ -110,12 +106,6 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
     && currentMember?.supabaseMember?.approval_status === "approved"
     && currentMember?.supabaseMember?.status === "active"
     && ["operator", "representative_operator"].includes(currentMember?.supabaseMember?.role);
-
-  const submitApplication = async () => {
-    if (!getGuestRecruitmentPhase(applicationEvent, seatSummary.remaining).canApply) return setFeedback("지금은 이 정모에 게스트 신청을 할 수 없어요.");
-    const result = await guestData.apply();
-    return setFeedback(result.message);
-  };
 
   const cancelApplication = async () => {
     const result = await guestData.cancel();
@@ -183,13 +173,12 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
             </dl>
             <p className="mt-5 rounded-2xl bg-baeruri-background p-4 text-sm leading-6 text-baeruri-secondary">
               <span className="block break-keep">신규 게스트는 운영진이 전달한 정모별 공유 초대 링크로 참가 확인을 요청해요.</span>
-              <span className="block break-keep">소모임에서 확인된 초대 대상만 운영진 승인 한 번으로 참가가 확정돼요.</span>
+              <span className="block break-keep">운영진이 소모임 초대 대상인지 확인하고 승인하면 참가가 확정돼요.</span>
               <span className="block break-keep">공유 초대 요청은 BAERURI 결제 장부를 변경하지 않아요.</span>
             </p>
-            {guestData.loading ? <GuestNotice>게스트 참가 확인 상태를 불러오고 있어요.</GuestNotice> : guestData.errorMessage ? <GuestNotice error>{guestData.errorMessage}</GuestNotice> : !guestData.meeting ? <GuestNotice>이 정모의 서버 연결을 확인하고 있어요.</GuestNotice> : guestData.ownApplication ? <SupabaseGuestAction phase={phase} application={guestData.ownApplication} saving={guestData.saving} onApply={submitApplication} onCancel={cancelApplication} /> : <GuestNotice>신규 게스트 참가 확인은 운영진에게 받은 정모별 공유 초대 링크에서 요청해주세요.</GuestNotice>}
+            {guestData.loading ? <GuestNotice>게스트 참가 확인 상태를 불러오고 있어요.</GuestNotice> : guestData.errorMessage ? <GuestNotice error>{guestData.errorMessage}</GuestNotice> : !guestData.meeting ? <GuestNotice>이 정모의 서버 연결을 확인하고 있어요.</GuestNotice> : guestData.ownApplication ? <SupabaseGuestAction application={guestData.ownApplication} saving={guestData.saving} onCancel={cancelApplication} /> : <GuestNotice>신규 게스트 참가 확인은 운영진에게 받은 정모별 공유 초대 링크에서 요청해주세요.</GuestNotice>}
             {feedback ? <p className="mt-3 break-keep text-center text-xs leading-5 text-baeruri-secondary" role="status">{feedback}</p> : null}
           </div>
-          <GuestConditions guestFee={guestFee} />
         </section>
         <section aria-labelledby="guest-list-title">
           <div className="flex min-h-12 items-center justify-between border-b border-baeruri-text pb-3">

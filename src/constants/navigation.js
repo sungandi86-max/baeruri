@@ -51,7 +51,7 @@ export const NAVIGATION_HUBS = [
     icon: "users",
     tab: "게스트모집",
     routes: ["게스트모집"],
-    roles: ALL_ROLES,
+    roles: STAFF_ROLES,
     mobile: true,
     desktop: true,
     moreMenu: true,
