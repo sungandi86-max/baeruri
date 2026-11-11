@@ -14,6 +14,12 @@ test('message merge deduplicates by id and keeps stable chronological order', ()
   assert.equal(merged[1].body, 'latest');
 });
 
+test('pagination reports another page only when the server fills the requested page', () => {
+  assert.equal(hook.hasMoreMeetingChatMessages(Array.from({ length: 50 })), true);
+  assert.equal(hook.hasMoreMeetingChatMessages(Array.from({ length: 49 })), false);
+  assert.equal(hook.hasMoreMeetingChatMessages([], 50), false);
+});
+
 test('coordinator owns one scope, removes old channel, and drops stale responses', async () => {
   const pending = new Map();
   const stops = [];
@@ -127,7 +133,7 @@ test('central operation error handling revokes 42501 and refreshes 55000 into re
   assert.equal(stopped, 1);
   assert.deepEqual(snapshots.at(-1), {
     access: { can_read: false, can_write: false, actor_kind: 'none', reason: 'unavailable' },
-    messages: [], unread: 0, error: '권한 없음', loading: false,
+    messages: [], unread: 0, hasMore: false, error: '권한 없음', loading: false,
   });
 
   access = { can_read: true, can_write: false };
@@ -136,6 +142,25 @@ test('central operation error handling revokes 42501 and refreshes 55000 into re
   assert.equal(snapshots.at(-1).access.can_write, false);
   assert.deepEqual(snapshots.at(-1).messages.map(({ id }) => id), ['kept']);
   await coordinator.stop();
+});
+
+test('denied access preserves the server reason while clearing content and stopping realtime', async () => {
+  let stopped = 0;
+  const snapshots = [];
+  const denied = { can_read: false, can_write: false, actor_kind: 'guest', reason: 'guest_window_not_open' };
+  const api = {
+    fetchMeetingChatAccess: async () => denied,
+    fetchMeetingChatMessages: async () => { throw new Error('must not load'); },
+    fetchMeetingChatUnreadCount: async () => 9,
+    subscribeMeetingChat: () => ({ stop: async () => { stopped += 1; } }),
+    isMeetingChatAccessLoss: () => false,
+    getMeetingChatErrorMessage: () => '아직 입장할 수 없어요.',
+  };
+  const coordinator = hook.createMeetingChatCoordinator({ api, onSnapshot: (snapshot) => snapshots.push(snapshot), onStatus: () => {} });
+  await coordinator.activate({ meetingId: 'M', authUserId: 'G', enabled: true });
+  assert.equal(stopped, 1); assert.deepEqual(snapshots.at(-1).access, denied);
+  assert.equal(snapshots.at(-1).access.reason, 'guest_window_not_open'); assert.deepEqual(snapshots.at(-1).messages, []);
+  assert.equal(snapshots.at(-1).hasMore, false);
 });
 
 test('operation revoke invalidates an in-flight refresh before it can repopulate cleared messages', async () => {
@@ -151,12 +176,10 @@ test('operation revoke invalidates an in-flight refresh before it can repopulate
   };
   const coordinator = hook.createMeetingChatCoordinator({ api, onSnapshot: (snapshot) => snapshots.push(snapshot), onStatus: () => {} });
   const refresh = coordinator.activate({ meetingId: 'M', authUserId: 'U', enabled: true });
-  await Promise.resolve();
-  await coordinator.handleOperationError({ code: '42501' });
+  await Promise.resolve(); await coordinator.handleOperationError({ code: '42501' });
   releaseMessages([{ id: 'must-not-return', meeting_id: 'M', created_at: '1' }]);
   await refresh;
-  assert.deepEqual(snapshots.at(-1).messages, []);
-  assert.equal(snapshots.at(-1).access.can_read, false);
+  assert.deepEqual(snapshots.at(-1).messages, []); assert.equal(snapshots.at(-1).access.can_read, false);
 });
 
 test('send action reuses its UUID only for retry and never adds a rejected optimistic row', async () => {
@@ -230,4 +253,12 @@ test('hook routes every RPC operation failure through the centralized handler', 
   assert.match(source, /result\.error\?\.code === "55000"/);
   assert.match(source, /else setState\(\(current\) => \(\{ \.\.\.current, error: handling\.message \}\)\)/);
   assert.match(source, /if \(!operationScope\.current\.isCurrent\(scopeVersion\)\) return false/);
+});
+
+test('hook exposes and honors hasMore so an empty page cannot be requested repeatedly', () => {
+  assert.match(source, /if \(!state\.hasMore \|\| loadingOlder\.current\) return \[\]/);
+  assert.match(source, /loadingOlder\.current = true/);
+  assert.match(source, /loadingOlder\.current = false/);
+  assert.match(source, /hasMore: hasMoreMeetingChatMessages\(older\)/);
+  assert.match(source, /limit: MEETING_CHAT_PAGE_SIZE/);
 });

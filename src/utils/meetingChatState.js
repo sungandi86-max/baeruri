@@ -4,6 +4,11 @@ export const MEETING_CHAT_EMPTY_ACCESS = Object.freeze({
   actor_kind: "none",
   reason: "unavailable",
 });
+export const MEETING_CHAT_PAGE_SIZE = 50;
+
+export function hasMoreMeetingChatMessages(page, limit = MEETING_CHAT_PAGE_SIZE) {
+  return Array.isArray(page) && page.length === limit;
+}
 
 export function mergeMeetingChatMessages(current, incoming) {
   const byId = new Map(current.map((message) => [message.id, message]));
@@ -23,10 +28,17 @@ export function createMeetingChatCoordinator({ api, onSnapshot, onStatus }) {
     subscription = null;
     if (current) void current.stop();
   };
-  const revoke = (error) => {
+  const revoke = (error, deniedAccess = MEETING_CHAT_EMPTY_ACCESS) => {
     requestId += 1;
     stopSubscription();
-    onSnapshot({ access: MEETING_CHAT_EMPTY_ACCESS, messages: [], unread: 0, error: api.getMeetingChatErrorMessage(error), loading: false });
+    onSnapshot({
+      access: deniedAccess,
+      messages: [],
+      unread: 0,
+      hasMore: false,
+      error: api.getMeetingChatErrorMessage(error),
+      loading: false,
+    });
     onStatus("revoked");
   };
   const refresh = () => {
@@ -38,7 +50,7 @@ export function createMeetingChatCoordinator({ api, onSnapshot, onStatus }) {
         const access = await api.fetchMeetingChatAccess(currentScope.meetingId);
         if (currentScope !== scope || currentRequest !== requestId) return null;
         if (!access.can_read) {
-          revoke({ code: "42501" });
+          revoke({ code: "42501" }, access);
           return null;
         }
         const [messages, unread] = await Promise.all([
@@ -46,7 +58,14 @@ export function createMeetingChatCoordinator({ api, onSnapshot, onStatus }) {
           api.fetchMeetingChatUnreadCount(currentScope.meetingId),
         ]);
         if (currentScope !== scope || currentRequest !== requestId) return null;
-        const snapshot = { access, messages: mergeMeetingChatMessages([], messages), unread, error: "", loading: false };
+        const snapshot = {
+          access,
+          messages: mergeMeetingChatMessages([], messages),
+          unread,
+          hasMore: hasMoreMeetingChatMessages(messages),
+          error: "",
+          loading: false,
+        };
         onSnapshot(snapshot);
         return snapshot;
       } catch (error) {
@@ -55,7 +74,7 @@ export function createMeetingChatCoordinator({ api, onSnapshot, onStatus }) {
           revoke(error);
           return null;
         }
-        onSnapshot({ access: MEETING_CHAT_EMPTY_ACCESS, messages: [], unread: 0, error: api.getMeetingChatErrorMessage(error), loading: false });
+        onSnapshot({ access: MEETING_CHAT_EMPTY_ACCESS, messages: [], unread: 0, hasMore: false, error: api.getMeetingChatErrorMessage(error), loading: false });
         onStatus("error");
         return null;
       }
@@ -74,10 +93,10 @@ export function createMeetingChatCoordinator({ api, onSnapshot, onStatus }) {
       stopSubscription();
       scope = { ...nextScope };
       if (!scope.enabled || !scope.meetingId || !scope.authUserId) {
-        onSnapshot({ access: MEETING_CHAT_EMPTY_ACCESS, messages: [], unread: 0, error: "", loading: false });
+        onSnapshot({ access: MEETING_CHAT_EMPTY_ACCESS, messages: [], unread: 0, hasMore: false, error: "", loading: false });
         return Promise.resolve(null);
       }
-      onSnapshot({ access: MEETING_CHAT_EMPTY_ACCESS, messages: [], unread: 0, error: "", loading: true });
+      onSnapshot({ access: MEETING_CHAT_EMPTY_ACCESS, messages: [], unread: 0, hasMore: true, error: "", loading: true });
       const subscribedScope = scope;
       subscription = api.subscribeMeetingChat({
         meetingId: scope.meetingId,

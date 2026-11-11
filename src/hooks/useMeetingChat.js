@@ -5,6 +5,8 @@ import {
   createMeetingChatOperationScope,
   createMeetingChatSendAction,
   MEETING_CHAT_EMPTY_ACCESS,
+  MEETING_CHAT_PAGE_SIZE,
+  hasMoreMeetingChatMessages,
   mergeMeetingChatMessages,
 } from "../utils/meetingChatState";
 
@@ -12,6 +14,7 @@ const initialState = () => ({
   access: MEETING_CHAT_EMPTY_ACCESS,
   messages: [],
   unread: 0,
+  hasMore: true,
   error: "",
   loading: true,
   realtime: "connecting",
@@ -22,6 +25,7 @@ export function useMeetingChat({ meetingId, authUserId, enabled = true }, api = 
   const [state, setState] = useState(initialState);
   const sendAction = useRef(null);
   const operationScope = useRef(null);
+  const loadingOlder = useRef(false);
   if (!operationScope.current) operationScope.current = createMeetingChatOperationScope();
   const coordinator = useMemo(() => createMeetingChatCoordinator({
     api,
@@ -37,6 +41,7 @@ export function useMeetingChat({ meetingId, authUserId, enabled = true }, api = 
 
   useEffect(() => {
     operationScope.current.enter();
+    loadingOlder.current = false;
     setState(initialState());
     sendAction.current = createMeetingChatSendAction({
       createId: () => crypto.randomUUID(), send: api.sendMeetingChatMessage, canRetry: api.isMeetingChatRetryable,
@@ -90,20 +95,32 @@ export function useMeetingChat({ meetingId, authUserId, enabled = true }, api = 
     return finishSend(sendAction.current.retry(), scopeVersion);
   }, [finishSend]);
   const loadOlder = useCallback(async () => {
+    if (!state.hasMore || loadingOlder.current) return [];
     const oldest = state.messages[0];
     if (!oldest) return [];
     const scopeVersion = operationScope.current.current();
+    loadingOlder.current = true;
     try {
-      const older = await api.fetchMeetingChatMessages({ meetingId, before: { createdAt: oldest.created_at, id: oldest.id } });
+      const older = await api.fetchMeetingChatMessages({
+        meetingId,
+        before: { createdAt: oldest.created_at, id: oldest.id },
+        limit: MEETING_CHAT_PAGE_SIZE,
+      });
       if (!operationScope.current.isCurrent(scopeVersion)) return [];
-      setState((current) => ({ ...current, messages: mergeMeetingChatMessages(older, current.messages) }));
+      setState((current) => ({
+        ...current,
+        messages: mergeMeetingChatMessages(older, current.messages),
+        hasMore: hasMoreMeetingChatMessages(older),
+      }));
       return older;
     } catch (error) {
       if (!operationScope.current.isCurrent(scopeVersion)) return [];
       await handleOperationError(error);
       return [];
+    } finally {
+      if (operationScope.current.isCurrent(scopeVersion)) loadingOlder.current = false;
     }
-  }, [api, handleOperationError, meetingId, state.messages]);
+  }, [api, handleOperationError, meetingId, state.hasMore, state.messages]);
   const markRead = useCallback(async (lastReadAt) => {
     const scopeVersion = operationScope.current.current();
     try {
