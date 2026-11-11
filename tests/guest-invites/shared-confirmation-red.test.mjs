@@ -6,6 +6,7 @@ import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = join(here, "..", "..", "supabase", "migrations");
+const runtimeScenario = readFileSync(join(here, "shared-confirmation.sql"), "utf8");
 const migrationSources = readdirSync(migrationsDir)
   .filter((name) => /^\d+_.+\.sql$/.test(name) && name > "20261111121000_share_meeting_guest_invite.sql")
   .sort()
@@ -82,4 +83,9 @@ test("legacy status and fee RPCs cannot route shared invite state", () => {
     assert.doesNotMatch(source, /meeting_guest_confirmation_audit/i);
     assert.doesNotMatch(source, /request_version\s*=\s*request_version\s*\+/i);
   }
+});
+
+test("runtime active-match fixture checks in every otherwise eligible player", () => {
+  assert.match(runtimeScenario, /manage_member_attendance\([\s\S]*:'guest_a'[\s\S]*'attending'\s*,\s*true\s*\)/i);
+  assert.match(runtimeScenario, /count\(\*\)\s*=\s*4[\s\S]*participation_checked_in/i);
 });

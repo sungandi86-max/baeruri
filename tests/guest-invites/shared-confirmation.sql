@@ -100,6 +100,22 @@ values
  ('11000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000001','attending',true),
  ('11000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000007','attending',true),
  ('11000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000008','attending',true);
+-- One-step confirmation intentionally creates unchecked attendance. Check the
+-- approved guest in through the real operator RPC before creating a match.
+set session authorization authenticator; set role authenticated;
+select set_config('request.jwt.claims','{"sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset
+select public.manage_member_attendance('11000000-0000-4000-8000-000000000001',:'guest_a','attending',true);
+reset role; reset session authorization;
+select qa_confirmation.ok((
+  select count(*)=4
+  from unnest(array[
+    :'guest_a'::uuid,
+    '21000000-0000-4000-8000-000000000001'::uuid,
+    '21000000-0000-4000-8000-000000000007'::uuid,
+    '21000000-0000-4000-8000-000000000008'::uuid
+  ]) player
+  where public.participation_checked_in('11000000-0000-4000-8000-000000000001',player)
+),'all active-match players satisfy checked-in participation eligibility');
 insert into public.court_matches(id,meeting_id,match_number,court_number,player1_member_id,player2_member_id,player3_member_id,player4_member_id,status,started_at,mutation_version)
 values('51000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000001',1,1,:'guest_a','21000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000007','21000000-0000-4000-8000-000000000008','playing',now(),0);
 insert into public.court_matches(id,meeting_id,match_number,court_number,player1_member_id,player2_member_id,player3_member_id,player4_member_id,status,started_at,finished_at,result_code,mutation_version)
