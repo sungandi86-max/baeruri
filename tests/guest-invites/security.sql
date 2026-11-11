@@ -12,7 +12,7 @@ grant execute on all functions in schema qa to anon,authenticated;
 insert into auth.users(id) select ('30000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid from generate_series(1,10)i;
 insert into auth.identities(user_id,provider) select id,'kakao' from auth.users where id<>'30000000-0000-4000-8000-000000000010';
 insert into public.members(id,auth_user_id,name,member_type,role,approval_status,status,attendance_manage,guest_payment_manage)
-select ('20000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,('30000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,'합성회원'||i,'non_sponsor',case when i=1 then 'operator' else 'member' end,'approved','active',i=1,i=1 from generate_series(1,5)i;
+select ('20000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,('30000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid,'합성회원'||i,'non_sponsor',case when i=1 then 'operator' when i=5 then 'representative_operator' else 'member' end,'approved','active',i=1,i=1 from generate_series(1,5)i;
 insert into public.saturday_meetings(id,meeting_date,title,start_time,end_time,capacity,court_count,status) values
 ('10000000-0000-4000-8000-000000000001',(now() at time zone 'Asia/Seoul')::date+1,'합성 초대 정모','15:00','18:00',4,2,'open'),
 ('10000000-0000-4000-8000-000000000002',(now() at time zone 'Asia/Seoul')::date+2,'다른 합성 정모','15:00','18:00',4,2,'open');
@@ -24,6 +24,14 @@ select public.create_meeting_guest_invite('10000000-0000-4000-8000-000000000001'
 select (:'invite'::jsonb->>'token') as token,(:'invite'::jsonb->>'id') as invite_id \gset
 select public.create_meeting_guest_invite('10000000-0000-4000-8000-000000000002') as other \gset
 select (:'other'::jsonb->>'token') as other_token \gset
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000005","role":"authenticated"}',false) is not null as ignored \gset
+select public.create_meeting_guest_invite('10000000-0000-4000-8000-000000000001') as representative_invite \gset
+select qa.ok(jsonb_array_length(public.list_meeting_guest_invites('10000000-0000-4000-8000-000000000001'))>=2,'representative operator has the same invite management access without a separate flag');
+select public.revoke_meeting_guest_invite((:'representative_invite'::jsonb->>'id')::uuid);
+select qa.ok((select revoked_at is not null and revoked_by='20000000-0000-4000-8000-000000000005' from public.meeting_guest_invites where id=(:'representative_invite'::jsonb->>'id')::uuid),'invite revocation records actor and timestamp without copying profile data');
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000002","role":"authenticated"}',false) is not null as ignored \gset
+select qa.reject($$select public.create_meeting_guest_invite('10000000-0000-4000-8000-000000000001')$$,'42501','ordinary member cannot manage guest invites');
+select set_config('request.jwt.claims','{"sub":"30000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset
 reset role;set role anon;
 select qa.ok(public.preview_meeting_guest_invite(:'token')->>'title'='합성 초대 정모','anonymous minimal preview');
 select qa.ok((select count(*) from public.saturday_meetings)=0,'anonymous full meeting listing blocked');

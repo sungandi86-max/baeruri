@@ -107,6 +107,10 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
   const allWaitingChecked = waitingIds.length > 0 && waitingIds.every((id) => checkedWaitingIds.includes(String(id)));
   const selectedOverCapacity = checkedWaitingIds.length > seatSummary.remaining;
   const canApplyAsGuest = currentMember?.approvalStatus === "approved" && currentMember?.supabaseMember?.status === "active" && currentMember?.supabaseMember?.member_type === "guest";
+  const canManageGuestInvites = adminMode
+    && currentMember?.supabaseMember?.approval_status === "approved"
+    && currentMember?.supabaseMember?.status === "active"
+    && ["operator", "representative_operator"].includes(currentMember?.supabaseMember?.role);
 
   const submitApplication = async () => {
     if (!getGuestRecruitmentPhase(applicationEvent, seatSummary.remaining).canApply) return setFeedback("지금은 이 정모에 게스트 신청을 할 수 없어요.");
@@ -155,7 +159,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <GuestHeader event={event} />
-      {adminMode && currentMember?.permissions?.attendanceManage ? <MeetingGuestInviteManager key={guestData.meeting?.id || "none"} meetingId={guestData.meeting?.id} /> : null}
+      {canManageGuestInvites ? <MeetingGuestInviteManager key={guestData.meeting?.id || "none"} meetingId={guestData.meeting?.id} /> : null}
       <div className="grid gap-6 min-[1200px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <section className="space-y-5" aria-labelledby="guest-status-title">
           <div className="rounded-[22px] border border-baeruri-border bg-white p-5">

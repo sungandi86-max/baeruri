@@ -15,6 +15,7 @@ create table public.meeting_guest_invites (
   token_hash text not null unique check(length(token_hash)=64),
   expires_at timestamptz not null,
   revoked_at timestamptz,
+  revoked_by uuid references public.members(id),
   claimed_by uuid references auth.users(id),
   created_by uuid not null references public.members(id),
   created_at timestamptz not null default now()
@@ -76,13 +77,15 @@ create function public.create_meeting_guest_invite(p_meeting_id uuid, p_replace_
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare m public.saturday_meetings; expiry timestamptz; token text; saved public.meeting_guest_invites; claim_user uuid;
 begin
- if auth.uid() is null or not coalesce(public.has_baeruri_permission('attendance_manage'),false) then raise exception 'GUEST_INVITE_OPERATOR_REQUIRED' using errcode='42501'; end if;
+ if auth.uid() is null or not coalesce(public.is_baeruri_operator(),false) then raise exception 'GUEST_INVITE_OPERATOR_REQUIRED' using errcode='42501'; end if;
  select * into m from public.saturday_meetings where id=p_meeting_id for update;
  if m.id is null or m.status not in ('scheduled','open') then raise exception 'GUEST_INVITE_MEETING_CLOSED'; end if;
  expiry:=least(coalesce(p_expires_at,baeruri_guest_private.meeting_end(m)),baeruri_guest_private.meeting_end(m));
  if expiry<=clock_timestamp() then raise exception 'GUEST_INVITE_MEETING_CLOSED'; end if;
  if p_replace_id is not null then
-  update public.meeting_guest_invites set revoked_at=coalesce(revoked_at,now()) where id=p_replace_id and meeting_id=p_meeting_id returning claimed_by into claim_user;
+  update public.meeting_guest_invites
+  set revoked_at=coalesce(revoked_at,now()), revoked_by=coalesce(revoked_by,public.current_member_id())
+  where id=p_replace_id and meeting_id=p_meeting_id returning claimed_by into claim_user;
   if not found then raise exception 'GUEST_INVITE_NOT_FOUND'; end if;
   if claim_user is not null and not exists(select 1 from public.meeting_guest_admissions where invite_id=p_replace_id and auth_user_id=claim_user) then raise exception 'GUEST_INVITE_ALREADY_REISSUED'; end if;
  end if;
@@ -97,15 +100,17 @@ end $$;
 create function public.revoke_meeting_guest_invite(p_invite_id uuid)
 returns void language plpgsql security definer set search_path='' as $$
 begin
- if auth.uid() is null or not coalesce(public.has_baeruri_permission('attendance_manage'),false) then raise exception 'GUEST_INVITE_OPERATOR_REQUIRED' using errcode='42501'; end if;
+ if auth.uid() is null or not coalesce(public.is_baeruri_operator(),false) then raise exception 'GUEST_INVITE_OPERATOR_REQUIRED' using errcode='42501'; end if;
  perform 1 from public.saturday_meetings where id=(select meeting_id from public.meeting_guest_invites where id=p_invite_id) for update;
- update public.meeting_guest_invites set revoked_at=coalesce(revoked_at,now()) where id=p_invite_id;
+ update public.meeting_guest_invites
+ set revoked_at=coalesce(revoked_at,now()), revoked_by=coalesce(revoked_by,public.current_member_id())
+ where id=p_invite_id;
  if not found then raise exception 'GUEST_INVITE_NOT_FOUND'; end if;
 end $$;
 create function public.list_meeting_guest_invites(p_meeting_id uuid)
 returns jsonb language plpgsql security definer set search_path='' as $$
 begin
- if auth.uid() is null or not coalesce(public.has_baeruri_permission('attendance_manage'),false) then raise exception 'GUEST_INVITE_OPERATOR_REQUIRED' using errcode='42501'; end if;
+ if auth.uid() is null or not coalesce(public.is_baeruri_operator(),false) then raise exception 'GUEST_INVITE_OPERATOR_REQUIRED' using errcode='42501'; end if;
  return coalesce((select jsonb_agg(jsonb_build_object('id',id,'expires_at',expires_at,'revoked',revoked_at is not null,'claimed',claimed_by is not null) order by created_at desc) from public.meeting_guest_invites where meeting_id=p_meeting_id),'[]'::jsonb);
 end $$;
 create function public.preview_meeting_guest_invite(p_token text)
