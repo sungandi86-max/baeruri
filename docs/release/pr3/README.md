@@ -10,14 +10,14 @@
 - 승인 후 순서는 서버 migration → 읽기 전용 postflight → 호환 프런트 배포 → 실제 smoke다. smoke는 초대 생성 → Kakao 로그인 → 원 초대 경로 복귀 → 초대 정모 신청/본인 코트 → 다른 정모·회원 정보 거부를 확인하며 token/session/개인정보를 증거에서 가린다.
 - 실패 시 신규 초대 발급을 중지하고 승인된 철회 절차를 사용한다. additive schema와 기록을 자동 삭제하거나 RLS를 완화하지 않으며, 프런트 복귀도 별도 승인 후 수행한다.
 
-검증 기준: `fe2c23c8dc6aed83af31d8e818ff16763003932b`. 이 준비 변경은 기존 기능 SQL/프런트를 변경하지 않고 이미 운영에 적용된 migration 소스 8개를 복구한다. 운영 DML/DDL, Auth 설정 변경, 백업 생성/복원, Production 배포, main 병합은 실행하지 않았다.
+최종 배포 준비 기준: `259ce599263b535897daa00dc120804728bf7342`. 이 준비 변경은 이미 운영에 적용된 migration 소스 8개를 복구하고, 미적용 게스트 migration 하나에 운영진 공통 권한과 초대 철회 처리자 감사 필드를 포함한다. 운영 DML/DDL, Auth 설정 변경, 백업 생성/복원, Production 배포, main 병합은 실행하지 않았다.
 
 ## 판정
 
 | 항목 | 판정 | 근거 / 남은 조건 |
 |---|---|---|
 | migration 소스 정합성 | PASS | 운영 이력 77개 대조. 원 version/name 8개와 이미 적용된 `20261110153308` 소스를 보존. 저장소 78개 중 신규 pending은 `20261110235405` 한 개. history repair/재적용 없음 |
-| 변경 경로 검증 | PASS | migration 계획 테스트 4/4. 독립 manifest의 적용 이력 68+8+1=77개와 현재 소스의 version/path/SHA-256이 일치. 게스트 SQL canonical hash는 기존 격리 검증본과 동일 |
+| 변경 경로 검증 | CONDITIONAL | migration 계획 테스트 4/4 및 운영 77개/local 78개/pending 1개 대조 PASS. 최종 게스트 SQL SHA-256은 `25d6c3cfbfd476b0d0706642e67d0f3e07549679f0a36bafc3399de85ed01159`. 운영진 공통 권한과 `revoked_by` 추가 전 격리 DB 증거는 재사용하되, 이 두 변경의 PostgreSQL 실행 검증은 Docker daemon 부재로 NOT RUN |
 | 기존 기능 호환성 | PASS / 조건부 운영 확인 | 선정·결제·출석·회원/게스트 신청·경기·자유대진·체크인 RPC 8종 정의 해시가 운영과 격리 DB에서 일치. 기존 기능/보안/REST/경합/Node/build/GUI 증거 재사용. 실제 운영에 새 기능을 실행한 것은 아님 |
 | 운영 데이터 사전 정합성 | PASS | 집계만 조회. 게스트 신청/결제 중복 및 신청/결제/출석 고아 참조 0, 미검증 public 제약 0, public RLS 비활성 테이블 0. 개인별 원문 조회 없음 |
 | 게스트 최소 수집·만료 | PASS / 정책 조건 | 앱 입력은 실명·성별·급수·연령대. 생년월일/연락처/사진 입력 없음. DB는 매 RPC에 만료/철회/정모 상태를 확인. 기존 JWT로도 차단 검증됨. OAuth 공급자 메타데이터 및 익명화는 아래 별도 조건 |
@@ -45,6 +45,8 @@
 운영에는 이미 적용되어 있으므로 새 timestamp로 만들거나 다시 실행하지 않는다. `migration repair`, 이력 삭제/수정, 전체 `db push`를 이번 준비 작업에서 실행하지 않았다. 기존 QA fixture 8개도 보존하되 runner는 동일 version의 복구 파일과 내용을 비교하고 **한 번만** 선택한다. 내용 차이/중복 version은 실패 처리한다.
 
 운영 적용 직전에 새 읽기 전용 이력을 다시 받아 local versions와 비교한다. 현재 기대 결과는 remote=77/local=78/pending=`20261110235405`이다. 누락/추가/해시 변화 또는 다른 pending이 있으면 NO-GO. `20261110153308`은 이미 적용된 이력이며 재실행하지 않는다.
+
+최종 migration에는 `meeting_guest_invites.revoked_by`와 기존 `revoked_at`이 함께 있으며, 초대 생성·조회·철회 RPC는 `public.is_baeruri_operator()`로 승인·활성 `operator`와 `representative_operator`를 동일하게 허용한다. 테이블 직접 권한은 `public`, `anon`, `authenticated`에서 모두 회수된 상태를 유지한다. 최종 SQL로 격리 PostgreSQL에서 대표 운영진 생성/조회/철회, 일반 회원 `42501`, 철회 처리자·시각 기록을 확인하지 못하면 운영 적용을 시작하지 않는다.
 
 ## 승인된 개인정보 운영 기준 — 수동 처리
 
@@ -125,6 +127,7 @@ Auth UID 연결을 admission에 남기면 재연결 가능한 **가명화**다. 
 
 - [ ] Production READY, 최종 승인 SHA와 실제 bundle/domain 일치.
 - [ ] migration 총 78개, 신규 version 1개만 추가, 기존 77개는 재실행되지 않음.
+- [ ] `revoked_by`/`revoked_at` 존재, invite table 직접 권한 없음, 초대 관리 RPC는 승인·활성 운영진 공통 권한이고 일반 회원은 거부됨.
 - [ ] migration 직후 기존 행 수/참조 동일, 기존 cron·영구 guard 변화 없음.
 - [ ] 기존 회원 Kakao 로그인·정모 신청·게스트 모집·입금·체크인·자동/자유대진 진입 유지.
 - [ ] 초대는 로그인 전후 유효성을 검사하고 원 경로로 복귀, 정식 회원 역할 유지.
@@ -134,4 +137,4 @@ Auth UID 연결을 admission에 남기면 재연결 가능한 **가명화**다. 
 - [ ] 운영 로그·캡처에 token/session/개인정보 원문 없음. 신규 개인정보 안내/보관 담당자 지정.
 - [ ] 복구점/백업 hash·위치·RPO/RTO와 긴급 중지·복귀 담당자가 인계됨.
 
-현재 최종 판단은 **CONDITIONAL**이다. 개인정보 공개·보관 정책은 승인됐지만 백업/복원 증거, 실제 OAuth 설정/왕복 및 실제 변경 승인은 아직 충족하지 않았다. 기능 결함/데이터 불일치가 확인되거나 배포 직전 이력·hash가 다르면 FAIL/NO-GO로 전환한다.
+현재 최종 판단은 **CONDITIONAL**이다. 개인정보 공개·보관 정책은 승인됐지만 최종 SQL의 운영진 공통 권한/철회 감사 필드 격리 PostgreSQL 실행, 백업/복원 증거, 실제 OAuth allow list/왕복 및 실제 변경 승인은 아직 충족하지 않았다. 기능 결함/데이터 불일치가 확인되거나 배포 직전 이력·hash가 다르면 FAIL/NO-GO로 전환한다.
