@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { scopedGuestAccessRefreshDelay, scopedGuestChatView } from '../src/utils/scopedGuestMeetingState.js';
+import { scopedGuestAccessRefreshDelay, scopedGuestAdmissionLabel, scopedGuestChatView } from '../src/utils/scopedGuestMeetingState.js';
 
 const service=fs.readFileSync(new URL('../src/services/scopedGuestMeetings.js',import.meta.url),'utf8');
 const screen=fs.readFileSync(new URL('../src/components/screens/ScopedGuestMeetings.jsx',import.meta.url),'utf8');
@@ -39,8 +39,20 @@ test('controlled clock keeps 6h01 blocked and refetch result at the exact bounda
  const blockedAccess={can_read:false,reason:'guest_window_not_open',opens_at:opensAt};
  assert.equal(scopedGuestAccessRefreshDelay(blockedAccess,minuteBefore),60_000);
  assert.equal(scopedGuestChatView('approved',blockedAccess),'preopen');
- assert.equal(scopedGuestAccessRefreshDelay(blockedAccess,Date.parse(opensAt)),0);
+ assert.equal(scopedGuestAccessRefreshDelay(blockedAccess,Date.parse(opensAt)),30_000);
  assert.equal(scopedGuestChatView('approved',{can_read:true,can_write:true}),'chat');
+});
+
+test('status labels execute for waiting, confirmed and revoked admissions',()=>{
+ assert.equal(scopedGuestAdmissionLabel('pending'),'운영진 확인을 기다리고 있어요');
+ assert.equal(scopedGuestAdmissionLabel('approved'),'참석 확정');
+ assert.equal(scopedGuestAdmissionLabel('revoked'),'참가 승인이 취소되었어요');
+});
+
+test('clock skew never creates a zero-loop and a distant boundary is periodically capped',()=>{
+ const access={can_read:false,reason:'guest_window_not_open',opens_at:'2026-12-20T00:00:00.000Z'};
+ assert.equal(scopedGuestAccessRefreshDelay(access,Date.parse('2026-12-20T00:00:01.000Z')),30_000);
+ assert.equal(scopedGuestAccessRefreshDelay(access,Date.parse('2026-11-11T00:00:00.000Z')),15*60_000);
 });
 
 test('route effect owns timer cleanup and explicit refresh re-reads a changed schedule',()=>{
