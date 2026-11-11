@@ -1,0 +1,39 @@
+name: Shared guest link isolated PostgreSQL QA
+on:
+  push:
+    branches:
+      - fix/meeting-shared-guest-link-20261111
+    paths:
+      - 'supabase/migrations/20261111121000_share_meeting_guest_invite.sql'
+      - 'src/components/screens/guest/MeetingGuestInviteManager.jsx'
+      - 'tests/sharedMeetingInvite.test.mjs'
+      - 'tests/guest-invites/shared-link.sql'
+      - '.github/workflows/shared-guest-link-qa.yml'
+permissions:
+  contents: read
+jobs:
+  shared_invite:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify scoped branch and isolated environment
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/fix/meeting-shared-guest-link-20261111
+          test "$RUNNER_OS" = Linux
+          test -z "${DATABASE_URL:-}"
+          test -z "${SUPABASE_DB_PASSWORD:-}"
+      - name: Static policy tests
+        run: node --test tests/sharedMeetingInvite.test.mjs
+      - name: Apply migrations on networkless PostgreSQL 17
+        run: python3 tests/guest-invites/run.py --schema-only
+      - name: Test 3 independently authenticated Kakao users, shared URL and rotation
+        run: |
+          set -euo pipefail
+          docker --host=unix:///var/run/docker.sock exec -i baeruri-issue2-guest-invites psql -X -qAt -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/guest-invites/shared-link.sql
+      - name: Clean only QA-owned Docker containers
+        if: always()
+        run: python3 tests/guest-invites/cleanup.py
