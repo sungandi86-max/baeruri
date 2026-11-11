@@ -119,7 +119,7 @@ select qa_confirmation.ok((
 insert into public.court_matches(id,meeting_id,match_number,court_number,player1_member_id,player2_member_id,player3_member_id,player4_member_id,status,started_at,mutation_version)
 values('51000000-0000-4000-8000-000000000001','11000000-0000-4000-8000-000000000001',1,1,:'guest_a','21000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000007','21000000-0000-4000-8000-000000000008','playing',now(),0);
 insert into public.court_matches(id,meeting_id,match_number,court_number,player1_member_id,player2_member_id,player3_member_id,player4_member_id,status,started_at,finished_at,result_code,mutation_version)
-values('51000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000001',2,1,:'guest_a','21000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000007','21000000-0000-4000-8000-000000000008','finished',now()-interval '20 minutes',now()-interval '5 minutes','no_record',1);
+values('51000000-0000-4000-8000-000000000002','11000000-0000-4000-8000-000000000001',2,1,:'guest_a','21000000-0000-4000-8000-000000000001','21000000-0000-4000-8000-000000000007','21000000-0000-4000-8000-000000000008','finished',now()-interval '20 minutes',now()-interval '5 minutes','no_record',0);
 select md5(row_to_json(c)::text) as match_hash_before from public.court_matches c where id='51000000-0000-4000-8000-000000000001' \gset
 select md5(row_to_json(c)::text) as history_hash_before from public.court_matches c where id='51000000-0000-4000-8000-000000000002' \gset
 select request_version as approved_version from public.guest_applications where id=:'app_a' \gset

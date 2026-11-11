@@ -89,3 +89,12 @@ test("runtime active-match fixture checks in every otherwise eligible player", (
   assert.match(runtimeScenario, /manage_member_attendance\([\s\S]*:'guest_a'[\s\S]*'attending'\s*,\s*true\s*\)/i);
   assert.match(runtimeScenario, /count\(\*\)\s*=\s*4[\s\S]*participation_checked_in/i);
 });
+
+test("runtime fixture uses initial mutation version zero for every direct match insert", () => {
+  const inserts = [...runtimeScenario.matchAll(/insert into public\.court_matches[\s\S]*?;/gi)]
+    .map((match) => match[0]);
+  assert.equal(inserts.length, 2, "fixture should create exactly active and finished history rows");
+  for (const statement of inserts) {
+    assert.match(statement, /,\s*0\s*\);\s*$/i);
+  }
+});
