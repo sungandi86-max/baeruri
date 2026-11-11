@@ -2,14 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useMeetingChat } from "../../hooks/useMeetingChat";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
-
-const accessCopy = {
-  guest_window_not_open: "정모 시작 6시간 전부터 채팅방에 입장할 수 있어요.",
-  attendance_required: "참석이 확정된 참가자만 채팅을 확인할 수 있어요.",
-  meeting_cancelled: "취소된 정모의 채팅방은 이용할 수 없어요.",
-  meeting_ended: "종료된 정모입니다. 채팅 기록은 종료 후 24시간까지 확인할 수 있어요.",
-  chat_expired: "채팅 기록 보관 기간이 종료되었어요.",
-};
+import { applySuccessfulMeetingChatRetry, getMeetingChatUnavailableMessage } from "./meetingChatUiState";
 
 export function MeetingChatRoom({ meetingId, authUserId, canManage = false, title = "정모 채팅방" }) {
   const chat = useMeetingChat({ meetingId, authUserId, enabled: Boolean(meetingId && authUserId) });
@@ -20,6 +13,10 @@ export function MeetingChatRoom({ meetingId, authUserId, canManage = false, titl
   const lastReadRef = useRef("");
 
   const latest = chat.messages.at(-1);
+  useEffect(() => {
+    lastReadRef.current = "";
+  }, [meetingId, authUserId]);
+
   useEffect(() => {
     if (!latest?.created_at || latest.created_at === lastReadRef.current || !chat.access.can_read) return;
     lastReadRef.current = latest.created_at;
@@ -40,6 +37,15 @@ export function MeetingChatRoom({ meetingId, authUserId, canManage = false, titl
   async function deleteMessage(messageId) {
     const deleted = await chat.removeMessage(messageId);
     if (deleted) headingRef.current?.focus();
+  }
+
+  async function retryMessage() {
+    const result = await chat.retrySend();
+    applySuccessfulMeetingChatRetry(result, {
+      clearBody: () => setBody(""),
+      clearAnnouncement: () => setAnnouncement(false),
+      focusInput: () => inputRef.current?.focus(),
+    });
   }
 
   if (chat.loading) return <ChatLoading />;
@@ -72,7 +78,7 @@ export function MeetingChatRoom({ meetingId, authUserId, canManage = false, titl
       <div className="mt-5">
         {chat.messages.length ? (
           <>
-            <Button type="button" variant="outline" onClick={chat.loadOlder} className="w-full">이전 메시지 보기</Button>
+            {chat.hasMore ? <Button type="button" variant="outline" onClick={chat.loadOlder} className="w-full">이전 메시지 보기</Button> : null}
             <ol className="mt-4 space-y-3" aria-label="채팅 메시지">
               {chat.messages.map((message) => (
                 <ChatMessage key={message.id} message={message} canDelete={canManage && !message.is_deleted} onDelete={deleteMessage} />
@@ -109,7 +115,7 @@ export function MeetingChatRoom({ meetingId, authUserId, canManage = false, titl
           <div className="mt-2 flex items-center justify-between gap-3">
             <span className="text-xs tabular-nums text-baeruri-muted">{body.length}/1000</span>
             <div className="flex gap-2">
-              {chat.retryPending ? <Button type="button" variant="outline" disabled={chat.sending} onClick={chat.retrySend}>전송 재시도</Button> : null}
+              {chat.retryPending ? <Button type="button" variant="outline" disabled={chat.sending} onClick={retryMessage}>전송 재시도</Button> : null}
               <Button type="button" disabled={chat.sending || !body.trim()} onClick={submitMessage}>{chat.sending ? "전송 중" : announcement ? "공지 보내기" : "메시지 보내기"}</Button>
             </div>
           </div>
@@ -143,7 +149,7 @@ function ChatLoading() {
 }
 function ChatUnavailable({ reason, error, onRetry }) {
   const expired = reason === "chat_expired";
-  return <section aria-labelledby="chat-unavailable-title" className="rounded-[20px] border border-baeruri-border bg-white p-5"><h2 id="chat-unavailable-title" className="font-baeruri-display text-xl">{expired ? "채팅 보관이 종료됐어요" : "채팅방을 이용할 수 없어요"}</h2><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">{error || accessCopy[reason] || "현재 계정의 정모 참가 자격을 확인해주세요."}</p><Button type="button" variant="outline" onClick={onRetry} className="mt-4 w-full">다시 시도</Button></section>;
+  return <section aria-labelledby="chat-unavailable-title" className="rounded-[20px] border border-baeruri-border bg-white p-5"><h2 id="chat-unavailable-title" className="font-baeruri-display text-xl">{expired ? "채팅 보관이 종료됐어요" : "채팅방을 이용할 수 없어요"}</h2><p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">{getMeetingChatUnavailableMessage(reason, error)}</p><Button type="button" variant="outline" onClick={onRetry} className="mt-4 w-full">다시 시도</Button></section>;
 }
 function ChatEmpty({ readOnly }) { return <div className="py-10 text-center"><p className="font-baeruri-display text-xl">아직 메시지가 없어요</p><p className="mt-2 text-sm text-baeruri-secondary">{readOnly ? "보관된 채팅 메시지가 없습니다." : "정모 안내나 참가자 대화를 시작해보세요."}</p></div>; }
 function StatusPanel({ text, tone, action, onAction }) {
