@@ -298,7 +298,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   };
 
   return (
-    <div className="fixed inset-0 flex h-[100dvh] min-h-[100dvh] w-full flex-col overflow-hidden bg-baeruri-background text-baeruri-text min-[1200px]:static min-[1200px]:block min-[1200px]:h-auto min-[1200px]:overflow-visible">
+    <div className="fixed inset-0 flex min-h-0 w-full flex-col overflow-hidden bg-baeruri-background text-baeruri-text min-[1200px]:static min-[1200px]:block min-[1200px]:h-auto min-[1200px]:overflow-visible">
       <a href="#main-content" className="skip-link">본문으로 건너뛰기</a>
       <DesktopSidebar activeTab={activeTab} authMember={authMember} currentRoles={actualRoles} desktopNavigation={desktopNavigation} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} />
 
