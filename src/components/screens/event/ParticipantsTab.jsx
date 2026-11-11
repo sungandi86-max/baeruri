@@ -1,4 +1,5 @@
 import React from "react";
+import { Avatar } from "../../ui/Avatar";
 
 const avatarTones = ["bg-baeruri-pink-soft", "bg-baeruri-lavender", "bg-baeruri-sky", "bg-baeruri-mint", "bg-baeruri-yellow"];
 const PARTICIPANT_STATUS = Object.freeze({ playing: "playing", resting: "resting", cancelled: "cancelled" });
@@ -65,11 +66,10 @@ export function ParticipantsTab({ event, participants, onNavigate, canManage, at
 }
 
 function ParticipantRow({ person, index, canManageStatus, statusSaving, onStatusChange }) {
-  const image = person.profileImage || person.avatarUrl || person.imageUrl || person.avatar;
   const status = getParticipantStatus(person);
   return (
     <article className="flex min-h-[76px] items-center gap-3 py-3">
-      {image ? <img src={image} alt={`${person.name} 프로필`} width="88" height="88" className="h-11 w-11 rounded-full object-cover" /> : <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold text-baeruri-secondary ${avatarTones[index % avatarTones.length]}`}>{String(person.name || "배").slice(0, 1)}</span>}
+      <Avatar person={person} fallbackClassName={`text-baeruri-secondary ${avatarTones[index % avatarTones.length]}`} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <strong className="truncate text-sm">{person.name}</strong>
