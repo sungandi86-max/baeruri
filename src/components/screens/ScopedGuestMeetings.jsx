@@ -3,8 +3,8 @@ import { AuthStatusScreen } from '../auth/AuthStatusScreen';
 import { MeetingChatRoom } from '../meeting-chat/MeetingChatRoom';
 import { fetchMeetingChatAccess } from '../../services/meetingChat';
 import { getScopedGuestMeeting, listScopedGuestMeetings, scopedGuestErrorMessage } from '../../services/scopedGuestMeetings';
+import { isConfirmedScopedGuest, scopedGuestAccessRefreshDelay, scopedGuestChatView } from '../../utils/scopedGuestMeetingState';
 
-const confirmed = new Set(['approved', 'attended', 'confirmed']);
 const blocked = new Set(['rejected', 'revoked', 'cancelled', 'canceled']);
 const waiting = new Set(['pending', 'waiting', 'requested', 'selected']);
 const statusLabel = (status) => blocked.has(status) ? '참가 승인이 취소되었어요' : confirmed.has(status) ? '참석 확정' : '운영진 확인을 기다리고 있어요';
@@ -32,22 +32,29 @@ function GuestList({ auth }) {
 function GuestDetail({ auth, meetingId }) {
   const [state, setState] = useState({ loading: true, row: null, access: null, error: '' });
   const load = useCallback(async () => {
-    setState((value) => ({ ...value, loading: true, error: '' }));
+    setState({ loading: true, row: null, access: null, error: '' });
     try {
       const row = await getScopedGuestMeeting(meetingId);
-      const access = confirmed.has(row.status) ? await fetchMeetingChatAccess(meetingId) : null;
+      const access = isConfirmedScopedGuest(row.status) ? await fetchMeetingChatAccess(meetingId) : null;
       setState({ loading: false, row, access, error: '' });
     } catch (error) { setState({ loading: false, row: null, access: null, error: scopedGuestErrorMessage(error) }); }
   }, [meetingId]);
   useEffect(load, [load, auth.authUser?.id]);
   const { row, access } = state;
+  const view = scopedGuestChatView(row?.status, access);
+  useEffect(() => {
+    const delay = scopedGuestAccessRefreshDelay(access);
+    if (delay === null) return undefined;
+    const timer = window.setTimeout(load, delay);
+    return () => window.clearTimeout(timer);
+  }, [access?.can_read, access?.opens_at, access?.reason, auth.authUser?.id, meetingId, load]);
   return <main className="mx-auto min-h-[100dvh] max-w-xl space-y-4 bg-baeruri-background px-4 py-6 text-baeruri-text"><div className="flex items-center justify-between"><a href="/guest/meetings" className="inline-flex min-h-12 items-center font-semibold">정모 목록</a><button type="button" className="min-h-12 px-3 text-sm underline" onClick={auth.signOut}>로그아웃</button></div>
     {state.loading ? <p role="status">정모 참가 상태를 확인하고 있어요.</p> : null}
     {state.error ? <section role="alert" className="rounded-2xl bg-white p-4"><p className="text-sm">{state.error}</p><button type="button" className="mt-3 min-h-12 font-semibold text-baeruri-pink-strong" onClick={load}>다시 확인</button></section> : null}
     {row ? <section className="rounded-2xl border border-baeruri-border bg-white p-4"><h1 className="font-baeruri-display text-2xl">{row.title}</h1><p className="mt-2 text-sm text-baeruri-secondary">{meetingDate(row)}</p><p className="mt-3 text-sm font-semibold">{statusLabel(row.status)}</p></section> : null}
-    {row && !confirmed.has(row.status) ? <section className="rounded-2xl bg-white p-4"><p className="text-sm leading-6">{blocked.has(row.status) ? '참가 승인이 없으므로 채팅방에 입장할 수 없어요.' : waiting.has(row.status) ? '운영진이 초대 대상을 확인하면 이 정모의 참가가 확정됩니다.' : '참가 상태를 운영진에게 확인해주세요.'}</p></section> : null}
-    {row && confirmed.has(row.status) && access && !access.can_read ? <section className="rounded-2xl bg-white p-4"><p className="text-sm leading-6">{access.reason === 'guest_window_not_open' ? '정모 시작 6시간 전부터 채팅방에 입장할 수 있어요' : '채팅 기록을 확인할 수 있는 시간이 지났거나 참가 자격이 변경되었어요.'}</p></section> : null}
-    {row && confirmed.has(row.status) && access?.can_read ? <MeetingChatRoom meetingId={meetingId} authUserId={auth.authUser.id} title={`${row.title} 채팅`}/> : null}
+    {row && ['blocked', 'waiting'].includes(view) ? <section className="rounded-2xl bg-white p-4"><p className="text-sm leading-6">{blocked.has(row.status) ? '참가 승인이 없으므로 채팅방에 입장할 수 없어요.' : waiting.has(row.status) ? '운영진이 초대 대상을 확인하면 이 정모의 참가가 확정됩니다.' : '참가 상태를 운영진에게 확인해주세요.'}</p></section> : null}
+    {row && ['preopen', 'unavailable'].includes(view) ? <section className="rounded-2xl bg-white p-4"><p className="text-sm leading-6">{view === 'preopen' ? '정모 시작 6시간 전부터 채팅방에 입장할 수 있어요' : '채팅 기록을 확인할 수 있는 시간이 지났거나 참가 자격이 변경되었어요.'}</p><button type="button" className="mt-3 min-h-12 font-semibold text-baeruri-pink-strong" onClick={load}>다시 확인</button></section> : null}
+    {row && view === 'chat' ? <MeetingChatRoom meetingId={meetingId} authUserId={auth.authUser.id} title={`${row.title} 채팅`}/> : null}
   </main>;
 }
 

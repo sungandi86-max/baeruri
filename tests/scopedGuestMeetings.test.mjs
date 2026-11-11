@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { scopedGuestAccessRefreshDelay, scopedGuestChatView } from '../src/utils/scopedGuestMeetingState.js';
 
 const service=fs.readFileSync(new URL('../src/services/scopedGuestMeetings.js',import.meta.url),'utf8');
 const screen=fs.readFileSync(new URL('../src/components/screens/ScopedGuestMeetings.jsx',import.meta.url),'utf8');
@@ -30,4 +31,21 @@ test('guest portal exposes request state before approval and only mounts chat af
  assert.match(screen,/rejected|revoked|cancelled/);
  assert.match(app,/scopedGuestRoute/);
  assert.match(gate,/\/guest\/meetings/);
+});
+
+test('controlled clock keeps 6h01 blocked and refetch result at the exact boundary mounts chat',()=>{
+ const opensAt='2026-11-14T03:00:00.000Z';
+ const minuteBefore=Date.parse(opensAt)-60_000;
+ const blockedAccess={can_read:false,reason:'guest_window_not_open',opens_at:opensAt};
+ assert.equal(scopedGuestAccessRefreshDelay(blockedAccess,minuteBefore),60_000);
+ assert.equal(scopedGuestChatView('approved',blockedAccess),'preopen');
+ assert.equal(scopedGuestAccessRefreshDelay(blockedAccess,Date.parse(opensAt)),0);
+ assert.equal(scopedGuestChatView('approved',{can_read:true,can_write:true}),'chat');
+});
+
+test('route effect owns timer cleanup and explicit refresh re-reads a changed schedule',()=>{
+ assert.match(screen,/window\.setTimeout\(load, delay\)/);
+ assert.match(screen,/window\.clearTimeout\(timer\)/);
+ assert.match(screen,/auth\.authUser\?\.id, meetingId, load/);
+ assert.match(screen,/onClick=\{load\}>다시 확인/);
 });
