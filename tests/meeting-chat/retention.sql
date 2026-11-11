@@ -11,7 +11,7 @@ create or replace function baeruri_chat_private.current_time()
 returns timestamptz language sql stable security definer set search_path='' as $$
   select current_setting('baeruri.chat_test_now', false)::timestamptz
 $$;
-select set_config('baeruri.chat_test_now','2026-11-15 17:59:59+09',false);
+select set_config('baeruri.chat_test_now','2099-12-20 17:59:59+09',false);
 
 -- This scenario is deliberately superuser-seeded: it distinguishes API visibility
 -- from physical purge and proves non-chat business tables are untouched.
@@ -22,8 +22,8 @@ values('22000000-0000-4000-8000-000000000001','32000000-0000-4000-8000-000000000
 
 insert into public.saturday_meetings(id,meeting_date,title,start_time,end_time,capacity,court_count,status)
 values
- ('12000000-0000-4000-8000-000000000001','2026-11-14','만료 경계','15:00','18:00',12,2,'finished'),
- ('12000000-0000-4000-8000-000000000003','2026-11-16','미래 정모','10:00','13:00',12,2,'open');
+ ('12000000-0000-4000-8000-000000000001','2099-12-19','만료 경계','15:00','18:00',12,2,'finished'),
+ ('12000000-0000-4000-8000-000000000003','2099-12-21','미래 정모','10:00','13:00',12,2,'open');
 insert into public.attendance(meeting_id,member_id,attendance_type,checked_in)
 select id,'22000000-0000-4000-8000-000000000001','attending',false from public.saturday_meetings where id in
  ('12000000-0000-4000-8000-000000000001','12000000-0000-4000-8000-000000000003');
@@ -52,7 +52,7 @@ select chat_retention_qa.ok(jsonb_array_length(public.list_meeting_chat_messages
 select chat_retention_qa.ok((public.get_meeting_chat_access('12000000-0000-4000-8000-000000000001')->>'can_write')::boolean=false,'write denied immediately after meeting end');
 reset role; reset session authorization;
 
-select set_config('baeruri.chat_test_now','2026-11-15 18:00:00+09',false);
+select set_config('baeruri.chat_test_now','2099-12-20 18:00:00+09',false);
 set session authorization authenticator; set role authenticated;
 set request.headers='{"x-client-info":"baeruri-web/meeting-v2-20261107"}';
 select set_config('request.jwt.claims','{"sub":"32000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset

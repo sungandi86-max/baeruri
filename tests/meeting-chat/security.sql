@@ -25,16 +25,16 @@ create or replace function baeruri_chat_private.current_time()
 returns timestamptz language sql stable security definer set search_path='' as $$
   select current_setting('baeruri.chat_test_now', false)::timestamptz
 $$;
-select set_config('baeruri.chat_test_now','2026-11-14 08:59:00+09',false);
+select set_config('baeruri.chat_test_now','2099-12-19 08:59:00+09',false);
 
 insert into auth.users(id) select ('31000000-0000-4000-8000-'||lpad(i::text,12,'0'))::uuid from generate_series(1,9)i;
 insert into auth.identities(user_id,provider) select id,'kakao' from auth.users;
 
 insert into public.saturday_meetings(id,meeting_date,title,start_time,end_time,capacity,court_count,status)
 values
- ('11000000-0000-4000-8000-000000000001','2026-11-14','채팅 경계 정모','15:00','18:00',12,2,'open'),
- ('11000000-0000-4000-8000-000000000002','2026-11-15','다른 정모','23:00','01:00',12,2,'open'),
- ('11000000-0000-4000-8000-000000000004','2026-11-14','영시간 정모','12:00','12:00',12,2,'open');
+ ('11000000-0000-4000-8000-000000000001','2099-12-19','채팅 경계 정모','15:00','18:00',12,2,'open'),
+ ('11000000-0000-4000-8000-000000000002','2099-12-20','다른 정모','23:00','01:00',12,2,'open'),
+ ('11000000-0000-4000-8000-000000000004','2099-12-22','영시간 정모','12:00','12:00',12,2,'open');
 
 insert into public.members(id,auth_user_id,name,level,gender,birth_year,avatar_path,member_type,role,approval_status,status,attendance_manage)
 values
@@ -88,7 +88,7 @@ select set_config('request.jwt.claims','{"sub":"31000000-0000-4000-8000-00000000
 select chat_qa.reject($$select public.list_meeting_chat_messages('11000000-0000-4000-8000-000000000001',null,null,50)$$,'42501','guest denied at start minus 6h01');
 
 reset role; reset session authorization;
-select set_config('baeruri.chat_test_now','2026-11-14 09:00:00+09',false);
+select set_config('baeruri.chat_test_now','2099-12-19 09:00:00+09',false);
 set session authorization authenticator; set role authenticated;
 set request.headers='{"x-client-info":"baeruri-web/meeting-v2-20261107"}';
 select set_config('request.jwt.claims','{"sub":"31000000-0000-4000-8000-000000000004","role":"authenticated"}',false) is not null as ignored \gset
@@ -117,7 +117,7 @@ select chat_qa.reject($$select public.send_meeting_chat_message('11000000-0000-4
 select chat_qa.reject($$select public.list_meeting_chat_messages('malformed-uuid',null,null,50)$$,'22P02','malformed meeting uuid denied');
 select chat_qa.reject($$select public.list_meeting_chat_messages('11000000-0000-4000-8000-000000000001',null,null,0)$$,'22023','zero page limit denied');
 select chat_qa.reject($$select public.list_meeting_chat_messages('11000000-0000-4000-8000-000000000001',null,null,51)$$,'22023','oversized page limit denied');
-select chat_qa.reject($$select public.list_meeting_chat_messages('11000000-0000-4000-8000-000000000001','2026-11-14 08:00:00+09','malformed-cursor',50)$$,'22P02','malformed cursor uuid denied');
+select chat_qa.reject($$select public.list_meeting_chat_messages('11000000-0000-4000-8000-000000000001','2099-12-19 08:00:00+09','malformed-cursor',50)$$,'22P02','malformed cursor uuid denied');
 select chat_qa.reject($$select public.list_meeting_chat_messages('11000000-0000-4000-8000-000000000001',null,'51000000-0000-4000-8000-000000000099',50)$$,'22023','partial cursor denied');
 select chat_qa.reject($$select * from public.meeting_chat_messages$$,'42501','direct message table read denied');
 select chat_qa.reject($$insert into public.meeting_chat_messages(meeting_id,sender_auth_user_id,sender_display_name,body,client_message_id) values('11000000-0000-4000-8000-000000000001','31000000-0000-4000-8000-000000000001','위조','위조','51000000-0000-4000-8000-000000000003')$$,'42501','forged direct insert denied');
@@ -126,13 +126,13 @@ select chat_qa.reject($$delete from public.meeting_chat_messages$$,'42501','dire
 
 -- A server-derived end boundary permits end-epsilon and denies the exact end.
 reset role; reset session authorization;
-select set_config('baeruri.chat_test_now','2026-11-16 00:59:59+09',false);
+select set_config('baeruri.chat_test_now','2099-12-21 00:59:59+09',false);
 set session authorization authenticator; set role authenticated;
 set request.headers='{"x-client-info":"baeruri-web/meeting-v2-20261107"}';
 select set_config('request.jwt.claims','{"sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset
 select public.send_meeting_chat_message('11000000-0000-4000-8000-000000000002','종료 직전','51000000-0000-4000-8000-000000000011','message');
 reset role; reset session authorization;
-select set_config('baeruri.chat_test_now','2026-11-16 01:00:00+09',false);
+select set_config('baeruri.chat_test_now','2099-12-21 01:00:00+09',false);
 set session authorization authenticator; set role authenticated;
 set request.headers='{"x-client-info":"baeruri-web/meeting-v2-20261107"}';
 select set_config('request.jwt.claims','{"sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset
@@ -140,7 +140,7 @@ select chat_qa.reject($$select public.send_meeting_chat_message('11000000-0000-4
 
 -- Equal start/end follows the existing guest meeting_end zero-length semantics.
 reset role; reset session authorization;
-select set_config('baeruri.chat_test_now','2026-11-14 12:00:00+09',false);
+select set_config('baeruri.chat_test_now','2099-12-22 12:00:00+09',false);
 set session authorization authenticator; set role authenticated;
 set request.headers='{"x-client-info":"baeruri-web/meeting-v2-20261107"}';
 select set_config('request.jwt.claims','{"sub":"31000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset
@@ -148,7 +148,7 @@ select chat_qa.ok((public.get_meeting_chat_access('11000000-0000-4000-8000-00000
 
 -- Idempotent retry returns one row; sixth distinct send in 10 seconds is throttled.
 reset role; reset session authorization;
-select set_config('baeruri.chat_test_now','2026-11-14 09:00:00+09',false);
+select set_config('baeruri.chat_test_now','2099-12-19 09:00:00+09',false);
 set session authorization authenticator; set role authenticated;
 set request.headers='{"x-client-info":"baeruri-web/meeting-v2-20261107"}';
 select set_config('request.jwt.claims','{"sub":"31000000-0000-4000-8000-000000000004","role":"authenticated"}',false) is not null as ignored \gset
@@ -171,11 +171,11 @@ select public.send_meeting_chat_message('11000000-0000-4000-8000-000000000001','
 select chat_qa.reject($$select public.send_meeting_chat_message('11000000-0000-4000-8000-000000000001','운영 본문','51000000-0000-4000-8000-000000000013','announcement')$$,'PT409','idempotency uuid kind mismatch denied');
 
 -- Read cursors are monotonic even when an older client races a newer one.
-select public.mark_meeting_chat_read('11000000-0000-4000-8000-000000000001','2026-11-14 09:00:00+09');
-select public.mark_meeting_chat_read('11000000-0000-4000-8000-000000000001','2026-11-14 08:00:00+09');
+select public.mark_meeting_chat_read('11000000-0000-4000-8000-000000000001','2099-12-19 09:00:00+09');
+select public.mark_meeting_chat_read('11000000-0000-4000-8000-000000000001','2099-12-19 08:00:00+09');
 reset role; reset session authorization;
 select chat_qa.ok((select count(*)=1 from public.meeting_chat_messages where client_message_id='51000000-0000-4000-8000-000000000004'),'idempotent retry stores one row');
-select chat_qa.ok((select last_read_at='2026-11-14 09:00:00+09'::timestamptz from public.meeting_chat_read_states where meeting_id='11000000-0000-4000-8000-000000000001' and auth_user_id='31000000-0000-4000-8000-000000000004'),'read cursor never moves backward');
+select chat_qa.ok((select last_read_at='2099-12-19 09:00:00+09'::timestamptz from public.meeting_chat_read_states where meeting_id='11000000-0000-4000-8000-000000000001' and auth_user_id='31000000-0000-4000-8000-000000000004'),'read cursor never moves backward');
 
 -- Cancellation is fail-closed even while the same JWT and attendance rows exist.
 update public.saturday_meetings set status='cancelled' where id='11000000-0000-4000-8000-000000000001';
