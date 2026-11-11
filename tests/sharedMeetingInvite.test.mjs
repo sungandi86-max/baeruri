@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 const sql=readFileSync(new URL("../supabase/migrations/20261111121000_share_meeting_guest_invite.sql",import.meta.url),"utf8");
 const ui=readFileSync(new URL("../src/components/screens/guest/MeetingGuestInviteManager.jsx",import.meta.url),"utf8");
 const service=readFileSync(new URL("../src/services/meetingGuestInvites.js",import.meta.url),"utf8");
-function body(name){const escaped=name.replace(/[.*+?^$()|[\]{}]/g,"\\$&");const regex=new RegExp("create or replace function (?:public|baeruri_guest_private)\\."+escaped+"\\([\\s\\S]*?end \\$\\$;","i");const match=sql.match(regex);assert.ok(match,"missing "+name);return match[0];}
+function body(name){const regex=new RegExp("create or replace function (?:public|baeruri_guest_private)\\."+name+"\\([\\s\\S]*?end \\$\\$;","i");const match=sql.match(regex);assert.ok(match,"missing "+name);return match[0];}
 test("one active shared link per meeting and one unique account per meeting",()=>{
   assert.match(sql,/create unique index meeting_guest_invites_one_active_per_meeting[\s\S]*where revoked_at is null/i);
   assert.match(sql,/drop constraint if exists meeting_guest_admissions_invite_id_key/);
