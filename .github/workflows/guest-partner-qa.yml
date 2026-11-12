@@ -1,0 +1,70 @@
+name: Guest partner isolated PostgreSQL QA
+on:
+  push:
+    branches:
+      - feature/guest-partner-pending-link-20261112
+    paths:
+      - '.github/workflows/guest-partner-qa.yml'
+      - 'supabase/migrations/**'
+      - 'src/components/ui/PreferredPartnerField.jsx'
+      - 'src/components/ui/PendingGuestPartnerRequests.jsx'
+      - 'src/services/guestPartnerIntents.js'
+      - 'src/hooks/useGuestPartnerIntents.js'
+      - 'tests/guestPartnerIntentContract.test.mjs'
+      - 'tests/guest-invites/**'
+      - 'tests/browser/guest-partner-pending.cjs'
+      - 'tests/ui/guest-partner-pending.*'
+      - 'src/components/screens/AttendanceManage.jsx'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  guest_partner_isolated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ''
+      SUPABASE_DB_PASSWORD: ''
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify scoped branch and absent operational credentials
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/feature/guest-partner-pending-link-20261112
+          test "$RUNNER_OS" = Linux
+          test -z "$DATABASE_URL"
+          test -z "$SUPABASE_DB_PASSWORD"
+          test -z "${SUPABASE_URL:-}"
+          test -z "${SUPABASE_SERVICE_ROLE_KEY:-}"
+      - name: Static guest partner contract
+        run: node --test tests/guestPartnerIntentContract.test.mjs
+      - name: Isolated PostgreSQL 17 migrations and guest authorization cases
+        run: |
+          set -euo pipefail
+          python3 tests/guest-invites/run.py --schema-only
+          docker --host=unix:///var/run/docker.sock exec -i baeruri-issue2-guest-invites psql -X -qAt -U postgres -d postgres -v ON_ERROR_STOP=1 < tests/guest-invites/guest-partner-pending.sql
+      - name: Install frontend dependencies
+        run: npm ci --ignore-scripts
+      - name: Vite production build
+        run: npm run build
+      - name: Install Chromium browser test dependencies
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Mobile browser smoke (390px synthetic accounts)
+        run: |
+          set -euo pipefail
+          npm run dev -- --host 127.0.0.1 --port 4194 > /tmp/baeruri-guest-partner-vite.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4194/tests/ui/guest-partner-pending.html > /dev/null; then break; fi
+            sleep 1
+          done
+          node tests/browser/guest-partner-pending.cjs
+      - name: Clean only isolated QA container
+        if: always()
+        run: python3 tests/guest-invites/cleanup.py
