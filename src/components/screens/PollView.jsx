@@ -4,6 +4,7 @@ import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { Icon } from "../ui/Icon";
 import { PreferredPartnerField } from "../ui/PreferredPartnerField";
+import { setGuestPartnerIntent } from "../../services/guestPartnerIntents";
 import { EmptyState } from "../ui/EmptyState";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useToast } from "../../hooks/useToast";
@@ -31,6 +32,9 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
   const [absenceOpen, setAbsenceOpen] = useState(false);
   const [absenceReason, setAbsenceReason] = useState("");
   const [actionError, setActionError] = useState("");
+  const [guestPartnerDrafts, setGuestPartnerDrafts] = useState({});
+  const [guestPartnerSaveRevision, setGuestPartnerSaveRevision] = useState(0);
+  const [combinedSaving, setCombinedSaving] = useState(false);
   useEffect(() => {
     const refreshDate = () => setToday(getSeoulDate());
     const timer = window.setInterval(refreshDate, 1000);
@@ -113,15 +117,53 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
 
   const vote = async (member, type, reason = null) => {
     if (!selectedEvent || !getAvailableMeetings([selectedEvent]).length) return;
-    if (attendanceSaving || (type === ATTENDANCE_VOTE.applied && isActiveApplication(eventVotes[member.id]))) return;
+    if (attendanceSaving || combinedSaving || (type === ATTENDANCE_VOTE.applied && isActiveApplication(eventVotes[member.id]))) return;
+    const draftKey = `${selectedEvent.id}:${member.id}`;
+    const guestDraft = type === ATTENDANCE_VOTE.applied ? guestPartnerDrafts[draftKey] : null;
+    if (guestDraft && (guestDraft.guestName.trim().length < 2 || guestDraft.guestName.trim().length > 60)) {
+      setActionError("희망 게스트 이름을 2~60자로 입력하거나 회원 선택으로 변경해주세요.");
+      return;
+    }
     setActionError("");
     if (onSubmitAttendance) {
+      if (guestDraft) setCombinedSaving(true);
       const attendanceType = type === ATTENDANCE_VOTE.applied ? "attending" : type === "absent" ? "absent" : "cancelled";
-      const result = await onSubmitAttendance({ meetingId: selectedEvent.id, attendanceType, absenceReason: reason });
-      if (!result.ok) {
-        setActionError(result.message);
+      let result;
+      try {
+        result = await onSubmitAttendance({ meetingId: selectedEvent.id, attendanceType, absenceReason: reason });
+      } catch {
+        setActionError("참석 신청을 저장하지 못했어요. 다시 시도해주세요.");
+        setCombinedSaving(false);
         return;
       }
+      if (!result.ok) {
+        setActionError(result.message);
+        setCombinedSaving(false);
+        return;
+      }
+      // Guest name is saved only AFTER the attendance RPC confirms success.
+      // A failed secondary save never turns a successful attendance into a false failure.
+      if (guestDraft && attendanceType === "attending") {
+        try {
+          await setGuestPartnerIntent({
+            meetingId: selectedEvent.id,
+            guestName: guestDraft.guestName.trim(),
+            version: guestDraft.version,
+          });
+          setGuestPartnerSaveRevision((value) => value + 1);
+          setGuestPartnerDrafts((current) => {
+            const next = { ...current };
+            delete next[draftKey];
+            return next;
+          });
+        } catch {
+          setActionError("참석 신청은 완료됐지만 게스트 파트너 요청은 저장되지 않았어요. 위에서 게스트 파트너 요청 저장을 눌러 다시 시도해주세요.");
+          showToast("참석 신청 완료 · 게스트 파트너 저장은 실패했어요.", "amber");
+          setCombinedSaving(false);
+          return;
+        }
+      }
+      setCombinedSaving(false);
       const labels = { attending: result.row?.attendance_type === "waiting" ? "대기 신청" : "참석 신청", absent: "불참", cancelled: "참석 취소" };
       setAbsenceOpen(false);
       setAbsenceReason("");
@@ -222,10 +264,20 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
                           <Badge tone={current === "참석" ? "green" : current === "대기신청" ? "amber" : current === "불참" ? "red" : "slate"}>{canonicalType === "absent" ? "불참" : canonicalType === "cancelled" ? "참석 취소" : getAttendanceLabel(current)}</Badge>
                         </div>
                         <p className="mt-2 text-sm text-baeruri-secondary">{[member.nick, member.gender, member.birth].filter(Boolean).join(" · ")}</p>
-                        {isViewer ? <PreferredPartnerField meetingId={selectedEvent.id} memberId={member.id} enabled={Boolean(onSubmitAttendance && currentMember?.supabaseMember)} hasApplication={hasActiveApplication} /> : null}
+                        {isViewer ? <PreferredPartnerField
+                          meetingId={selectedEvent.id}
+                          memberId={member.id}
+                          enabled={Boolean(onSubmitAttendance && currentMember?.supabaseMember)}
+                          hasApplication={hasActiveApplication}
+                          guestSaveRevision={guestPartnerSaveRevision}
+                          onGuestDraftChange={(draft) => {
+                            const key = `${selectedEvent.id}:${member.id}`;
+                            setGuestPartnerDrafts((current) => ({ ...current, [key]: draft }));
+                          }}
+                        /> : null}
                         {isViewer ? <label className="mt-3 block text-sm font-semibold text-baeruri-text">비고 <span className="font-medium text-baeruri-muted">(운영진 확인 · 선택)</span><textarea aria-label="비고 (운영진 확인)" value={notes[selectedEvent.id]?.[member.id] || ""} onChange={(event) => setNote(member.id, event.target.value)} rows={2} maxLength={200} className="mt-2 w-full resize-none rounded-2xl border border-baeruri-border px-3 py-2 text-sm font-normal outline-none placeholder:text-baeruri-muted focus:border-baeruri-pink" placeholder="파트너 요청·전달사항을 적어주세요." /></label> : null}
                         <div className="mt-4 flex flex-wrap gap-2">
-                          {!hasActiveApplication ? <Button disabled={attendanceSaving} onClick={() => vote(member, ATTENDANCE_VOTE.applied)} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : remaining <= 0 ? "대기 신청" : "참석 신청"}</Button> : null}
+                          {!hasActiveApplication ? <Button disabled={attendanceSaving || combinedSaving} onClick={() => vote(member, ATTENDANCE_VOTE.applied)} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving || combinedSaving ? "저장 중" : remaining <= 0 ? "대기 신청" : "참석 신청"}</Button> : null}
                           <Button disabled={attendanceSaving} onClick={() => { setAbsenceOpen((open) => !open); setActionError(""); }} variant="outline" className="rounded-full">불참</Button>
                           {hasActiveApplication ? <Button disabled={attendanceSaving} onClick={() => vote(member, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">참석 취소</Button> : null}
                         </div>
