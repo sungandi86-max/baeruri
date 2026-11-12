@@ -9,12 +9,12 @@ import { ParticipantsTab } from "./event/ParticipantsTab";
 import { getMemberDisplayName } from "../../utils/identity";
 import { getGuestDisplayName } from "../../utils/guest";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
-import { MeetingChatRoom } from "../meeting-chat/MeetingChatRoom";
+import { MeetingChatScreen } from "../meeting-chat/MeetingChatScreen";
 import { reconcileMeetingDetailTab } from "../meeting-chat/meetingChatUiState";
 
 const detailTabs = ["참가자", "게임", "기록", "결과"];
 
-export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null }) {
+export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onOpenChat, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
@@ -57,6 +57,10 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
     );
   }
 
+  if (activeTab === "채팅" && chatAvailable) {
+    return <MeetingChatScreen event={event} authUserId={currentMember.authUserId} canManage={canManage} onBack={() => setActiveTab("참가자")} />;
+  }
+
   return (
     <div className="mx-auto max-w-7xl">
       <header className="border-b border-baeruri-border pb-5">
@@ -79,7 +83,7 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
       <nav aria-label="정모 상세 메뉴" className="sticky top-0 z-20 -mx-4 overflow-x-auto border-b border-baeruri-border bg-baeruri-background px-4 min-[1200px]:mx-0 min-[1200px]:px-0">
         <div className="flex min-w-max min-[600px]:min-w-0">
           {tabs.map((tab) => (
-            <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-current={activeTab === tab ? "page" : undefined} className={`relative min-h-14 min-w-[76px] flex-1 px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${activeTab === tab ? "text-baeruri-pink after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-baeruri-pink" : "text-baeruri-muted hover:text-baeruri-text"}`}>
+            <button key={tab} type="button" onClick={() => tab === "채팅" && onOpenChat ? onOpenChat(event.id) : setActiveTab(tab)} aria-current={activeTab === tab ? "page" : undefined} className={`relative min-h-14 min-w-[76px] flex-1 px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${activeTab === tab ? "text-baeruri-pink after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-baeruri-pink" : "text-baeruri-muted hover:text-baeruri-text"}`}>
               {tab}
             </button>
           ))}
@@ -91,7 +95,6 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
         {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} canMutate={canMutate} viewerMemberId={viewerMemberId} currentMember={currentMember} onUpdateCourtCount={onUpdateCourtCount} />}
         {activeTab === "기록" && <RecordsTab results={eventResults} directory={matchHistory} serverMode={Boolean(currentMember?.supabaseMember)} />}
         {activeTab === "결과" && <ResultsTab results={eventResults} participants={participants} directory={matchHistory} serverMode={Boolean(currentMember?.supabaseMember)} />}
-        {activeTab === "채팅" && chatAvailable ? <MeetingChatRoom meetingId={String(event.id)} authUserId={currentMember.authUserId} canManage={canManage} /> : null}
       </div>
     </div>
   );

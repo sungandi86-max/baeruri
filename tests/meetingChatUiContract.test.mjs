@@ -6,13 +6,37 @@ import { applySuccessfulMeetingChatRetry, getMeetingChatUnavailableMessage, reco
 const room = await readFile(new URL("../src/components/meeting-chat/MeetingChatRoom.jsx", import.meta.url), "utf8").catch(() => "");
 const uiState = await readFile(new URL("../src/components/meeting-chat/meetingChatUiState.js", import.meta.url), "utf8").catch(() => "");
 const detail = await readFile(new URL("../src/components/screens/EventDetail.jsx", import.meta.url), "utf8");
+const screen = await readFile(new URL("../src/components/meeting-chat/MeetingChatScreen.jsx", import.meta.url), "utf8");
+const shortcut = await readFile(new URL("../src/components/meeting-chat/MeetingChatShortcut.jsx", import.meta.url), "utf8");
+const directory = await readFile(new URL("../src/hooks/useMeetingChatDirectory.js", import.meta.url), "utf8");
+const router = await readFile(new URL("../src/components/layout/AppScreenRouter.jsx", import.meta.url), "utf8");
+const shell = await readFile(new URL("../src/components/layout/AppShell.jsx", import.meta.url), "utf8");
 
-test("EventDetail exposes a compact scrollable chat tab only for authenticated server meetings", () => {
+test("EventDetail routes an authenticated server meeting into the dedicated chat screen", () => {
   assert.match(detail, /채팅/);
   assert.match(detail, /overflow-x-auto/);
-  assert.match(detail, /MeetingChatRoom/);
+  assert.match(detail, /MeetingChatScreen/);
   assert.match(detail, /currentMember\?\.authUserId/);
   assert.match(detail, /reconcileMeetingDetailTab/);
+  assert.match(detail, /onOpenChat\(event\.id\)/);
+  assert.match(router, /screen\.activeTab === "정모채팅"/);
+  assert.match(router, /onOpenChat=\{navigation\.openChat\}/);
+  assert.match(screen, /standalone/);
+});
+
+test("home shortcut lists only server-authorized rooms and opens them without the detail header", () => {
+  assert.match(directory, /fetchMeetingChatRooms/);
+  assert.match(directory, /fetchMeetingChatMessages/);
+  assert.match(directory, /fetchMeetingChatUnreadCount/);
+  assert.match(shortcut, /참석 확정 정모/);
+  assert.match(shortcut, /latestMessage/);
+  assert.match(shortcut, /room\.unread/);
+  assert.match(shortcut, /onOpenChat\?\.\(room\)/);
+  assert.doesNotMatch(shortcut, /supabase|\.from\s*\(/);
+  assert.match(shell, /activeTab !== "정모채팅" \? <MobileHeader/);
+  assert.match(shell, /activeTab !== "정모채팅" \? <BottomNavigation/);
+  assert.match(shell, /window\.history\.back\(\)/);
+  assert.match(router, /selectedChatRoom/);
 });
 
 test("EventDetail reconciles a removed chat tab after auth or account changes", () => {
@@ -42,6 +66,25 @@ test("chat room provides accessible mobile-safe interaction targets", () => {
   assert.match(room, /aria-label=/);
   assert.match(room, /focus-visible:ring-2/);
   assert.match(room, /maxLength=\{1000\}/);
+  assert.match(room, /data-chat-scroll-region/);
+  assert.match(room, /overflow-y-auto/);
+  assert.match(room, /rows=\{1\}/);
+  assert.match(room, /max-h-\[7\.5rem\]/);
+  assert.match(room, /scrollIntoView/);
+  assert.match(room, /env\(safe-area-inset-bottom\)/);
+  assert.match(room, /pinnedToBottomRef/);
+  assert.match(room, /list\.scrollTop = list\.scrollHeight/);
+});
+
+test("chat room keeps the conversation dominant with a compact composer", () => {
+  assert.match(room, /min-h-0 flex-1 overflow-y-auto/);
+  assert.match(room, /shrink-0 border-t/);
+  assert.match(room, /메시지 입력/);
+  assert.match(room, /"전송"/);
+  assert.doesNotMatch(room, /rows=\{3\}/);
+  assert.doesNotMatch(room, /min-h-24 w-full/);
+  assert.doesNotMatch(room, /pb-48/);
+  assert.match(room, /!standalone \? <header/);
 });
 
 test("operator controls and message lifecycle actions remain explicit", () => {

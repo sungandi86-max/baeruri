@@ -10,6 +10,7 @@ import { buildTournamentApplicationUrl } from "../../services/tournamentEntries"
 import { PinnedAnnouncementCard } from "../announcements/PinnedAnnouncementCard";
 import { DashboardRow, DesktopEventRow, DesktopMenuRow, EmptyMeeting, MeetingLoading, MobileOperatorSummary, MobileWeeklyMeeting, MyStatus, NextMeeting, OpenTournamentCard, ProfileCompletionNotice } from "./home/HomeSections";
 import { getDday, getEventSummary, getHomeEvents, getMobileSchedule, getSessionViewerMemberId, isViewerInPartnerRequest } from "./home/homeUtils";
+import { MeetingChatShortcut } from "../meeting-chat/MeetingChatShortcut";
 
 const quickMenus = [
   { title: "정모", tab: "현장모드", icon: "calendar" },
@@ -21,7 +22,7 @@ const quickMenus = [
 const GUEST_SEAT_STATUSES = new Set(["selected", "approved", "attended"]);
 const GUEST_UNPAID_STATUSES = new Set(["selected", "approved"]);
 
-export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, payments, onNavigate, onOpenEvent, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
+export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, payments, onNavigate, onOpenEvent, onOpenChat, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [partnerRequests] = useLocalStorageState("funcock-partner-requests", []);
   const homeEvents = getHomeEvents(events);
@@ -73,6 +74,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
     <>
       <div className="min-[1200px]:hidden">
         <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
+        <MeetingChatShortcut authUserId={currentMember?.authUserId} events={events} onOpenChat={onOpenChat} />
         <section aria-labelledby="weekly-meeting-title">
           <div className="flex min-h-12 items-center justify-between gap-4 px-1">
             <h2 id="weekly-meeting-title" className="font-baeruri-display text-[21px]">이번 주 정모</h2>
@@ -136,6 +138,8 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
         </section>
 
         <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
+
+        <MeetingChatShortcut authUserId={currentMember?.authUserId} events={events} onOpenChat={onOpenChat} />
 
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)] gap-10">
           <section aria-labelledby="desktop-events-title">

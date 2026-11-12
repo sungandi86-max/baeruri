@@ -11,6 +11,7 @@ export function AppHomeRoute({
   payments,
   navigateTo,
   openEvent,
+  openChat,
   notificationNavigation,
   announcementDirectory,
   onCreateAnnouncement,
@@ -31,6 +32,7 @@ export function AppHomeRoute({
       payments={payments}
       onNavigate={navigateTo}
       onOpenEvent={openEvent}
+      onOpenChat={openChat}
       onOpenGuest={notificationNavigation.openGuestRecruitment}
       onOpenAnnouncement={notificationNavigation.openAnnouncement}
       onCreateAnnouncement={onCreateAnnouncement}

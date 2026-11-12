@@ -29,6 +29,7 @@ export const allTabs = [
   { name: "자동대진", roles: STAFF_ROLES },
   { name: "대회", roles: STAFF_ROLES },
   { name: "현장모드", roles: ALL_ROLES },
+  { name: "정모채팅", roles: ALL_ROLES, hidden: true },
   { name: "탈퇴관리", roles: STAFF_ROLES },
   { name: "통계", roles: STAFF_ROLES },
   { name: "DB설계", roles: STAFF_ROLES },
