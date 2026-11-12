@@ -25,6 +25,7 @@ import { Announcements } from "../screens/Announcements";
 import { MyProfile } from "../screens/MyProfile";
 import { MemberExercise } from "../screens/MemberExercise";
 import { AppHomeRoute } from "./AppHomeRoute";
+import { MeetingChatScreen } from "../meeting-chat/MeetingChatScreen";
 
 export function AppScreenRouter({
   screen,
@@ -69,7 +70,14 @@ export function AppScreenRouter({
   }
   if (screen.activeTab === "운동") return <MemberExercise member={viewer.authMember} events={data.visibleEvents} members={data.members} />;
   if (screen.activeTab === "팀원") return <Members members={data.members} setMembers={localActions.setMembers} source={data.membersViewSource} loading={directories.members.loading} errorMessage={directories.members.errorMessage} onRefresh={viewer.authMember ? directories.members.refresh : null} directoryMode />;
-  if (screen.activeTab === "정모상세") return <EventDetail event={data.visibleEvents.find((event) => String(event.id) === String(navigation.notification.selectedEventId)) || data.visibleEvents[0]} members={data.members} votes={data.effectiveVotes} attendance={data.effectiveAttendance} onNavigate={navigation.navigateTo} onBack={() => navigation.setActiveTab("홈")} onUpdateCourtCount={actualPermissions.attendanceManage ? meetingActions.updateCourtCount : null} initialTab={screen.eventDetailTab} canManage={Boolean(viewer.canManage && permissions.attendanceManage)} canMutate={Boolean(actualPermissions.attendanceManage)} viewerMemberId={viewer.viewerMemberId} currentMember={viewer.authMember} attendanceManage={eventAttendanceManage} />;
+  if (screen.activeTab === "정모상세") return <EventDetail event={data.visibleEvents.find((event) => String(event.id) === String(navigation.notification.selectedEventId)) || data.visibleEvents[0]} members={data.members} votes={data.effectiveVotes} attendance={data.effectiveAttendance} onNavigate={navigation.navigateTo} onBack={() => navigation.setActiveTab("홈")} onOpenChat={navigation.openChat} onUpdateCourtCount={actualPermissions.attendanceManage ? meetingActions.updateCourtCount : null} initialTab={screen.eventDetailTab} canManage={Boolean(viewer.canManage && permissions.attendanceManage)} canMutate={Boolean(actualPermissions.attendanceManage)} viewerMemberId={viewer.viewerMemberId} currentMember={viewer.authMember} attendanceManage={eventAttendanceManage} />;
+  if (screen.activeTab === "정모채팅") {
+    const selectedId = navigation.notification.selectedEventId;
+    const event = data.visibleEvents.find((item) => String(item.id) === String(selectedId))
+      || (String(navigation.selectedChatRoom?.meeting_id || "") === String(selectedId) ? { id: selectedId, title: navigation.selectedChatRoom.title, date: navigation.selectedChatRoom.meeting_date } : null)
+      || (selectedId ? { id: selectedId, title: "정모 채팅방" } : null);
+    return event && viewer.authMember ? <MeetingChatScreen event={event} authUserId={viewer.authMember.authUserId} canManage={Boolean(viewer.canManage && permissions.attendanceManage)} onBack={navigation.closeChat} /> : renderHomeRoute({ data, directories, navigation, viewer });
+  }
   if (screen.activeTab === "대회") return <TournamentWorkspace enabled={Boolean(viewer.authMember)} canManage={Boolean(viewer.isStaff)} canMutate={Boolean(viewer.actualIsStaff)} />;
   if (screen.activeTab === "가입링크") return permissions.memberManage ? <InviteLink /> : renderHomeRoute({ data, directories, navigation, viewer });
   if (screen.activeTab === "예약현황" || screen.activeTab === "일정등록") return <ScheduleView events={data.visibleEvents} cancelledEvents={viewer.isStaff ? data.cancelledEvents : []} votes={data.votes} source={data.meetingSource} loading={directories.meetings.loading} saving={directories.meetings.saving} errorMessage={directories.meetings.errorMessage} mutationErrorMessage={directories.meetings.mutationErrorMessage} onRefresh={viewer.authMember ? directories.meetings.refresh : null} onCreateEvent={meetingActions.create} onUpdateEvent={meetingActions.update} onDeleteEvent={meetingActions.delete} onRestoreEvent={meetingActions.restore} onUpdateMeetingType={meetingActions.updateType} />;
@@ -105,6 +113,7 @@ function renderHomeRoute({ data, directories, navigation, viewer }) {
       payments={data.payments}
       navigateTo={navigation.navigateTo}
       openEvent={navigation.openEvent}
+      openChat={navigation.openChat}
       notificationNavigation={navigation.notification}
       announcementDirectory={directories.announcements}
       onCreateAnnouncement={navigation.openAnnouncementCreate}

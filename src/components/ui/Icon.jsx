@@ -32,6 +32,7 @@ const paths = {
   edit: <><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5Z" /></>,
   archive: <><rect x="3" y="4" width="18" height="4" rx="1" /><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4" /></>,
   megaphone: <><path d="M3 11v2a2 2 0 0 0 2 2h2l4 4v-4l8-3V6l-8-3v8H5a2 2 0 0 0-2 2Z" /><path d="M19 8h2M7 15v3" /></>,
+  messageCircle: <><path d="M21 11.5a8.4 8.4 0 0 1-9 8.5 9.8 9.8 0 0 1-4.2-1L3 21l1.6-4.4A8.5 8.5 0 1 1 21 11.5Z" /><path d="M8 10h8M8 14h5" /></>,
 };
 
 export function Icon({ name, size = 22, className = "" }) {

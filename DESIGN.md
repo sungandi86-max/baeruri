@@ -624,6 +624,17 @@ Supabase Realtime 기반 화면은 데이터가 자주 바뀐다는 전제로 �
 - Realtime 연결 오류는 기존 목록을 빈 상태로 바꾸지 않고 별도의 amber status message로 알린다.
 - 알림 목적지는 허용된 앱 화면으로만 정규화하고 운영진 전용 화면은 현재 역할이 운영진일 때만 연다.
 
+### 17.11 Meeting chat
+
+- Home의 채팅 바로가기는 서버가 `can_read`로 승인한 정모만 표시한다. 각 행은 정모명, 일정, 마지막 메시지 preview와 unread badge를 제공하며 큰 정모 상세 header를 거치지 않고 전용 채팅 화면으로 이동한다.
+- 전용 채팅 화면의 상단은 `back / meeting title / compact schedule + participant scope`만 유지한다. 정모 소개, 참석 관리, 큰 D-day header는 반복하지 않는다.
+- 채팅 화면은 `compact header / independently scrollable message list / compact composer`의 세 영역으로 구성한다. 메시지 목록이 사용 가능한 높이의 대부분을 차지해야 한다.
+- 메시지는 큰 카드 대신 `36px avatar / sender + time metadata / compact bubble`을 기본 primitive로 사용한다. 운영진 공지는 같은 구조에 Pink Soft 의미색과 명시적 라벨을 더한다.
+- 전용 채팅 화면에서는 전역 하단 navigation을 숨기고 composer가 safe-area를 단독으로 처리한다. 두 영역이 동시에 여백을 더하지 않는다.
+- textarea는 1줄로 시작해 본문에 따라 최대 4줄까지 확장하며 이후에는 내부 스크롤을 사용한다. 전송 action은 입력창 오른쪽에 최소 `48px` 높이로 둔다.
+- 운영진 공지와 글자 수는 composer의 작은 보조 행에 둔다. 메시지 입력·목록 높이를 불필요하게 줄이는 독립 card나 큰 label 영역을 만들지 않는다.
+- 모바일 키보드가 열릴 때 `100dvh` 변화에 맞춰 채팅 패널이 줄어들고, 메시지 목록은 계속 독립적으로 스크롤 가능해야 한다.
+
 ## Implementation checklist
 
 향후 UI 변경 전후에 다음을 확인한다.

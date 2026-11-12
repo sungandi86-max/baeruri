@@ -48,6 +48,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     try { return window.sessionStorage.getItem(FIELD_REFRESH_TIME_SESSION_KEY) || ""; } catch { return ""; }
   });
   const [selectedEventId, setSelectedEventId] = useState(getInitialOperatorMeetingId);
+  const [selectedChatRoom, setSelectedChatRoom] = useState(null);
   const [announcementCreateRequested, setAnnouncementCreateRequested] = useState(false);
   const [storedMembers, setMembers] = useLocalStorageState("funcock-members", []);
   const [storedEvents, setStoredEvents] = useLocalStorageState("funcock-events", []);
@@ -65,6 +66,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const [pwInput, setPwInput] = useState("");
   const [pwError, setPwError] = useState(false);
   const mainScrollRef = useRef(null);
+  const chatHistoryEntryRef = useRef(false);
   const commitActiveTab = (tabName) => {
     if (activeTab === tabName) return;
     window.history.pushState({ ...window.history.state, [APP_HISTORY_STATE_KEY]: { activeTab: tabName, selectedEventId } }, "", window.location.href);
@@ -80,6 +82,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
       const restoredEventId = event.state?.[APP_HISTORY_STATE_KEY]?.selectedEventId;
       if (typeof restoredTab !== "string") return;
       setActiveTab(restoredTab);
+      if (restoredTab !== "정모채팅") chatHistoryEntryRef.current = false;
       if (restoredEventId) setSelectedEventId(restoredEventId);
     };
     window.addEventListener("popstate", handlePopState);
@@ -122,7 +125,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const meetingDirectory = useSupabaseMeetings({ enabled: Boolean(authMember), includeCancelled: actualIsStaff });
   const meetingSource = authMember ? (meetingDirectory.errorMessage ? "fallback" : "supabase") : "legacy";
   const events = meetingSource === "supabase" ? meetingDirectory.events : storedEvents;
-  const visibleTabs = allTabs.filter((tab) => hasRoleAccess(tab.roles, currentRoles));
+  const visibleTabs = allTabs.filter((tab) => !tab.hidden && hasRoleAccess(tab.roles, currentRoles));
   const archivedIdSet = new Set(archivedEventIds.map(String));
   const visibleEvents = meetingSource === "supabase" ? events : events.filter((event) => !archivedIdSet.has(String(event.id)));
   useEffect(() => {
@@ -167,6 +170,22 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
     handleRoleSelect(OPERATOR_ROLE, tabName);
   };
   const openEvent = (eventId, tab = "참가자") => { notificationNavigation.selectEvent(eventId); setEventDetailTab(tab); setActiveTab("정모상세"); };
+  const openChat = (roomOrEventId) => {
+    const meetingId = typeof roomOrEventId === "object" ? roomOrEventId?.meeting_id || roomOrEventId?.id : roomOrEventId;
+    if (!meetingId) return;
+    setSelectedChatRoom(typeof roomOrEventId === "object" ? roomOrEventId : null);
+    notificationNavigation.selectEvent(meetingId);
+    chatHistoryEntryRef.current = true;
+    commitActiveTab("정모채팅");
+  };
+  const closeChat = () => {
+    if (chatHistoryEntryRef.current) {
+      chatHistoryEntryRef.current = false;
+      window.history.back();
+      return;
+    }
+    setActiveTab("홈");
+  };
   const openAnnouncementCreate = () => {
     if (!isStaff) return;
     setAnnouncementCreateRequested(true);
@@ -290,11 +309,14 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
   const navigation = {
     announcementCreateRequested,
     clearAnnouncementCreateRequest: () => setAnnouncementCreateRequested(false),
+    closeChat,
     navigateTo,
     notification: notificationNavigation,
     openAnnouncementCreate,
+    openChat,
     openEvent,
     setActiveTab,
+    selectedChatRoom,
   };
 
   return (
@@ -302,11 +324,11 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
       <a href="#main-content" className="skip-link">본문으로 건너뛰기</a>
       <DesktopSidebar activeTab={activeTab} authMember={authMember} currentRoles={actualRoles} desktopNavigation={desktopNavigation} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} />
 
-      <MobileHeader activeTab={activeTab} authMember={authMember} isMemberMode={isMemberMode} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} />
+      {activeTab !== "정모채팅" ? <MobileHeader activeTab={activeTab} authMember={authMember} isMemberMode={isMemberMode} navigateTo={navigateTo} notificationDirectory={notificationDirectory} setActiveTab={setActiveTab} /> : null}
 
       <QaPreviewBanner mode={qaPreviewMode} profilePreview={qaPreviewSurface === "profile"} onReset={() => changeQaPreviewMode(QA_PREVIEW_MODE.actual)} />
 
-      <main ref={mainScrollRef} id="main-content" className="mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 py-6 sm:px-6 sm:py-8 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14">
+      <main ref={mainScrollRef} id="main-content" className={`mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 ${activeTab === "정모채팅" ? "py-2" : "py-6 sm:py-8"} sm:px-6 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14`}>
         {(activeTab === "현장모드" || activeTab === "참석관리" || activeTab === "자동대진") && Boolean(actualPermissions.attendanceManage) ? (
           <div className="mb-4 flex min-w-0 items-center justify-end gap-2">
             {lastFieldRefresh ? <span className="mr-auto min-w-0 text-[10px] leading-tight text-baeruri-muted sm:text-xs">갱신 {new Date(lastFieldRefresh).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span> : null}
@@ -317,12 +339,12 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
           </div>
         ) : null}
         <AppScreenRouter screen={screen} viewer={viewer} directories={directories} data={data} meetingActions={meetingActions} localActions={localActions} navigation={navigation} />
-        <CopyrightFooter />
+        {activeTab !== "정모채팅" ? <CopyrightFooter /> : null}
       </main>
 
       {activeTab !== "알림센터" ? <NotificationMutationNotice message={notificationDirectory.mutationErrorMessage} onOpen={() => setActiveTab("알림센터")} /> : null}
 
-      <BottomNavigation activeTab={activeTab} bottomNavigation={bottomNavigation} navigateTo={navigateTo} />
+      {activeTab !== "정모채팅" ? <BottomNavigation activeTab={activeTab} bottomNavigation={bottomNavigation} navigateTo={navigateTo} /> : null}
 
       <AppAdminAuthDialog
         pendingRole={pendingRole}
