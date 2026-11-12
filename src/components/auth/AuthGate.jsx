@@ -5,6 +5,11 @@ import { AuthStatusScreen } from "./AuthStatusScreen";
 import { AppShell } from "../layout/AppShell";
 import { hasRequiredMemberProfile } from "../../utils/identity";
 
+function ScopedGuestRedirect() {
+  useEffect(() => { window.location.replace('/guest/meetings'); }, []);
+  return <AuthStatusScreen mode="loading" />;
+}
+
 export function AuthGate({ auth }) {
   const [guestCheck,setGuestCheck] = useState({userId:null,value:null,error:false});
   useEffect(()=>{
@@ -37,7 +42,7 @@ export function AuthGate({ auth }) {
   if (auth.memberRow?.approval_status !== "approved") {
     if (guestCheck.userId !== auth.authUser?.id || guestCheck.value === null) return <AuthStatusScreen mode="loading" />;
     if (guestCheck.error) return <AuthStatusScreen mode="error" errorMessage="계정 접근 범위를 확인하지 못했어요. 새로고침해주세요." onSignOut={auth.signOut} />;
-    if (guestCheck.value) return <main className="mx-auto max-w-xl space-y-4 p-6"><h1 className="text-2xl font-semibold">정모 한정 게스트 계정</h1><p className="text-sm leading-6">운영진에게 받은 초대 링크에서 신청 상태와 본인 코트를 확인해주세요. 회원 가입이나 다른 정모 접근 권한은 부여되지 않습니다.</p><button className="min-h-12 px-4 underline" onClick={auth.signOut}>로그아웃</button></main>;
+    if (guestCheck.value) return <ScopedGuestRedirect />;
   }
 
   if (!auth.memberRow) {

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { useCourtWaitQueue } from "../../hooks/useCourtWaitQueue";
 import { useCourtMatchHistory } from "../../hooks/useCourtMatchHistory";
@@ -9,8 +9,10 @@ import { ParticipantsTab } from "./event/ParticipantsTab";
 import { getMemberDisplayName } from "../../utils/identity";
 import { getGuestDisplayName } from "../../utils/guest";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
+import { MeetingChatRoom } from "../meeting-chat/MeetingChatRoom";
+import { reconcileMeetingDetailTab } from "../meeting-chat/meetingChatUiState";
 
-const tabs = ["참가자", "게임", "기록", "결과"];
+const detailTabs = ["참가자", "게임", "기록", "결과"];
 
 export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null }) {
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -18,6 +20,12 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
   const [paused] = useLocalStorageState("funcock-paused", []);
   const [participantStatusMessage, setParticipantStatusMessage] = useState("");
+  const chatAvailable = Boolean(isUuid(event?.id) && currentMember?.authUserId);
+  const tabs = useMemo(() => chatAvailable ? [...detailTabs, "채팅"] : detailTabs, [chatAvailable]);
+  useEffect(() => {
+    const validTab = reconcileMeetingDetailTab(activeTab, tabs);
+    if (validTab !== activeTab) setActiveTab(validTab);
+  }, [activeTab, tabs]);
   const serverHistoryEnabled = Boolean(currentMember?.supabaseMember && activeTab !== "게임");
   const matchHistory = useCourtMatchHistory({ events: event ? [event] : [], enabled: serverHistoryEnabled });
   const isMixedMeeting = event?.meetingType === "mixed";
@@ -68,12 +76,14 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
         </div>
       </header>
 
-      <nav aria-label="정모 상세 메뉴" className="sticky top-0 z-20 -mx-4 grid grid-cols-4 border-b border-baeruri-border bg-baeruri-background px-4 min-[1200px]:mx-0 min-[1200px]:px-0">
-        {tabs.map((tab) => (
-          <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-current={activeTab === tab ? "page" : undefined} className={`relative min-h-14 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${activeTab === tab ? "text-baeruri-pink after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-baeruri-pink" : "text-baeruri-muted hover:text-baeruri-text"}`}>
-            {tab}
-          </button>
-        ))}
+      <nav aria-label="정모 상세 메뉴" className="sticky top-0 z-20 -mx-4 overflow-x-auto border-b border-baeruri-border bg-baeruri-background px-4 min-[1200px]:mx-0 min-[1200px]:px-0">
+        <div className="flex min-w-max min-[600px]:min-w-0">
+          {tabs.map((tab) => (
+            <button key={tab} type="button" onClick={() => setActiveTab(tab)} aria-current={activeTab === tab ? "page" : undefined} className={`relative min-h-14 min-w-[76px] flex-1 px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink ${activeTab === tab ? "text-baeruri-pink after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-baeruri-pink" : "text-baeruri-muted hover:text-baeruri-text"}`}>
+              {tab}
+            </button>
+          ))}
+        </div>
       </nav>
 
       <div className="pt-6">
@@ -81,6 +91,7 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
         {activeTab === "게임" && <LiveCourt members={members} events={[event]} votes={votes} attendance={attendance} embedded canManage={canManage} canMutate={canMutate} viewerMemberId={viewerMemberId} currentMember={currentMember} onUpdateCourtCount={onUpdateCourtCount} />}
         {activeTab === "기록" && <RecordsTab results={eventResults} directory={matchHistory} serverMode={Boolean(currentMember?.supabaseMember)} />}
         {activeTab === "결과" && <ResultsTab results={eventResults} participants={participants} directory={matchHistory} serverMode={Boolean(currentMember?.supabaseMember)} />}
+        {activeTab === "채팅" && chatAvailable ? <MeetingChatRoom meetingId={String(event.id)} authUserId={currentMember.authUserId} canManage={canManage} /> : null}
       </div>
     </div>
   );

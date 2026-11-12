@@ -72,12 +72,6 @@ export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, v
         <EventAction icon="calendar" label="정모 보기" onClick={() => onOpenEvent(event.id, "참가자")} />
       </div>
 
-      {isGuestMember && summary.recruitment.canApply ? (
-        <button type="button" onClick={() => onOpenGuest(event.id)} className="mt-4 flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl bg-baeruri-yellow px-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
-          <span><strong className="block text-sm text-baeruri-text">게스트 모집 중</strong><span className="mt-1 block text-xs text-baeruri-secondary">{summary.recruitment.detail}</span></span>
-          <span className="flex shrink-0 items-center gap-1 text-xs font-semibold text-baeruri-pink">게스트 신청<Icon name="chevronRight" size={16} /></span>
-        </button>
-      ) : null}
     </article>
   );
 }
@@ -120,7 +114,7 @@ export function MobileOperatorSummary({ event, summary, unpaidCount, onNavigate,
       </dl>
       <div className="mt-3 grid grid-cols-3 gap-2">
         <OperatorAction icon="users" label="참가자 관리" onClick={() => onNavigate("참석관리")} />
-        <OperatorAction icon="check" label="게스트 승인" onClick={() => onOpenGuest(event.id)} />
+        <OperatorAction icon="check" label="초대 확인" onClick={() => onOpenGuest(event.id)} />
         <OperatorAction icon="activity" label="게임 운영" primary onClick={() => onNavigate("현장모드")} />
       </div>
     </section>
@@ -160,7 +154,7 @@ function StatusRow({ label, value, emphasize = false }) {
 }
 
 export function DesktopEventRow({ event, summary, onOpenEvent, onOpenGuest, adminMode, viewerMember }) {
-  const canOpenGuest = adminMode || (viewerMember && getBaeruriMemberType(viewerMember) === "게스트");
+  const canOpenGuest = adminMode;
   const isMixedMeeting = event.meetingType === "mixed";
   return (
     <article className="grid grid-cols-[72px_minmax(0,1fr)_auto] items-center gap-5 border-b border-baeruri-border py-5">
@@ -176,7 +170,7 @@ export function DesktopEventRow({ event, summary, onOpenEvent, onOpenGuest, admi
       <div className="flex items-center gap-2 min-[1440px]:gap-5">
         <span className="hidden text-sm text-baeruri-secondary min-[1440px]:inline"><strong className="mr-1 tabular-nums text-baeruri-text">{summary.joinedIds.length}</strong>참석</span>
         <span className="hidden text-xs font-semibold text-baeruri-pink min-[1440px]:inline">{summary.recruitment.label}</span>
-        {canOpenGuest ? <button type="button" onClick={() => onOpenGuest(event.id)} disabled={!adminMode && !summary.recruitment.canApply} className="min-h-12 px-2 text-sm font-semibold text-baeruri-secondary disabled:text-baeruri-muted">{adminMode ? "게스트 관리" : "게스트 신청"}</button> : null}
+        {canOpenGuest ? <button type="button" onClick={() => onOpenGuest(event.id)} className="min-h-12 px-2 text-sm font-semibold text-baeruri-secondary">초대 관리</button> : null}
         <button type="button" onClick={() => onOpenEvent(event.id, "참가자")} className="flex min-h-12 items-center gap-1 px-2 text-sm font-semibold text-baeruri-text">{adminMode ? "운영 열기" : "정모 보기"} <Icon name="chevronRight" size={17} /></button>
       </div>
     </article>
