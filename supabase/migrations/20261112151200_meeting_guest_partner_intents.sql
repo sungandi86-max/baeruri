@@ -215,7 +215,8 @@ begin
     delete from public.meeting_guest_partner_intents
     where meeting_id=new.meeting_id and requester_id=new.member_id;
   end if;
-  return coalesce(new,old);
+  if tg_op='DELETE' then return old; end if;
+  return new;
 end;
 $function$;
 revoke all on function public.clear_guest_partner_intent_on_attendance_departure() from public, anon, authenticated;
