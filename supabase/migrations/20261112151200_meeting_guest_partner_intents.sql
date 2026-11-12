@@ -222,3 +222,34 @@ revoke all on function public.clear_guest_partner_intent_on_attendance_departure
 create trigger meeting_guest_partner_intent_attendance_departure
 after update or delete on public.attendance
 for each row execute function public.clear_guest_partner_intent_on_attendance_departure();
+
+-- Guest cancellation or removal invalidates any formerly linked preferred partner.
+-- Keep historical match and audit records; only future pairing preference is cleared.
+create function public.clear_departed_guest_partner_links()
+returns trigger language plpgsql security definer set search_path = '' as $function$
+declare departing_member_id uuid;
+declare departing_meeting_id uuid;
+begin
+  if tg_op='DELETE' then
+    departing_member_id := old.member_id;
+    departing_meeting_id := old.meeting_id;
+  elsif new.attendance_type not in ('attending','waiting') then
+    departing_member_id := new.member_id;
+    departing_meeting_id := new.meeting_id;
+  else
+    return new;
+  end if;
+  if exists (select 1 from public.members m
+             where m.id=departing_member_id and m.member_type='guest') then
+    update public.meeting_partner_requests
+    set partner_id=null,request_version=request_version+1,updated_at=now()
+    where meeting_id=departing_meeting_id and partner_id=departing_member_id;
+  end if;
+  if tg_op='DELETE' then return old; end if;
+  return new;
+end;
+$function$;
+revoke all on function public.clear_departed_guest_partner_links() from public, anon, authenticated;
+create trigger meeting_guest_partner_links_attendance_departure
+after update or delete on public.attendance
+for each row execute function public.clear_departed_guest_partner_links();
