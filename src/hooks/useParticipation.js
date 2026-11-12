@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as service from '../services/participation';
+import { emitFieldOperationsRefresh } from '../utils/fieldOperationsRefresh';
 
 export function useParticipation({ meetingId, enabled }, api = service) {
   const [data, setData] = useState({ meetingId: null, rows: [], error: '', loading: true });
@@ -30,7 +31,11 @@ export function useParticipation({ meetingId, enabled }, api = service) {
     setRealtime('connecting');
     refresh();
     if (!enabled || !meetingId) return () => { sequence.current++; scope.current = null; };
-    const stop = api.subscribeParticipation(meetingId, refresh, (status) => {
+    const onChange = () => {
+      emitFieldOperationsRefresh({ meetingId, source: "participation" });
+      void refresh();
+    };
+    const stop = api.subscribeParticipation(meetingId, onChange, (status) => {
       if (scope.current !== current) return;
       setRealtime(status === 'SUBSCRIBED' ? 'connected' : 'error');
       if (status === 'SUBSCRIBED') refresh();
