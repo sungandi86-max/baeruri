@@ -4,6 +4,7 @@ import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 import { getBaeruriMemberType, getFeeTypeLabel } from "../../utils/baeruriFees";
 import { PreferredPartnerRequestList } from "../ui/PreferredPartnerRequests";
+import { PendingGuestPartnerRequests } from "../ui/PendingGuestPartnerRequests";
 import { OperatorPartnerOptionsButton, OperatorPreferredPartnerDialog } from "../ui/OperatorPreferredPartnerDialog";
 import { EmptyState } from "../ui/EmptyState";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
@@ -200,6 +201,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
           <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{["전체", "회원 참가자", "게스트 참가자", "대기자", "불참자", "취소자"].map((item) => <Button key={item} onClick={() => setFilter(item)} variant="outline" className={`rounded-full ${filter === item ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : ""}`}>{item}</Button>)}</div>{canManage ? <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={markAllPresent} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : "확정자 전체 출석"}</Button> : null}</div>
 
           {operatorPartnersEnabled ? <PreferredPartnerRequestList directory={operatorPartnerDirectory} /> : null}
+          {operatorPartnersEnabled ? <PendingGuestPartnerRequests meetingId={selectedEvent?.id} enabled={operatorPartnersEnabled} participants={operatorPartnerDirectory.participants} requests={operatorPartnerDirectory.requests} onLinked={operatorPartnerDirectory.refresh} /> : null}
           <details className="mt-4 rounded-2xl border border-baeruri-border bg-white">
             <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">요청 / 비고 {noteCount}건 <span className="shrink-0 text-xs text-baeruri-pink">{noteCount ? "모아보기" : "등록 없음"}</span></summary>
             <div className="border-t border-baeruri-border p-3">
