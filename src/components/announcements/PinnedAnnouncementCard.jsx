@@ -37,7 +37,7 @@ export function PinnedAnnouncementCard({ announcement, canManage = false, onOpen
         </button>
       ) : null}
       <button type="button" onClick={onViewAll} aria-label="공지 전체 보기" title="공지 전체 보기" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-baeruri-secondary hover:bg-baeruri-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
-        <Icon name="list" size={18} />
+        <Icon name="menu" size={18} />
       </button>
     </aside>
   );
