@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import * as api from '../services/guestPartnerIntents';
+import * as guestPartnerService from '../services/guestPartnerIntents';
 
-export function useGuestPartnerIntents({ meetingId, enabled }) {
+export function useGuestPartnerIntents({ meetingId, enabled }, api = guestPartnerService) {
   const [state, setState] = useState({ meetingId: null, rows: [], error: '', loading: false });
   const [saving, setSaving] = useState(false);
   const sequence = useRef(0);
@@ -21,7 +21,7 @@ export function useGuestPartnerIntents({ meetingId, enabled }) {
       if (next === sequence.current) setState({ meetingId, rows: [], error: '게스트 파트너 요청을 확인하지 못했습니다.', loading: false });
       return null;
     }
-  }, [meetingId, enabled]);
+  }, [meetingId, enabled, api]);
 
   useEffect(() => {
     refresh();
