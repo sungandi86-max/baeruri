@@ -1,5 +1,7 @@
 import { supabase } from "../lib/supabase";
 
+let courtWaitQueueChannelSequence = 0;
+
 const QUEUE_RPC = Object.freeze({
   get: "get_court_wait_queue",
   add: "add_court_wait_queue_member",
@@ -52,19 +54,19 @@ export async function syncCourtWaitQueue(meetingId, memberIds) {
 
 export function subscribeToCourtWaitQueue({ meetingId, onChange, onStatus }) {
   if (!supabase || !meetingId) return null;
-  return supabase
-    .channel(`court-wait-queue:${meetingId}`)
-    .on(
-      "postgres_changes",
-      {
-        event: "*",
-        schema: "public",
-        table: "court_wait_queue",
-        filter: `meeting_id=eq.${meetingId}`,
-      },
-      onChange,
-    )
-    .subscribe(onStatus);
+  courtWaitQueueChannelSequence += 1;
+  const channel = supabase.channel(`court-wait-queue:${meetingId}:${courtWaitQueueChannelSequence}`);
+  channel.on(
+    "postgres_changes",
+    {
+      event: "*",
+      schema: "public",
+      table: "court_wait_queue",
+      filter: `meeting_id=eq.${meetingId}`,
+    },
+    onChange,
+  );
+  return channel.subscribe(onStatus);
 }
 
 export function removeCourtWaitQueueChannel(channel) {
