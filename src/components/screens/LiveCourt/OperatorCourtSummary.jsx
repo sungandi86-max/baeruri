@@ -14,4 +14,3 @@ export function OperatorCourtSummary({ court, votes, attendance }) {
     {!ready ? <p role={error ? "alert" : "status"} className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">{error || "선택한 정모의 참석·경기 현황을 불러오고 있어요."}</p> : null}
   </section>;
 }
-
