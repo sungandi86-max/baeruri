@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useGuestPartnerIntents } from '../../hooks/useGuestPartnerIntents';
 
 // Operator chooses a real approved guest explicitly; never infer identity from a typed name.
-export function PendingGuestPartnerRequests({ meetingId, enabled, participants = [], requests = [], onLinked }) {
-  const directory = useGuestPartnerIntents({ meetingId, enabled });
+export function PendingGuestPartnerRequests({ meetingId, enabled, participants = [], requests = [], onLinked, guestPartnerApi }) {
+  const directory = useGuestPartnerIntents({ meetingId, enabled }, guestPartnerApi);
   const [selections, setSelections] = useState({});
   const [notice, setNotice] = useState('');
   const guests = participants.filter((member) =>
