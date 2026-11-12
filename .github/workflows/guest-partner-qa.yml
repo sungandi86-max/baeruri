@@ -12,6 +12,9 @@ on:
       - 'src/hooks/useGuestPartnerIntents.js'
       - 'tests/guestPartnerIntentContract.test.mjs'
       - 'tests/guest-invites/**'
+      - 'tests/browser/guest-partner-pending.cjs'
+      - 'tests/ui/guest-partner-pending.*'
+      - 'src/components/screens/AttendanceManage.jsx'
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,6 +49,22 @@ jobs:
         run: npm ci --ignore-scripts
       - name: Vite production build
         run: npm run build
+      - name: Install Chromium browser test dependencies
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Mobile browser smoke (390px synthetic accounts)
+        run: |
+          set -euo pipefail
+          npm run dev -- --host 127.0.0.1 --port 4194 > /tmp/baeruri-guest-partner-vite.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:4194/tests/ui/guest-partner-pending.html > /dev/null; then break; fi
+            sleep 1
+          done
+          node tests/browser/guest-partner-pending.cjs
       - name: Clean only isolated QA container
         if: always()
         run: python3 tests/guest-invites/cleanup.py
