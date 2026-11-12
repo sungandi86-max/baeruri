@@ -1,6 +1,7 @@
 import { createPreferredPartnerMatch, partnerErrorMessage } from "../services/meetingPartners";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { resolveSupabaseMeeting } from "../services/guestApplications";
+import { emitFieldOperationsRefresh } from "../utils/fieldOperationsRefresh";
 import {
   cancelCourtMatch,
   createCourtMatch,
@@ -32,7 +33,7 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
     matchesRef.current = matches;
   }, [matches]);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async ({ silent = false } = {}) => {
     if (!enabled || !event) {
       setMeeting(null);
       setMatches([]);
@@ -43,7 +44,7 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
       return null;
     }
     const requestId = ++loadId.current;
-    setLoading(true);
+    if (!silent) setLoading(true);
     setErrorMessage("");
     try {
       const resolvedMeeting = await resolveSupabaseMeeting(event);
@@ -73,15 +74,24 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
       }
       return null;
     } finally {
-      if (requestId === loadId.current) setLoading(false);
+      if (!silent && requestId === loadId.current) setLoading(false);
     }
   }, [canManage, enabled, event]);
 
   useEffect(() => {
     let channel = null;
     let active = true;
+    let subscriptionReady = false;
+    const scheduleRefresh = () => {
+      if (!subscriptionReady) return;
+      window.clearTimeout(realtimeRefreshTimer.current);
+      realtimeRefreshTimer.current = window.setTimeout(() => {
+        if (active) void refresh({ silent: true });
+      }, 120);
+    };
     refresh().then((resolvedMeeting) => {
       if (!active || !resolvedMeeting) return;
+      subscriptionReady = true;
       setRealtimeStatus("connecting");
       channel = subscribeToCourtMatches({
         meetingId: resolvedMeeting.id,
@@ -92,30 +102,27 @@ export function useCourtMatches({ event, enabled, canManage = false }) {
             matchesRef.current = nextMatches;
             return nextMatches;
           });
-          window.clearTimeout(realtimeRefreshTimer.current);
-          realtimeRefreshTimer.current = window.setTimeout(async () => {
-            try {
-              const rows = await fetchCourtMatches(resolvedMeeting.id);
-              if (active) {
-                matchesRef.current = rows;
-                setMatches(rows);
-              }
-            } catch {
-              if (active) setRealtimeStatus("error");
-            }
-          }, 120);
+          emitFieldOperationsRefresh({ meetingId: resolvedMeeting.id, source: "matches" });
+          scheduleRefresh();
         },
         onStatus: (status) => {
           if (!active) return;
-          if (status === "SUBSCRIBED") setRealtimeStatus("connected");
+          if (status === "SUBSCRIBED") { setRealtimeStatus("connected"); scheduleRefresh(); }
           else if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) setRealtimeStatus("error");
         },
       });
     });
+    const recover = () => { if (document.visibilityState === "visible") scheduleRefresh(); };
+    window.addEventListener("focus", scheduleRefresh);
+    window.addEventListener("online", scheduleRefresh);
+    document.addEventListener("visibilitychange", recover);
     return () => {
       active = false;
       loadId.current += 1;
       window.clearTimeout(realtimeRefreshTimer.current);
+      window.removeEventListener("focus", scheduleRefresh);
+      window.removeEventListener("online", scheduleRefresh);
+      document.removeEventListener("visibilitychange", recover);
       if (channel) removeCourtMatchesChannel(channel);
     };
   }, [refresh]);

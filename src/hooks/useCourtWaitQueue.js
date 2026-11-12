@@ -9,6 +9,7 @@ import {
   subscribeToCourtWaitQueue,
   syncCourtWaitQueue,
 } from "../services/courtWaitQueue";
+import { emitFieldOperationsRefresh } from "../utils/fieldOperationsRefresh";
 
 export function useCourtWaitQueue({ meetingId, enabled, canManage = false }) {
   const [rows, setRows] = useState([]);
@@ -73,27 +74,43 @@ export function useCourtWaitQueue({ meetingId, enabled, canManage = false }) {
 
     setSource("loading");
     setRealtimeStatus("connecting");
+    let subscriptionReady = false;
+    const scheduleRefresh = () => {
+      if (!subscriptionReady) return;
+      window.clearTimeout(realtimeRefreshTimer.current);
+      realtimeRefreshTimer.current = window.setTimeout(() => {
+        if (active) void refresh({ silent: true });
+      }, 120);
+    };
     refresh().then((loadedRows) => {
       if (!active || loadedRows == null) return;
+      subscriptionReady = true;
       channel = subscribeToCourtWaitQueue({
         meetingId,
         onChange: () => {
           if (!active) return;
-          window.clearTimeout(realtimeRefreshTimer.current);
-          realtimeRefreshTimer.current = window.setTimeout(() => refresh({ silent: true }), 120);
+          emitFieldOperationsRefresh({ meetingId, source: "queue" });
+          scheduleRefresh();
         },
         onStatus: (status) => {
           if (!active) return;
-          if (status === "SUBSCRIBED") setRealtimeStatus("connected");
+          if (status === "SUBSCRIBED") { setRealtimeStatus("connected"); scheduleRefresh(); }
           if (["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(status)) setRealtimeStatus("error");
         },
       });
     });
+    const recover = () => { if (document.visibilityState === "visible") scheduleRefresh(); };
+    window.addEventListener("focus", scheduleRefresh);
+    window.addEventListener("online", scheduleRefresh);
+    document.addEventListener("visibilitychange", recover);
 
     return () => {
       active = false;
       requestId.current += 1;
       window.clearTimeout(realtimeRefreshTimer.current);
+      window.removeEventListener("focus", scheduleRefresh);
+      window.removeEventListener("online", scheduleRefresh);
+      document.removeEventListener("visibilitychange", recover);
       if (channel) removeCourtWaitQueueChannel(channel);
     };
   }, [enabled, meetingId, refresh]);

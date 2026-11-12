@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchCourtManualPlans, manageCourtManualPlan } from "../services/courtManualPlans";
+import { subscribeFieldOperationsRefresh } from "../utils/fieldOperationsRefresh";
 
 export function useCourtManualPlans({ meetingId, enabled }) {
   const [rows, setRows] = useState([]);
@@ -37,10 +38,21 @@ export function useCourtManualPlans({ meetingId, enabled }) {
     const onFocus = () => { void refresh(); };
     const timer = window.setInterval(onFocus, 5000);
     window.addEventListener("focus", onFocus);
+    window.addEventListener("online", onFocus);
+    const onVisible = () => { if (document.visibilityState === "visible") onFocus(); };
+    document.addEventListener("visibilitychange", onVisible);
+    const stopRefresh = subscribeFieldOperationsRefresh({
+      meetingId,
+      sources: ["matches"],
+      onRefresh: onFocus,
+    });
     return () => {
       request.current += 1;
       window.clearInterval(timer);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("online", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+      stopRefresh();
     };
   }, [enabled, meetingId, refresh]);
   const mutate = async (operation, args, successMessage) => {

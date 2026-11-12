@@ -198,7 +198,9 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const resolveMemberId = (identity) => resolveCanonicalQueueMemberId({ identity, members, approvedMembers: supabaseCourt.approvedMembers });
   const queueWritable = !supabaseMode || (canManage && supabaseQueue.source === "remote");
 
-  const isParticipantEligible = (id) => isAttendingPlayer(id, { members, guestDetails: state.guestDetails, eventId: selectedEvent?.id, votes, attendance, queue: [...latest.current.queue, ...latest.current.currentCourtPlayers] }) && (!supabaseMode || eligibleIds.includes(id));
+  const isParticipantEligible = (id) => supabaseMode
+    ? eligibleIds.includes(id)
+    : isAttendingPlayer(id, { members, guestDetails: state.guestDetails, eventId: selectedEvent?.id, votes, attendance, queue: [...latest.current.queue, ...latest.current.currentCourtPlayers] });
   latest.current = { votes, attendance, members, guestDetails: state.guestDetails, canManage, selectedEvent, queue, activeQueue, safeCourts, activeCourts, currentCourtPlayers, isParticipantEligible };
   const getCurrentState = () => latest.current;
 
