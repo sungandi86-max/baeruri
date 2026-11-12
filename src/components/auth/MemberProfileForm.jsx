@@ -96,7 +96,7 @@ export function MemberProfileForm({ authUser, existingMember = null, onSubmitted
           target_referral_source: profile.referral_source,
           target_referral_source_detail: profile.referral_source_detail,
         })
-        : supabase.from("members").insert({ ...profile, auth_user_id: authUser.id, member_type: "sponsor" });
+        : supabase.from("members").insert({ ...profile, auth_user_id: authUser.id });
       const { error } = await request;
       if (error) throw error;
       profileSaved = true;
