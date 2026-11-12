@@ -58,7 +58,10 @@ set session authorization authenticator;set role authenticated;
 select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset
 select qa_guest_partner.reject(format('select public.resolve_meeting_guest_partner_intent(''70000000-0000-4000-8000-000000000001'',''60000000-0000-4000-8000-000000000002'',%L,1,0)',:'guest_id'),'unapproved invited guest cannot be linked');
 select public.decide_meeting_guest_invite_application(:'app_id'::uuid,'approve',:'app_version'::bigint) is not null as ignored \gset
+reset role;reset session authorization;
 select qa_guest_partner.ok((select attendance_type='attending' from public.attendance where meeting_id='70000000-0000-4000-8000-000000000001' and member_id=:'guest_id'::uuid),'approved guest is attending');
+set session authorization authenticator;set role authenticated;
+select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset
 select public.resolve_meeting_guest_partner_intent('70000000-0000-4000-8000-000000000001','60000000-0000-4000-8000-000000000002',:'guest_id'::uuid,1,0) as resolved \gset
 select qa_guest_partner.ok((:'resolved'::jsonb->>'partner_id')=:'guest_id','operator explicitly links intended guest member ID');
 select qa_guest_partner.ok(jsonb_array_length(public.get_meeting_guest_partner_intents('70000000-0000-4000-8000-000000000001'))=0,'successful resolution clears pending name');
