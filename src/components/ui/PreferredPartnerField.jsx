@@ -27,6 +27,7 @@ export function PreferredPartnerEditor({ directory, guestIntents = null, memberI
   const save = async (partnerId) => {
     setNotice('');
     const result = await directory.save(partnerId, request?.request_version || 0);
+    if (result.ok && guestIntents) await guestIntents.refresh();
     setNotice(result.message);
   };
   const saveGuest = async (name) => {
