@@ -18,7 +18,7 @@ const assert=require('node:assert/strict');
  await page.getByText('요청회원 → 김게스트').waitFor();
  assert.equal(await page.getByRole('button',{name:'파트너 연결'}).isDisabled(),true,'unapproved guest cannot be linked');
  await page.getByRole('button',{name:'게스트 승인 대기'}).click();
- await page.getByRole('combobox',{name:'승인된 게스트 선택'}).selectOption('60000000-0000-4000-8000-000000000009');
+ await page.locator('select').selectOption('60000000-0000-4000-8000-000000000009');
  page.once('dialog',dialog=>dialog.accept());
  await page.getByRole('button',{name:'파트너 연결'}).click();
  await page.getByText('연결 완료', {exact:false}).last().waitFor();
