@@ -1,6 +1,8 @@
 import { supabase } from "../lib/supabase";
 import { MEETING_SELECT, adaptSaturdayMeeting, toSaturdayMeetingPayload } from "../lib/meetingAdapter";
 
+let saturdayMeetingsChannelSequence = 0;
+
 export async function fetchSaturdayMeetings({ includeCancelled = false } = {}) {
   const client = requireSupabase();
   let query = client
@@ -95,10 +97,10 @@ export async function restoreSaturdayMeeting(meetingId) {
 
 export function subscribeToSaturdayMeetings({ onChange, onStatus }) {
   if (!supabase) return null;
-  return supabase
-    .channel("saturday-meetings")
-    .on("postgres_changes", { event: "*", schema: "public", table: "saturday_meetings" }, onChange)
-    .subscribe(onStatus);
+  saturdayMeetingsChannelSequence += 1;
+  const channel = supabase.channel(`saturday-meetings:${saturdayMeetingsChannelSequence}`);
+  channel.on("postgres_changes", { event: "*", schema: "public", table: "saturday_meetings" }, onChange);
+  return channel.subscribe(onStatus);
 }
 
 export function removeSaturdayMeetingsChannel(channel) {

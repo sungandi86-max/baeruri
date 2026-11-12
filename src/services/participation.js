@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase';
 
+let participationChannelSequence = 0;
+
 export async function fetchParticipation(meetingId) {
   if (!supabase) throw new Error('PARTICIPATION_UNAVAILABLE');
   const { data, error } = await supabase.rpc('get_meeting_participation', { target_meeting_id: meetingId });
@@ -24,7 +26,8 @@ export async function approveParticipationReturn({ meetingId, memberId, version 
 
 export function subscribeParticipation(meetingId, onChange, onStatus) {
   if (!supabase) return () => {};
-  let channel = supabase.channel(`participation:${meetingId}`);
+  participationChannelSequence += 1;
+  let channel = supabase.channel(`participation:${meetingId}:${participationChannelSequence}`);
   for (const table of ['meeting_participation', 'attendance', 'guest_applications', 'court_matches']) {
     channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `meeting_id=eq.${meetingId}` }, onChange);
   }

@@ -8,6 +8,8 @@ const NOTIFICATION_SELECT = `
   target_type, target_id, target_route, metadata, dedupe_key, read_at, created_at
 `;
 
+let notificationsChannelSequence = 0;
+
 export class NotificationMutationError extends Error {
   constructor(message) {
     super(message);
@@ -42,12 +44,15 @@ export async function markAllNotificationsAsRead(recipientMemberId) {
 
 export function subscribeToNotificationInserts({ recipientMemberId, onInsert, onStatus }) {
   const client = requireNotificationClient(recipientMemberId);
-  return client.channel(`notifications:${recipientMemberId}`).on("postgres_changes", {
+  notificationsChannelSequence += 1;
+  const channel = client.channel(`notifications:${recipientMemberId}:${notificationsChannelSequence}`);
+  channel.on("postgres_changes", {
     event: "INSERT",
     schema: "public",
     table: "notifications",
     filter: `recipient_member_id=eq.${recipientMemberId}`,
-  }, ({ new: notification }) => onInsert(notification)).subscribe(onStatus);
+  }, ({ new: notification }) => onInsert(notification));
+  return channel.subscribe(onStatus);
 }
 
 export function removeNotificationsChannel(channel) {

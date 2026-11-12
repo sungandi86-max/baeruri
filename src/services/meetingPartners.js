@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+let meetingPartnersChannelSequence = 0;
 
 export async function fetchMeetingPartnerContext(meetingId) {
   if (!supabase) throw new Error('PARTNER_UNAVAILABLE');
@@ -103,7 +104,8 @@ export async function createPreferredPartnerMatch({ meetingId, courtNumber, play
 
 export function subscribeMeetingPartners(meetingId, onChange) {
   if (!supabase) return () => {};
-  let channel = supabase.channel(`meeting-partners:${meetingId}`);
+  meetingPartnersChannelSequence += 1;
+  let channel = supabase.channel(`meeting-partners:${meetingId}:${meetingPartnersChannelSequence}`);
   for (const table of ['meeting_partner_requests', 'attendance', 'court_matches']) {
     channel = channel.on('postgres_changes', { event: '*', schema: 'public', table, filter: `meeting_id=eq.${meetingId}` }, onChange);
   }
