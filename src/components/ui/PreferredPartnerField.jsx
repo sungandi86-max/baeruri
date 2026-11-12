@@ -1,17 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { useMeetingPartners } from '../../hooks/useMeetingPartners';
+import { useGuestPartnerIntents } from '../../hooks/useGuestPartnerIntents';
 import { preferredPartnerLabel } from '../../utils/preferredPartners';
 
 export function PreferredPartnerField({ meetingId, memberId, enabled, hasApplication }) {
   const directory = useMeetingPartners({ meetingId, enabled });
-  return <PreferredPartnerEditor key={`${meetingId}:${memberId}`} directory={directory} memberId={memberId} enabled={enabled} hasApplication={hasApplication} />;
+  const guestIntents = useGuestPartnerIntents({ meetingId, enabled });
+  return <PreferredPartnerEditor key={`${meetingId}:${memberId}`} directory={directory} guestIntents={guestIntents} memberId={memberId} enabled={enabled} hasApplication={hasApplication} />;
 }
 
-export function PreferredPartnerEditor({ directory, memberId, enabled = true, hasApplication }) {
+export function PreferredPartnerEditor({ directory, guestIntents = null, memberId, enabled = true, hasApplication }) {
   const request = directory.requests.find((row) => String(row.requester_id) === String(memberId));
   const [selected, setSelected] = useState(request?.partner_id || '');
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
+  const pending = guestIntents?.rows?.find((row) => String(row.requester_id) === String(memberId)) || null;
+  const [partnerType, setPartnerType] = useState('member');
+  const [guestName, setGuestName] = useState('');
+  useEffect(() => {
+    if (pending) { setPartnerType('guest'); setGuestName(pending.guest_name); }
+  }, [pending?.intent_version, pending?.guest_name]);
   useEffect(() => { setSelected(request?.partner_id || ''); setNotice(''); }, [request?.partner_id, request?.request_version]);
   const candidates = directory.participants.filter((member) => String(member.id) !== String(memberId));
   const chosen = candidates.find((member) => String(member.id) === selected);
@@ -21,10 +29,34 @@ export function PreferredPartnerEditor({ directory, memberId, enabled = true, ha
     const result = await directory.save(partnerId, request?.request_version || 0);
     setNotice(result.message);
   };
+  const saveGuest = async (name) => {
+    setNotice('');
+    if (!guestIntents) { setNotice('게스트 파트너 기능을 사용할 수 없습니다.'); return; }
+    const result = await guestIntents.save(name, pending?.intent_version || 0);
+    setNotice(result.message);
+    if (result.ok) await directory.refresh();
+  };
   return <fieldset className="mt-4 min-w-0 rounded-2xl border border-baeruri-border bg-baeruri-background p-3">
     <legend className="px-1 text-sm font-semibold">희망 파트너 <span className="font-normal text-baeruri-muted">(선택)</span></legend>
     <p className="mb-3 break-keep text-xs leading-5 text-baeruri-secondary">희망 파트너와 최대 3게임까지 같은 팀으로 우선 편성됩니다. 정모 운영 상황에 따라 실제 배정은 달라질 수 있습니다.</p>
     {!enabled ? <p className="text-sm text-baeruri-secondary">로그인한 회원의 정모 신청에서 이용할 수 있습니다.</p> : <>
+      <div className="mb-3 flex gap-2" role="group" aria-label="희망 파트너 유형">
+        <button type="button" aria-pressed={partnerType === 'member'} onClick={() => setPartnerType('member')} className={`min-h-11 flex-1 rounded-xl border px-3 text-sm font-semibold ${partnerType === 'member' ? 'border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink' : 'border-baeruri-border bg-white'}`}>회원 선택</button>
+        {guestIntents ? <button type="button" aria-pressed={partnerType === 'guest'} onClick={() => setPartnerType('guest')} className={`min-h-11 flex-1 rounded-xl border px-3 text-sm font-semibold ${partnerType === 'guest' ? 'border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink' : 'border-baeruri-border bg-white'}`}>게스트 이름 입력</button> : null}
+      </div>
+      {partnerType === 'guest' && guestIntents ? <>
+        <label className="block text-sm font-semibold">희망 게스트 이름
+          <input type="text" maxLength={60} value={guestName} onChange={(event) => { setGuestName(event.target.value); setNotice(''); }} placeholder="소모임에서 신청한 게스트 이름" className="mt-2 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-3 font-normal outline-none focus:border-baeruri-pink" />
+        </label>
+        <p className="mt-2 break-keep text-xs leading-5 text-baeruri-secondary">게스트가 승인되기 전에도 이름만 먼저 등록할 수 있어요. 자동 연결되지는 않으며, 운영진이 게스트 승인 후 직접 연결합니다.</p>
+        {pending ? <p className="mt-2 text-xs font-semibold text-amber-800">연결 대기 · {pending.guest_name}</p> : null}
+        {!hasApplication ? <p className="mt-2 text-xs text-baeruri-secondary">참석 신청 후 저장할 수 있어요.</p> : null}
+        {guestIntents.error ? <p role="alert" className="mt-2 text-xs text-amber-800">{guestIntents.error}</p> : null}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" disabled={!hasApplication || guestIntents.saving || guestIntents.loading || guestName.trim().length < 2} onClick={() => saveGuest(guestName.trim())} className="min-h-12 rounded-xl bg-baeruri-pink px-4 text-sm font-semibold text-white disabled:opacity-50">{guestIntents.saving ? '저장 중' : '게스트 파트너 요청 저장'}</button>
+          {pending ? <button type="button" disabled={guestIntents.saving} onClick={() => { setGuestName(''); saveGuest(null); }} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-4 text-sm font-semibold disabled:opacity-50">요청 취소</button> : null}
+        </div>
+      </> : <>
       <label className="block text-sm font-semibold">파트너 검색<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="이름·급수·회원 ID 검색" className="mt-2 min-h-12 w-full min-w-0 rounded-2xl border border-baeruri-border bg-white px-3 font-normal outline-none focus:border-baeruri-pink" /></label>
       <label className="mt-3 block text-sm font-semibold">희망 파트너 선택<select value={selected} onChange={(event) => { setSelected(event.target.value); setNotice(''); }} disabled={!directory.ready || directory.saving} className="mt-2 min-h-12 w-full min-w-0 rounded-2xl border border-baeruri-border bg-white px-3 text-sm font-normal outline-none focus:border-baeruri-pink disabled:opacity-60">
         <option value="">선택하지 않음</option>
@@ -41,6 +73,7 @@ export function PreferredPartnerEditor({ directory, memberId, enabled = true, ha
       </div>
       {directory.loading ? <p className="mt-2 text-xs" role="status">파트너 요청을 불러오는 중입니다.</p> : null}
       {directory.error ? <div className="mt-2 text-xs text-amber-800" role="status"><p>{directory.error}</p><button type="button" onClick={directory.refresh} className="min-h-12 underline">다시 불러오기</button></div> : null}
+      </>}
       {notice ? <p role="status" className="mt-2 text-xs leading-5">{notice}</p> : null}
     </>}
   </fieldset>;
