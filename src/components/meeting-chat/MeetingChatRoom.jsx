@@ -56,7 +56,7 @@ export function MeetingChatRoom({ meetingId, authUserId, canManage = false, titl
 
   return (
     <section aria-labelledby="meeting-chat-title" className="pb-[calc(env(safe-area-inset-bottom)+1rem)]">
-      <div className="border-b border-baeruri-text pb-4">
+      <div className="border-b border-baeruri-border pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-baeruri-pink">참석 확정자 전용</p>
@@ -79,7 +79,7 @@ export function MeetingChatRoom({ meetingId, authUserId, canManage = false, titl
         {chat.messages.length ? (
           <>
             {chat.hasMore ? <Button type="button" variant="outline" onClick={chat.loadOlder} className="w-full">이전 메시지 보기</Button> : null}
-            <ol className="mt-4 space-y-3" aria-label="채팅 메시지">
+            <ol className="mt-4 space-y-3 pb-48" aria-label="채팅 메시지">
               {chat.messages.map((message) => (
                 <ChatMessage key={message.id} message={message} canDelete={canManage && !message.is_deleted} onDelete={deleteMessage} />
               ))}
@@ -89,7 +89,7 @@ export function MeetingChatRoom({ meetingId, authUserId, canManage = false, titl
       </div>
 
       {!readOnly ? (
-        <div className="sticky bottom-0 mt-5 border-t border-baeruri-border bg-baeruri-background/95 pt-4 pb-[env(safe-area-inset-bottom)]">
+        <div className="sticky bottom-0 mt-5 border-t border-baeruri-border bg-baeruri-background pt-4 pb-[env(safe-area-inset-bottom)]">
           {canManage ? (
             <label className="mb-3 flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-secondary">
               <input type="checkbox" checked={announcement} onChange={(event) => setAnnouncement(event.target.checked)} className="h-5 w-5 accent-baeruri-pink" />

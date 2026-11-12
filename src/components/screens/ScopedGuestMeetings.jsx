@@ -19,7 +19,9 @@ function GuestList({ auth }) {
     setState((value) => ({ ...value, loading: true, error: '' }));
     listScopedGuestMeetings().then((rows) => setState({ loading: false, rows, error: '' })).catch((error) => setState({ loading: false, rows: [], error: scopedGuestErrorMessage(error) }));
   }, []);
-  useEffect(load, [load, auth.authUser?.id]);
+  useEffect(() => {
+    void load();
+  }, [load, auth.authUser?.id]);
   return <main className="mx-auto min-h-[100dvh] max-w-xl space-y-5 bg-baeruri-background px-4 py-6 text-baeruri-text"><Header onSignOut={auth.signOut}/>
     {state.loading ? <p role="status">참가 정모를 확인하고 있어요.</p> : null}
     {state.error ? <section role="alert" className="rounded-2xl bg-white p-4"><p className="text-sm">{state.error}</p><button type="button" className="mt-3 min-h-12 font-semibold text-baeruri-pink-strong" onClick={load}>다시 확인</button></section> : null}
@@ -38,7 +40,9 @@ function GuestDetail({ auth, meetingId }) {
       setState({ loading: false, row, access, error: '' });
     } catch (error) { setState({ loading: false, row: null, access: null, error: scopedGuestErrorMessage(error) }); }
   }, [meetingId]);
-  useEffect(load, [load, auth.authUser?.id]);
+  useEffect(() => {
+    void load();
+  }, [load, auth.authUser?.id]);
   const { row, access } = state;
   const view = scopedGuestChatView(row?.status, access);
   useEffect(() => {

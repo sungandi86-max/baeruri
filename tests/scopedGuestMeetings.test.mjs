@@ -56,6 +56,8 @@ test('clock skew never creates a zero-loop and a distant boundary is periodicall
 });
 
 test('route effect owns timer cleanup and explicit refresh re-reads a changed schedule',()=>{
+ assert.doesNotMatch(screen,/useEffect\(load,/);
+ assert.match(screen,/useEffect\(\(\) => \{\s*void load\(\);\s*\}, \[load, auth\.authUser\?\.id\]\)/);
  assert.match(screen,/window\.setTimeout\(load, delay\)/);
  assert.match(screen,/window\.clearTimeout\(timer\)/);
  assert.match(screen,/auth\.authUser\?\.id, meetingId, load/);
