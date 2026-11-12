@@ -65,7 +65,7 @@ select qa_guest_partner.ok(jsonb_array_length(public.get_meeting_guest_partner_i
 reset role;reset session authorization;
 select qa_guest_partner.ok((select count(*)=1 from public.meeting_guest_partner_intent_audit where action='linked'),'operator link audited');
 set session authorization authenticator;set role authenticated;
-select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \\gset
+select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-000000000001","role":"authenticated"}',false) is not null as ignored \gset
 select qa_guest_partner.reject(format('select public.resolve_meeting_guest_partner_intent(''70000000-0000-4000-8000-000000000001'',''60000000-0000-4000-8000-000000000002'',%L,1,0)',:'guest_id'),'duplicate link cannot reuse intent');
 -- Guest withdrawal disables only future preference; historical audit stays.
 reset role;reset session authorization;
