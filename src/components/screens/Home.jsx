@@ -74,7 +74,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
     <>
       <div className="min-[1200px]:hidden">
         <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
-        <MeetingChatShortcut authUserId={currentMember?.authUserId} events={events} onOpenChat={onOpenChat} />
+        <MeetingChatShortcut authUserId={currentMember?.authUserId} viewerMemberId={effectiveViewerMemberId} attendanceTypes={attendanceTypes} events={events} onOpenChat={onOpenChat} />
         <section aria-labelledby="weekly-meeting-title">
           <div className="flex min-h-12 items-center justify-between gap-4 px-1">
             <h2 id="weekly-meeting-title" className="font-baeruri-display text-[21px]">이번 주 정모</h2>
@@ -139,7 +139,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
 
         <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
 
-        <MeetingChatShortcut authUserId={currentMember?.authUserId} events={events} onOpenChat={onOpenChat} />
+        <MeetingChatShortcut authUserId={currentMember?.authUserId} viewerMemberId={effectiveViewerMemberId} attendanceTypes={attendanceTypes} events={events} onOpenChat={onOpenChat} />
 
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)] gap-10">
           <section aria-labelledby="desktop-events-title">
