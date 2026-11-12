@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchMeetingAttendance, manageMemberAttendance, submitMemberAttendance } from "../services/attendance";
+import { fetchMeetingAttendance, manageMemberAttendance, submitMemberAttendance, undoMemberCheckIn } from "../services/attendance";
 
 const ATTENDANCE_VOTE_MAP = Object.freeze({
   attending: "참석",
@@ -65,6 +65,7 @@ export function useMeetingAttendance({ enabled, events }) {
       const message = String(error?.message || "");
       if (message.includes("absence reason required")) return { ok: false, message: "불참 사유를 입력해주세요." };
       if (message.includes("formal member required")) return { ok: false, message: "스폰·미스폰 회원만 정모 참석을 신청할 수 있어요." };
+      if (message.includes("meeting application unavailable")) return { ok: false, message: "취소·종료되었거나 지난 정모에는 신청할 수 없어요." };
       return { ok: false, message: "참석 상태를 저장하지 못했어요. 잠시 후 다시 시도해주세요." };
     } finally {
       setSaving(false);
@@ -85,7 +86,24 @@ export function useMeetingAttendance({ enabled, events }) {
     }
   }, []);
 
-  return { rows, ...buildAttendanceMaps(rows), loading, saving, errorMessage, refresh, submit, manage };
+  const undoCheckIn = useCallback(async ({ meetingId, memberId }) => {
+    setSaving(true);
+    setErrorMessage("");
+    try {
+      const row = await undoMemberCheckIn({ meetingId, memberId });
+      if (row) setRows((current) => [...current.filter((item) => String(item.id) !== String(row.id)), row]);
+      await refresh();
+      return { ok: true, row };
+    } catch (error) {
+      const code = String(error?.message || "");
+      const message = code.includes("CHECKIN_MATCH_ASSIGNED") ? "진행 중이거나 배정된 경기가 있어요. 경기 취소·선수 교체 후 다시 시도해주세요."
+        : code.includes("CHECKIN_MEETING_CLOSED") ? "지난 정모의 현장 출석은 취소할 수 없어요."
+        : "출석 취소를 저장하지 못했어요. 권한과 경기 상태를 확인해주세요.";
+      return { ok: false, message };
+    } finally { setSaving(false); }
+  }, [refresh]);
+
+  return { rows, ...buildAttendanceMaps(rows), loading, saving, errorMessage, refresh, submit, manage, undoCheckIn };
 }
 
 function buildAttendanceMaps(rows) {

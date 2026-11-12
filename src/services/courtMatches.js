@@ -3,11 +3,11 @@ import { supabase } from "../lib/supabase";
 const COURT_MATCH_SELECT = `
   id, meeting_id, match_number, court_number,
   player1_member_id, player2_member_id, player3_member_id, player4_member_id,
-  status, started_at, finished_at, created_at, updated_at,
-  player1:members!court_matches_player1_member_id_fkey(id, name, level, gender),
-  player2:members!court_matches_player2_member_id_fkey(id, name, level, gender),
-  player3:members!court_matches_player3_member_id_fkey(id, name, level, gender),
-  player4:members!court_matches_player4_member_id_fkey(id, name, level, gender)
+  status, result_code, mutation_version, started_at, finished_at, created_at, updated_at,
+  player1:members!court_matches_player1_member_id_fkey(id, name, level, gender, birth_year, guest_age_group),
+  player2:members!court_matches_player2_member_id_fkey(id, name, level, gender, birth_year, guest_age_group),
+  player3:members!court_matches_player3_member_id_fkey(id, name, level, gender, birth_year, guest_age_group),
+  player4:members!court_matches_player4_member_id_fkey(id, name, level, gender, birth_year, guest_age_group)
 `;
 
 export const COURT_MATCH_STATUS = Object.freeze({
@@ -33,7 +33,7 @@ export async function fetchCourtMatches(meetingId) {
 export async function fetchApprovedCourtMembers() {
   const { data, error } = await supabase
     .from("members")
-    .select("id, name, level, gender")
+    .select("id, name, level, gender, birth_year, guest_age_group")
     .eq("approval_status", "approved")
     .eq("status", "active")
     .order("name");
@@ -41,69 +41,69 @@ export async function fetchApprovedCourtMembers() {
   return data || [];
 }
 
-export async function createCourtMatch({ meetingId, matchNumber, courtNumber, playerIds, status = COURT_MATCH_STATUS.playing }) {
-  const now = new Date().toISOString();
-  const { data, error } = await supabase
-    .from("court_matches")
-    .insert({
-      meeting_id: meetingId,
-      match_number: matchNumber,
-      court_number: courtNumber,
-      player1_member_id: playerIds[0],
-      player2_member_id: playerIds[1],
-      player3_member_id: playerIds[2],
-      player4_member_id: playerIds[3],
-      status,
-      started_at: status === COURT_MATCH_STATUS.playing ? now : null,
-      finished_at: null,
-    })
-    .select(COURT_MATCH_SELECT)
-    .single();
-  if (error) throw error;
-  return data;
+export async function createCourtMatch({ meetingId, matchNumber, courtNumber, playerIds }) {
+  return mutateCourtMatch({ operation: "create", meetingId, matchNumber, courtNumber, playerIds });
 }
 
-export async function startCourtMatch(matchId) {
-  const { data, error } = await supabase
-    .from("court_matches")
-    .update({ status: COURT_MATCH_STATUS.playing, started_at: new Date().toISOString(), finished_at: null })
-    .eq("id", matchId)
-    .eq("status", COURT_MATCH_STATUS.waiting)
-    .select(COURT_MATCH_SELECT)
-    .maybeSingle();
-  if (error) throw error;
-  return data || null;
+export async function startCourtMatch({ meetingId, matchId, expectedVersion }) {
+  return mutateCourtMatch({ operation: "start", meetingId, matchId, expectedVersion });
 }
 
-export async function finishCourtMatch(matchId) {
-  const { data, error } = await supabase
-    .from("court_matches")
-    .update({ status: COURT_MATCH_STATUS.finished, finished_at: new Date().toISOString() })
-    .eq("id", matchId)
-    .eq("status", COURT_MATCH_STATUS.playing)
-    .select(COURT_MATCH_SELECT)
-    .maybeSingle();
-  if (error) throw error;
-  return data || null;
+export async function finishCourtMatch({ meetingId, matchId, expectedVersion, resultCode }) {
+  if (!["team_a", "team_b", "no_record"].includes(resultCode)) {
+    const invalid = new Error("COURT_MATCH_RESULT_REQUIRED");
+    invalid.code = "22023";
+    throw invalid;
+  }
+  return mutateCourtMatch({ operation: "finish", meetingId, matchId, expectedVersion, resultCode });
 }
 
-export async function updateCourtMatchPlayers(matchId, expectedPlayerIds, playerIds) {
-  let query = supabase
-    .from("court_matches")
-    .update({
-      player1_member_id: playerIds[0],
-      player2_member_id: playerIds[1],
-      player3_member_id: playerIds[2],
-      player4_member_id: playerIds[3],
-    })
-    .eq("id", matchId)
-    .eq("status", COURT_MATCH_STATUS.playing);
-  expectedPlayerIds.forEach((playerId, index) => {
-    query = query.eq(`player${index + 1}_member_id`, playerId);
+export async function updateCourtMatchPlayers({ meetingId, matchId, expectedVersion, playerIds }) {
+  return mutateCourtMatch({ operation: "replace", meetingId, matchId, expectedVersion, playerIds });
+}
+
+export async function cancelCourtMatch({ meetingId, matchId, expectedVersion }) {
+  return mutateCourtMatch({ operation: "cancel", meetingId, matchId, expectedVersion });
+}
+
+async function mutateCourtMatch({ operation, meetingId, matchId = null, expectedVersion = null, matchNumber = null, courtNumber = null, playerIds = null, resultCode = null }) {
+  const { data, error } = await supabase.rpc("mutate_court_match", {
+    p_operation: operation,
+    p_meeting_id: meetingId,
+    p_match_id: matchId,
+    p_expected_version: expectedVersion,
+    p_match_number: matchNumber,
+    p_court_number: courtNumber,
+    p_player_ids: playerIds,
+    p_result_code: resultCode,
   });
-  const { data, error } = await query.select(COURT_MATCH_SELECT).maybeSingle();
   if (error) throw error;
-  return data || null;
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row?.id) {
+    const missing = new Error("Court match mutation returned no row");
+    missing.code = "P0002";
+    throw missing;
+  }
+  const { data: joined, error: fetchError } = await supabase.from("court_matches").select(COURT_MATCH_SELECT).eq("id", row.id).single();
+  if (fetchError) throw fetchError;
+  return joined;
+}
+
+export function getCourtMatchMutationErrorMessage(error) {
+  if (error?.code === "22023" && String(error?.message || "").includes("RESULT")) {
+    return "경기 결과를 다시 선택해주세요.";
+  }
+  const messages = {
+    "40001": "다른 운영진이 먼저 변경했어요. 최신 상태를 불러왔습니다.",
+    PT409: "다른 운영진이 먼저 변경했어요. 최신 상태를 불러왔습니다.",
+    "42501": "운영진 권한을 다시 확인해주세요.",
+    "23505": "이미 사용 중인 선수 또는 코트가 있어요. 최신 상태를 확인해주세요.",
+    "23514": "참석 상태와 경기 구성을 다시 확인해주세요.",
+    "55000": "현재 경기 상태에서는 요청을 처리할 수 없어요.",
+    "22023": "경기 요청 정보를 다시 확인해주세요.",
+    P0002: "경기를 찾지 못했어요. 최신 상태를 불러와주세요.",
+  };
+  return messages[error?.code] || "경기 변경을 저장하지 못했어요. 잠시 후 다시 시도해주세요.";
 }
 
 export function subscribeToCourtMatches({ meetingId, onChange, onStatus }) {

@@ -1,0 +1,133 @@
+{
+  "sdkTests": 8,
+  "actualPostgrestHttp": "NOT RUN",
+  "ui": [
+    {
+      "width": 360,
+      "status": "PASS",
+      "touchHeight": 48,
+      "reload": "PASS",
+      "escapeProtection": "PASS"
+    },
+    {
+      "width": 390,
+      "status": "PASS",
+      "touchHeight": 48,
+      "reload": "PASS",
+      "escapeProtection": "PASS"
+    },
+    {
+      "width": 430,
+      "status": "PASS",
+      "touchHeight": 48,
+      "reload": "PASS",
+      "escapeProtection": "PASS"
+    },
+    {
+      "width": 768,
+      "status": "PASS",
+      "touchHeight": 48,
+      "reload": "PASS",
+      "escapeProtection": "PASS"
+    },
+    {
+      "width": 1440,
+      "status": "PASS",
+      "touchHeight": 48,
+      "reload": "PASS",
+      "escapeProtection": "PASS"
+    }
+  ],
+  "resultContractAssertions": 30,
+  "postgres": {
+    "server": "17.11",
+    "results": [
+      {
+        "name": "hook collision rolls back all new objects",
+        "status": "PASS"
+      },
+      {
+        "name": "new migration compile",
+        "status": "PASS"
+      },
+      {
+        "name": "missing header pre-request denied",
+        "status": "PASS"
+      },
+      {
+        "name": "old SDK shared RPC denied",
+        "status": "PASS"
+      },
+      {
+        "name": "current header shared RPC succeeds",
+        "status": "PASS"
+      },
+      {
+        "name": "missing header direct DML denied",
+        "status": "PASS"
+      },
+      {
+        "name": "SECURITY DEFINER does not bypass table guard",
+        "status": "PASS"
+      },
+      {
+        "name": "missing header GET read still allowed",
+        "status": "PASS"
+      },
+      {
+        "name": "GET cannot bypass write trigger",
+        "status": "PASS"
+      },
+      {
+        "name": "current header cannot bypass RPC owner check",
+        "status": "PASS"
+      },
+      {
+        "name": "current header cannot bypass RLS",
+        "status": "PASS"
+      },
+      {
+        "name": "current header cannot bypass anonymous permissions",
+        "status": "PASS"
+      },
+      {
+        "name": "stale version remains rejected",
+        "status": "PASS"
+      },
+      {
+        "name": "failures preserved original state",
+        "status": "PASS"
+      },
+      {
+        "name": "server service-role operations preserved",
+        "status": "PASS"
+      },
+      {
+        "name": "native management operations preserved",
+        "status": "PASS"
+      },
+      {
+        "name": "transaction rollback preserved data",
+        "status": "PASS"
+      },
+      {
+        "name": "independent session row lock timeout preserved",
+        "status": "PASS"
+      },
+      {
+        "name": "final data and version preserved",
+        "status": "PASS"
+      },
+      {
+        "name": "pre-request registration points to expected gate",
+        "status": "PASS"
+      }
+    ],
+    "cleanup": "PASS",
+    "productionAccess": false,
+    "postgrestHttpRuntime": "NOT RUN"
+  },
+  "courtBoundaryTests": 4,
+  "productionChanges": false,
+  "productionBuild": "PASS"
+}

@@ -34,7 +34,7 @@ export const NAVIGATION_HUBS = [
   {
     id: "game",
     label: "게임 운영",
-    mobileLabel: "게임",
+    mobileLabel: "현장운영",
     icon: "activity",
     tab: "현장모드",
     routes: ["현장모드", "자동대진"],
@@ -46,16 +46,16 @@ export const NAVIGATION_HUBS = [
   },
   {
     id: "guest",
-    label: "게스트 모집",
-    mobileLabel: "게스트",
+    label: "게스트 초대",
+    mobileLabel: "초대 관리",
     icon: "users",
     tab: "게스트모집",
     routes: ["게스트모집"],
-    roles: ALL_ROLES,
+    roles: STAFF_ROLES,
     mobile: true,
     desktop: true,
     moreMenu: true,
-    description: "회차별 모집과 승인",
+    description: "정모별 공유 초대와 참가 확인",
   },
   {
     id: "board",
@@ -188,7 +188,7 @@ export function getVisibleNavigationHubs(userRoles, surface, currentMember = nul
 export function getMobileNavigationHubs(userRoles, currentMember = null) {
   const visible = getVisibleNavigationHubs(userRoles, "mobile", currentMember);
   const preferredIds = isStaffRole(userRoles)
-    ? ["home", "guest", "board", "exercise", "all-menu"]
+    ? ["home", "guest", "board", "exercise", "game"]
     : getMemberNavigationIds(currentMember);
   return preferredIds.map((id) => {
     const hub = visible.find((item) => item.id === id);
@@ -201,14 +201,5 @@ export function isHubActive(hub, activeRoute) {
 }
 
 function getMemberNavigationIds(currentMember) {
-  return getCurrentMemberType(currentMember) === "guest"
-    ? ["home", "guest", "board", "exercise", "profile"]
-    : ["home", "board", "exercise", "profile"];
-}
-
-function getCurrentMemberType(currentMember) {
-  const value = currentMember?.memberType || currentMember?.supabaseMember?.member_type || currentMember?.member_type || currentMember?.feeType || currentMember?.memberTypeLabel || "";
-  if (["guest", "게스트"].includes(value)) return "guest";
-  if (["non_sponsor", "미스폰"].includes(value)) return "non_sponsor";
-  return "sponsor";
+  return ["home", "board", "exercise", "profile"];
 }

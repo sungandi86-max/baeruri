@@ -15,10 +15,10 @@ export const OPERATIONS_MENU_GROUPS = [
     id: "guest",
     title: "게스트",
     icon: "users",
-    description: "모집, 승인과 회차별 게스트비",
+    description: "공유 초대와 참가 확인 요청 관리",
     items: [
-      { label: "게스트 모집", targets: ["게스트모집"] },
-      { label: "신청자 관리", targets: ["게스트모집"] },
+      { label: "공유 초대 관리", targets: ["게스트모집"] },
+      { label: "참가 확인 요청", targets: ["게스트모집"] },
       { label: "게스트 정산", targets: ["정산관리", "회비관리"], permission: "feeManage" },
     ],
   },

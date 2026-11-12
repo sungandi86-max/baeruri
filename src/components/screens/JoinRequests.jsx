@@ -11,6 +11,7 @@ import { getDatabaseMemberType, getLegacyMemberType } from "../../lib/memberAdap
 import { supabase } from "../../lib/supabase";
 
 const MEMBER_TYPES = ["게스트", "스폰", "미스폰"];
+const APPROVABLE_MEMBER_TYPES = ["스폰", "미스폰"];
 
 export function JoinRequests({ members, setMembers, supabaseRequests = null, supabaseLoading = false, supabaseError = "", onSupabaseRefresh, canMutate = true }) {
   const showToast = useToast();
@@ -22,7 +23,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
 
   const approve = async (request) => {
     if (!canMutate) return showToast("실제 회원관리 권한이 필요한 작업이에요.", "amber");
-    const memberType = approvalMemberTypes[request.id] || (MEMBER_TYPES.includes(request.memberType) ? request.memberType : "게스트");
+    const memberType = approvalMemberTypes[request.id] || (APPROVABLE_MEMBER_TYPES.includes(request.memberType) ? request.memberType : "스폰");
     if (!hasRequiredMemberProfile({ ...request, memberType }, { requireExtended: isSupabaseMode, requireReferral: isSupabaseMode }) || (isSupabaseMode && !request.avatar_path)) return showToast("사진·실명·생년월일·성별·급수·유입 경로·회원 유형을 확인해주세요", "amber");
     if (isSupabaseMode) {
       const { error } = await supabase.rpc("approve_member", { target_member_id: request.id, target_member_type: getDatabaseMemberType(memberType) });
@@ -123,7 +124,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
               {filteredRequests.map((request) => {
                 const approvalMemberType = request.status === "승인" && MEMBER_TYPES.includes(request.memberType)
                   ? request.memberType
-                  : approvalMemberTypes[request.id] || (MEMBER_TYPES.includes(request.memberType) ? request.memberType : "게스트");
+                  : approvalMemberTypes[request.id] || (APPROVABLE_MEMBER_TYPES.includes(request.memberType) ? request.memberType : "스폰");
                 const canApprove = hasRequiredMemberProfile({ ...request, memberType: approvalMemberType }, { requireExtended: isSupabaseMode, requireReferral: isSupabaseMode }) && (!isSupabaseMode || Boolean(request.avatar_path));
                 return (
                   <div key={request.id} className="rounded-2xl border border-baeruri-border p-5">
@@ -153,7 +154,7 @@ export function JoinRequests({ members, setMembers, supabaseRequests = null, sup
                             disabled={request.status === "승인" || !canMutate}
                             className="baeruri-input w-full min-w-36 bg-white disabled:bg-baeruri-background disabled:text-baeruri-secondary"
                           >
-                            {MEMBER_TYPES.map((type) => <option key={type}>{type}</option>)}
+                            {(request.status === "승인" && request.memberType === "게스트" ? MEMBER_TYPES : APPROVABLE_MEMBER_TYPES).map((type) => <option key={type}>{type}</option>)}
                           </select>
                         </label>
                         <Button

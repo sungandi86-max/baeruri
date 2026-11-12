@@ -1,14 +1,13 @@
+import { MeetingGuestInviteManager } from "./MeetingGuestInviteManager";
 import React, { useEffect, useState } from "react";
 import { useLocalStorageState } from "../../../hooks/useLocalStorage";
 import { useGuestApplications } from "../../../hooks/useGuestApplications";
 import { useGuestFeePayments } from "../../../hooks/useGuestFeePayments";
-import { BAERURI_FEE_POLICY } from "../../../utils/baeruriFees";
 import { ATTENDANCE_VOTE } from "../../../utils/attendance";
 import { getGuestApplicationLabel } from "../../../services/guestApplications";
 import { getGuestRecruitmentPhase } from "../../../utils/guestRecruitmentPhase";
 import { Icon } from "../../ui/Icon";
 import {
-  GuestConditions,
   GuestHeader,
   GuestMetric,
   GuestNoMeeting,
@@ -26,7 +25,6 @@ import {
 
 export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, members, currentMember, adminMode, canViewGuestPayments = null, canMutateGuestPayments = null, onGuestApplicationsChanged, selectedGuestApplicationId = null, selectedApplicationId = selectedGuestApplicationId }) {
   const [guestDetails, setGuestDetails] = useLocalStorageState("funcock-guest-details", {});
-  const [feePolicy] = useLocalStorageState("baeruri-fee-policy", BAERURI_FEE_POLICY);
   const [feedback, setFeedback] = useState("");
   const [checkedApplicationIds, setCheckedApplicationIds] = useState([]);
   const event = events.find((item) => String(item.id) === String(eventId)) || pickEvent(events);
@@ -84,7 +82,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
   }, [event, guestData.applications, setGuestDetails, setVotes]);
 
   useEffect(() => {
-    const waitingIds = new Set(guestData.applications.filter((application) => application.status === WAITING_STATUS).map((application) => String(application.id)));
+    const waitingIds = new Set(guestData.applications.filter((application) => application.application_source !== "shared_invite" && application.status === WAITING_STATUS).map((application) => String(application.id)));
     setCheckedApplicationIds((current) => current.filter((id) => waitingIds.has(String(id))));
   }, [guestData.applications, guestData.meeting?.id]);
 
@@ -92,21 +90,22 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
 
   const summary = getGuestSummary(event, votes, guestDetails, payments, members);
   const seatSummary = getSupabaseGuestSeatSummary({ event, votes, members, applications: guestData.applications, summary });
-  const phase = getGuestRecruitmentPhase(event, seatSummary.remaining);
-  const guestFee = Number(guestData.feeSetting?.guest_fee ?? feePolicy.guest ?? BAERURI_FEE_POLICY.guest);
+  const applicationEvent = guestData.meeting ? {
+    ...event, date: guestData.meeting.meeting_date, status: guestData.meeting.status,
+    start: guestData.meeting.start_time?.slice(0, 5) || '',
+    end: guestData.meeting.end_time?.slice(0, 5) || '',
+  } : event;
+  const phase = getGuestRecruitmentPhase(applicationEvent, seatSummary.remaining);
   const displayedApplications = prioritizeSelectedApplication(guestData.applications, selectedApplicationId);
   const rowCounts = getGuestRowCounts(guestData.applications);
-  const waitingIds = displayedApplications.filter((application) => application.status === WAITING_STATUS).map((application) => String(application.id));
+  const waitingIds = displayedApplications.filter((application) => application.application_source !== "shared_invite" && application.status === WAITING_STATUS).map((application) => String(application.id));
   const checkedWaitingIds = checkedApplicationIds.filter((id) => waitingIds.includes(String(id)));
   const allWaitingChecked = waitingIds.length > 0 && waitingIds.every((id) => checkedWaitingIds.includes(String(id)));
   const selectedOverCapacity = checkedWaitingIds.length > seatSummary.remaining;
-  const canApplyAsGuest = currentMember?.approvalStatus === "approved" && currentMember?.supabaseMember?.status === "active" && currentMember?.supabaseMember?.member_type === "guest";
-
-  const submitApplication = async () => {
-    if (!phase.canApply) return setFeedback("현재는 게스트 신청 기간이 아닙니다.");
-    const result = await guestData.apply();
-    return setFeedback(result.message);
-  };
+  const canManageGuestInvites = adminMode
+    && currentMember?.supabaseMember?.approval_status === "approved"
+    && currentMember?.supabaseMember?.status === "active"
+    && ["operator", "representative_operator"].includes(currentMember?.supabaseMember?.role);
 
   const cancelApplication = async () => {
     const result = await guestData.cancel();
@@ -115,6 +114,12 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
 
   const changeStatus = async (application, status) => {
     const result = await guestData.changeStatus(application.id, status);
+    if (result.ok) await onGuestApplicationsChanged?.();
+    setFeedback(result.message);
+  };
+
+  const decideSharedApplication = async (application, action) => {
+    const result = await guestData.decideShared(application, action);
     if (result.ok) await onGuestApplicationsChanged?.();
     setFeedback(result.message);
   };
@@ -149,6 +154,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <GuestHeader event={event} />
+      {canManageGuestInvites ? <MeetingGuestInviteManager key={guestData.meeting?.id || "none"} meetingId={guestData.meeting?.id} /> : null}
       <div className="grid gap-6 min-[1200px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <section className="space-y-5" aria-labelledby="guest-status-title">
           <div className="rounded-[22px] border border-baeruri-border bg-white p-5">
@@ -166,14 +172,13 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
               <GuestMetric label="대기" value={rowCounts.waiting} />
             </dl>
             <p className="mt-5 rounded-2xl bg-baeruri-background p-4 text-sm leading-6 text-baeruri-secondary">
-              <span className="block break-keep">회원 신청 · 목요일 13:00 마감</span>
-              <span className="block break-keep">잔여석 확인 후 게스트 모집 시작</span>
-              <span className="block break-keep">게스트 신청 · 금요일 18:00 마감</span>
+              <span className="block break-keep">신규 게스트는 운영진이 전달한 정모별 공유 초대 링크로 참가 확인을 요청해요.</span>
+              <span className="block break-keep">운영진이 소모임 초대 대상인지 확인하고 승인하면 참가가 확정돼요.</span>
+              <span className="block break-keep">공유 초대 요청은 BAERURI 결제 장부를 변경하지 않아요.</span>
             </p>
-            {guestData.loading ? <GuestNotice>게스트 신청 상태를 확인하고 있어요.</GuestNotice> : guestData.errorMessage ? <GuestNotice error>{guestData.errorMessage}</GuestNotice> : !guestData.meeting ? <GuestNotice>이 정모의 Supabase 연결을 준비하고 있어요. 운영진이 정모 연결을 완료하면 신청할 수 있습니다.</GuestNotice> : canApplyAsGuest ? <SupabaseGuestAction phase={phase} application={guestData.ownApplication} saving={guestData.saving} onApply={submitApplication} onCancel={cancelApplication} /> : <GuestNotice>게스트 회원으로 승인된 사용자만 게스트 모집에 신청할 수 있어요.</GuestNotice>}
+            {guestData.loading ? <GuestNotice>게스트 참가 확인 상태를 불러오고 있어요.</GuestNotice> : guestData.errorMessage ? <GuestNotice error>{guestData.errorMessage}</GuestNotice> : !guestData.meeting ? <GuestNotice>이 정모의 서버 연결을 확인하고 있어요.</GuestNotice> : guestData.ownApplication ? <SupabaseGuestAction application={guestData.ownApplication} saving={guestData.saving} onCancel={cancelApplication} /> : <GuestNotice>신규 게스트 참가 확인은 운영진에게 받은 정모별 공유 초대 링크에서 요청해주세요.</GuestNotice>}
             {feedback ? <p className="mt-3 break-keep text-center text-xs leading-5 text-baeruri-secondary" role="status">{feedback}</p> : null}
           </div>
-          <GuestConditions guestFee={guestFee} />
         </section>
         <section aria-labelledby="guest-list-title">
           <div className="flex min-h-12 items-center justify-between border-b border-baeruri-text pb-3">
@@ -196,6 +201,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
             selectedOverCapacity={selectedOverCapacity}
             onFinalizeSelection={finalizeSelection}
             onPaidChange={changeGuestFee}
+            onSharedDecision={decideSharedApplication}
             onStatus={changeStatus}
             onToggleAllWaiting={toggleAllWaiting}
             onToggleApplication={toggleApplication}

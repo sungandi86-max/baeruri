@@ -6,9 +6,8 @@ export function GuestProfileNotice({ onNavigate }) {
   return (
     <section className="baeruri-panel p-5 sm:p-6">
       <p className="text-sm font-semibold text-baeruri-pink">게스트 이용 안내</p>
-      <h2 className="font-baeruri-display mt-1 text-[21px]">모집 중인 정모에 신청할 수 있어요</h2>
-      <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">게스트 회원은 정모별 모집 현황과 승인 상태를 게스트 메뉴에서 확인합니다.</p>
-      {onNavigate ? <button type="button" onClick={() => onNavigate("게스트모집")} className="mt-4 min-h-12 w-full rounded-2xl border border-baeruri-border bg-white px-4 text-sm font-semibold text-baeruri-secondary">게스트 모집 보기</button> : null}
+      <h2 className="font-baeruri-display mt-1 text-[21px]">초대받은 정모에서 참가를 확인해요</h2>
+      <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">신규 게스트는 운영진에게 받은 정모별 공유 링크에서 참가 확인을 요청합니다. 기존 신청 기록은 그대로 보존됩니다.</p>
     </section>
   );
 }

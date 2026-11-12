@@ -4,13 +4,19 @@ import { Button } from "../../ui/Button";
 import { Badge } from "../../ui/Badge";
 import { EmptyState } from "../../ui/EmptyState";
 
-export function DrawRecommend({ next, activeQueue, currentCourtPlayers, partnerRequests, partnerA, setPartnerA, partnerB, setPartnerB, partnerRequestType, setPartnerRequestType, addPartnerRequest, removePartnerRequest, startGame, displayName, displayTeam, teamScore, getGender, matchType, nextHasUnknownGuestGender, partnerOnly = false }) {
+export function DrawRecommend({ next, activeQueue, currentCourtPlayers, partnerRequests, partnerA, setPartnerA, partnerB, setPartnerB, partnerRequestType, setPartnerRequestType, addPartnerRequest, removePartnerRequest, startGame, displayName, displayTeam, teamScore, getGender, matchType, nextHasUnknownGuestGender, partnerOnly = false, preferredStatuses = [], preferredError = "", saving = false }) {
   return (
     <>
       <Card className="rounded-[24px] border-baeruri-border">
         <CardContent className="p-6">
           <p className="text-sm font-bold text-baeruri-pink">파트너 요청</p>
           <h3 className="font-baeruri-display mb-2 text-[22px]">파트너 조합</h3>
+          {preferredError ? <p role="status" className="mb-3 text-sm text-amber-800">{preferredError}</p> : null}
+          {preferredStatuses.length ? <section aria-label="희망 파트너 반영 현황" className="mb-4 space-y-2 rounded-2xl bg-baeruri-background p-3">{preferredStatuses.map((row) => {
+            const applied = next?.requestedPairApplied && [next.a, next.b].some((team) => team.includes(row.requester_id) && team.includes(row.partner_id));
+            const reason = row.reason === "max_reached" ? "최대 3게임 도달" : row.reason === "unavailable" ? "요청 파트너 불참 또는 배정 불가" : applied ? "희망 파트너 반영" : "배정 조건 불충족";
+            return <p key={row.requester_id} className="break-words text-sm">{displayName(row.requester_id)} + {displayName(row.partner_id)} · {reason} ({row.games}/3)</p>;
+          })}</section> : null}
           <p className="mb-4 break-keep text-sm leading-6 text-baeruri-secondary">한 번 같이 칠 요청과 최대 3게임까지 함께 뛸 대회 대비 조합을 정모 자동대진에 반영합니다.</p>
           <div className="grid gap-3 md:grid-cols-2">
             <select value={partnerA} onChange={(e) => setPartnerA(e.target.value)} className="rounded-2xl border border-baeruri-border bg-white p-3 text-sm outline-none"><option value="">선수 1 선택</option>{activeQueue.map((name) => <option key={name} value={name}>{displayName(name)}</option>)}</select>
@@ -73,7 +79,7 @@ export function DrawRecommend({ next, activeQueue, currentCourtPlayers, partnerR
                 <div className="rounded-2xl bg-white p-4"><p className="text-xs font-bold text-baeruri-muted">A팀</p><p className="mt-1 font-bold">{displayTeam(next.a)}</p><p className="text-xs text-baeruri-muted">팀 점수 {teamScore(next.a)} · {next.a.map(getGender).join("/")}</p></div>
                 <div className="rounded-2xl bg-white p-4"><p className="text-xs font-bold text-baeruri-muted">B팀</p><p className="mt-1 font-bold">{displayTeam(next.b)}</p><p className="text-xs text-baeruri-muted">팀 점수 {teamScore(next.b)} · {next.b.map(getGender).join("/")}</p></div>
               </div>
-              <Button onClick={startGame} className="mt-4 rounded-full bg-baeruri-pink text-white">경기 시작</Button>
+              <Button disabled={saving} onClick={startGame} className="mt-4 rounded-full bg-baeruri-pink text-white disabled:cursor-not-allowed disabled:bg-baeruri-border disabled:text-baeruri-muted">{saving ? "경기 저장 중" : "경기 시작"}</Button>
             </div>
           ) : (
             <EmptyState title="추천 가능한 대진이 없습니다" desc="대기열에 4명 이상 필요합니다." />
