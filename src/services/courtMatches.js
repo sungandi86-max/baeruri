@@ -10,6 +10,8 @@ const COURT_MATCH_SELECT = `
   player4:members!court_matches_player4_member_id_fkey(id, name, level, gender, birth_year, guest_age_group)
 `;
 
+let courtMatchesChannelSequence = 0;
+
 export const COURT_MATCH_STATUS = Object.freeze({
   waiting: "waiting",
   playing: "playing",
@@ -108,10 +110,10 @@ export function getCourtMatchMutationErrorMessage(error) {
 
 export function subscribeToCourtMatches({ meetingId, onChange, onStatus }) {
   if (!supabase || !meetingId) return null;
-  return supabase
-    .channel(`court-matches:${meetingId}`)
-    .on("postgres_changes", { event: "*", schema: "public", table: "court_matches", filter: `meeting_id=eq.${meetingId}` }, onChange)
-    .subscribe(onStatus);
+  courtMatchesChannelSequence += 1;
+  const channel = supabase.channel(`court-matches:${meetingId}:${courtMatchesChannelSequence}`);
+  channel.on("postgres_changes", { event: "*", schema: "public", table: "court_matches", filter: `meeting_id=eq.${meetingId}` }, onChange);
+  return channel.subscribe(onStatus);
 }
 
 export function removeCourtMatchesChannel(channel) {

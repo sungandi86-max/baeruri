@@ -69,3 +69,25 @@ test('non-conflict mutation error through useCourtMatches does not trigger stale
  assert.deepEqual(await hook.createAndStart({courtNumber:1,playerIds:['a','b','c','d']}),{ok:false,message:'handled:PGRST999'});
  assert.equal(refreshStarted,0);
 });
+test('parallel court consumers register handlers before subscribing on independent channels',()=>{
+ const channels=new Map();
+ const removed=[];
+ globalThis.__courtMock.channel=(name)=>{
+  if(channels.has(name))return channels.get(name);
+  const operations=[];
+  const channel={
+   on(){if(operations.includes('subscribe'))throw new Error('handler registered after subscribe');operations.push('on');return channel;},
+   subscribe(){operations.push('subscribe');return channel;},
+   operations,
+  };
+  channels.set(name,channel);
+  return channel;
+ };
+ globalThis.__courtMock.removeChannel=async(channel)=>{removed.push(channel);};
+ const first=api.subscribeToCourtMatches({meetingId:'meeting',onChange:()=>{},onStatus:()=>{}});
+ const second=api.subscribeToCourtMatches({meetingId:'meeting',onChange:()=>{},onStatus:()=>{}});
+ assert.notEqual(first,second);
+ assert.equal(channels.size,2);
+ for(const channel of channels.values())assert.deepEqual(channel.operations,['on','subscribe']);
+ return Promise.all([api.removeCourtMatchesChannel(first),api.removeCourtMatchesChannel(second)]).then(()=>assert.deepEqual(removed,[first,second]));
+});
