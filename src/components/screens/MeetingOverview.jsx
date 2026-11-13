@@ -4,6 +4,8 @@ import { MeetingChatRoom } from "../meeting-chat/MeetingChatRoom";
 import { BAERURI_FEE_POLICY, getBaeruriMemberType } from "../../utils/baeruriFees";
 import { getEventSummary } from "./home/homeUtils";
 
+const PAYMENT_ACCOUNT = Object.freeze({ bank: "카카오뱅크", number: "3333276224753", holder: "주현희" });
+
 const TABS = [
   { id: "info", label: "운동정보" },
   { id: "chat", label: "채팅" },
@@ -42,6 +44,15 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
     const touch = event.changedTouches[0];
     if (start && touch && touch.clientX - start.x >= 90 && Math.abs(touch.clientY - start.y) <= 55) onBack();
   };
+  const copyAccount = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(PAYMENT_ACCOUNT.number);
+      setActionError("계좌번호가 복사됐어요.");
+    } catch {
+      setActionError("자동 복사를 사용할 수 없어요. 번호를 길게 눌러 복사해주세요.");
+    }
+  };
   const cancelAttendance = async () => {
     if (!isSignedUp || cancelBusy || attendanceSaving) return;
     if (!window.confirm("이번 정모 참석 신청을 취소할까요? 희망 파트너 요청도 취소될 수 있습니다.")) return;
@@ -78,7 +89,11 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
             <span className="block font-semibold">{formatDate(event.date)}</span>
             <span className="mt-1 block text-xs">{event.start || "시간 미정"} ~ {event.end || "시간 미정"}</span>
           </InfoCard>
-          <InfoCard label="입금계좌" icon="wallet"><span className="block break-keep font-medium">운영진 별도 안내</span></InfoCard>
+          <InfoCard label="입금계좌" icon="wallet">
+            <span className="block text-xs font-semibold">{PAYMENT_ACCOUNT.bank} · {PAYMENT_ACCOUNT.holder}</span>
+            <span className="mt-1 block break-all font-semibold tabular-nums">{PAYMENT_ACCOUNT.number}</span>
+            <button type="button" onClick={copyAccount} className="mt-2 min-h-10 rounded-lg border border-baeruri-border bg-white px-3 text-xs font-semibold text-baeruri-pink">계좌번호 복사</button>
+          </InfoCard>
           <InfoCard label="신청현황" icon="users">
             <span className="block font-bold tabular-nums">{confirmed.length} / {event.capacity || "정원 미정"}명</span>
             <span className="mt-1 block text-xs">회원 {memberCount}명 · 게스트 {guestCount}명</span>
