@@ -5,9 +5,17 @@ export const MEMBER_DIRECTORY_SELECT = "id, auth_user_id, name, nickname, level,
 export async function fetchApprovedMembers({ managementMode = false } = {}) {
   if (!supabase) return [];
   if (!managementMode) {
-    const { data, error } = await supabase.rpc("get_member_directory");
+    const [{ data, error }, ageGroups] = await Promise.all([
+      supabase.rpc("get_member_directory"),
+      supabase.rpc("get_visible_guest_age_groups"),
+    ]);
     if (error) throw error;
-    return data || [];
+    if (ageGroups.error) throw ageGroups.error;
+    const ageById = new Map((ageGroups.data || []).map((row) => [String(row.member_id), row.age_group]));
+    return (data || []).map((member) => ({
+      ...member,
+      guest_age_group: ageById.get(String(member.id)) || null,
+    }));
   }
   const { data, error } = await supabase
     .from("members")
@@ -42,6 +50,17 @@ export async function transferClubLeader(memberId) {
   if (!supabase) throw new Error("SUPABASE_NOT_CONFIGURED");
   const { data, error } = await supabase.rpc("transfer_club_leader", {
     target_member_id: memberId,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function updateApprovedGuestAgeGroup(memberId, ageGroup) {
+  if (!supabase) throw new Error("SUPABASE_NOT_CONFIGURED");
+  if (!["20대", "30대", "40대"].includes(ageGroup)) throw new Error("INVALID_GUEST_AGE_GROUP");
+  const { data, error } = await supabase.rpc("update_guest_age_group", {
+    p_member_id: memberId,
+    p_age_group: ageGroup,
   });
   if (error) throw error;
   return data;
