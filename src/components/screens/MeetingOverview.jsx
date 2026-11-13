@@ -2,6 +2,7 @@ import React, { useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { MeetingChatRoom } from "../meeting-chat/MeetingChatRoom";
 import { BAERURI_FEE_POLICY, getBaeruriMemberType } from "../../utils/baeruriFees";
+import { formatAgeGrade } from "../../utils/ageGrade";
 
 const PAYMENT_ACCOUNT = Object.freeze({ bank: "카카오뱅크", number: "3333276224753", holder: "주현희" });
 
@@ -130,7 +131,7 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
                   <strong className="truncate text-sm">{person.name}</strong>
                   {person.guest ? <RoleBadge guest /> : isOperator(person) ? <RoleBadge /> : null}
                 </div>
-                <p className="mt-1 text-xs text-baeruri-secondary">{person.level || "급수 미정"} · {person.vote === "참석" ? "참석 확정" : "대기"}</p>
+                <p className="mt-1 text-xs text-baeruri-secondary">{formatAgeGrade(person) || "급수 미정"} · {person.vote === "참석" ? "참석 확정" : "대기"}</p>
               </div>
             </div>) : <p className="py-5 text-center text-sm text-baeruri-secondary">해당하는 참석자가 없습니다.</p>}
           </div>
