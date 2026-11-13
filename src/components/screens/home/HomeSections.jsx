@@ -41,38 +41,34 @@ function formatTournamentDate(value) {
   return new Date(year, month - 1, day).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
-export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onNavigate, onOpenEvent, onOpenGuest }) {
-  const title = event.title || "배루리 정모";
-  const thumbnail = event.thumbnail || event.image || event.imageUrl;
+export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onOpenEvent }) {
   const attendanceLabel = viewerKnown ? getHomeAttendanceLabel(viewerVote, viewerOnsiteStatus, viewerAttendanceType) : null;
-  const isGuestMember = viewerMember ? getBaeruriMemberType(viewerMember) === "게스트" : false;
-  const visibleAttendanceLabel = isGuestMember ? null : attendanceLabel;
-  const isMixedMeeting = event.meetingType === "mixed";
+  const total = summary.joinedIds.length;
+  const guests = Math.min(summary.guests, total);
+  const members = total - guests;
+  const progress = Number(event.capacity) > 0 ? Math.min(100, Math.round(total / Number(event.capacity) * 100)) : 0;
+  const openDetail = () => onOpenEvent(event.id, "운동정보");
   return (
-    <article className="mt-3 rounded-[22px] border border-baeruri-border bg-white p-5">
-      <div className={thumbnail ? "grid grid-cols-[minmax(0,1fr)_92px] items-start gap-4" : ""}>
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-baeruri-display min-w-0 break-keep text-[20px] text-baeruri-text">{title}</h3>
-            {isMixedMeeting ? <MixedMeetingBadge /> : null}
-          </div>
-          <p className="mt-2 font-semibold text-baeruri-text">{formatMeetingDateLong(event)} · {event.start || "시간 확인 중"}</p>
-          <p className="mt-1 truncate text-sm text-baeruri-secondary">{event.place || "장소 확인 중"}</p>
-        </div>
-        {thumbnail ? <img src={thumbnail} alt={`${title} 일정 사진`} width="184" height="144" className="h-[72px] w-[92px] rounded-2xl object-cover" /> : null}
+    <section aria-labelledby="featured-meeting-heading" className="mt-3 rounded-[22px] border border-rose-200 bg-rose-50/50 p-4">
+      <button type="button" onClick={openDetail} className="flex min-h-11 w-full items-center justify-between gap-3 text-left focus-visible:rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
+        <span className="font-semibold text-baeruri-pink">이번 정모</span>
+        <span className="flex items-center gap-1 text-xs text-baeruri-pink">자세히 <Icon name="chevronRight" size={16}/></span>
+      </button>
+      <h3 id="featured-meeting-heading" className="mt-2 font-baeruri-display break-keep text-xl">{event.title || formatMeetingDateLong(event) + " 정모"}</h3>
+      <p className="mt-3 flex items-center gap-2 text-sm text-baeruri-secondary"><Icon name="clock" size={16}/>{event.start || "시간 확인 중"} ~ {event.end || "시간 확인 중"}</p>
+      <p className="mt-2 flex items-center gap-2 text-sm text-baeruri-secondary"><Icon name="pin" size={16}/>{event.place || "장소 확인 중"}</p>
+      <div className="mt-4 flex items-center justify-between gap-2">
+        <p className="text-sm tabular-nums text-baeruri-secondary">참석 {total}명 {event.capacity ? `/ 정원 ${event.capacity}명` : ""}</p>
+        {attendanceLabel && attendanceLabel !== "미신청" ? <span className="shrink-0 rounded-full bg-baeruri-pink-soft px-3 py-1 text-xs font-semibold text-baeruri-pink">{attendanceLabel}</span> : null}
       </div>
-
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-y border-baeruri-border py-4">
-        <p className="text-sm font-semibold tabular-nums text-baeruri-text">{summary.joinedIds.length}명 참석중{event.capacity ? ` / ${event.capacity}명` : ""}</p>
-        {visibleAttendanceLabel ? <span className={`rounded-full px-3 py-1.5 text-xs font-semibold ${visibleAttendanceLabel === "참석중" || visibleAttendanceLabel === "현장 출석" ? "bg-baeruri-pink-soft text-baeruri-pink" : "bg-baeruri-background text-baeruri-secondary"}`}>내 상태 · {visibleAttendanceLabel}</span> : null}
+      {Number(event.capacity) > 0 ? <div role="progressbar" aria-label="정모 참석 신청 비율" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="mt-3 h-1.5 overflow-hidden rounded-full bg-rose-200"><div className="h-full rounded-full bg-baeruri-pink" style={{ width: `${progress}%` }}/></div> : null}
+      <button type="button" onClick={openDetail} className="mt-4 min-h-12 w-full rounded-xl bg-baeruri-pink px-4 text-center text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink focus-visible:ring-offset-2">참석</button>
+      <h4 className="mt-5 font-baeruri-display text-base">회원 현황</h4>
+      <div className="mt-2 grid grid-cols-2 gap-2" aria-label="이번 정모 참석 회원 유형별 인원">
+        <div className="rounded-xl bg-white p-3 text-center"><p className="text-xs text-baeruri-secondary">회원</p><strong className="mt-1 block text-xl tabular-nums text-baeruri-text">{members}명</strong></div>
+        <div className="rounded-xl bg-white p-3 text-center"><p className="text-xs text-baeruri-secondary">게스트</p><strong className="mt-1 block text-xl tabular-nums text-baeruri-text">{guests}명</strong></div>
       </div>
-
-      <div className={`mt-4 grid gap-2 ${isGuestMember ? "grid-cols-1" : "grid-cols-2"}`}>
-        {!isGuestMember ? <EventAction icon="heart" label={visibleAttendanceLabel ? (visibleAttendanceLabel === "미신청" ? "참석하기" : visibleAttendanceLabel) : "참석 확인"} onClick={() => onNavigate("참석투표")} primary={visibleAttendanceLabel === "미신청"} /> : null}
-        <EventAction icon="calendar" label="정모 보기" onClick={() => onOpenEvent(event.id, "참가자")} />
-      </div>
-
-    </article>
+    </section>
   );
 }
 

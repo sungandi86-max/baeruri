@@ -6,6 +6,7 @@ import { buildServerCourtMatchReadModels, selectCompletedCourtMatchHistory } fro
 import { Icon } from "../ui/Icon";
 import { LiveCourt } from "./LiveCourt";
 import { ParticipantsTab } from "./event/ParticipantsTab";
+import { MeetingOverview } from "./MeetingOverview";
 import { getMemberDisplayName } from "../../utils/identity";
 import { getGuestDisplayName } from "../../utils/guest";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
@@ -14,7 +15,7 @@ import { reconcileMeetingDetailTab } from "../meeting-chat/meetingChatUiState";
 
 const detailTabs = ["참가자", "게임", "기록", "결과"];
 
-export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onOpenChat, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null }) {
+export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onOpenChat, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null, attendanceTypes = {}, onSubmitAttendance = null, attendanceSaving = false }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
@@ -55,6 +56,24 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
         </div>
       </section>
     );
+  }
+
+  if (initialTab === "운동정보") {
+    return <MeetingOverview
+      event={event}
+      members={members}
+      votes={votes}
+      participants={participants}
+      resultsContent={<ResultsTab results={eventResults} participants={participants} directory={matchHistory} serverMode={Boolean(currentMember?.supabaseMember)} />}
+      currentMember={currentMember}
+      viewerMemberId={viewerMemberId}
+      attendanceTypes={attendanceTypes}
+      onSubmitAttendance={onSubmitAttendance}
+      attendanceSaving={attendanceSaving}
+      onNavigate={onNavigate}
+      onBack={onBack}
+      canManage={canManage}
+    />;
   }
 
   if (activeTab === "채팅" && chatAvailable) {

@@ -1,0 +1,169 @@
+import React, { useRef, useState } from "react";
+import { Icon } from "../ui/Icon";
+import { MeetingChatRoom } from "../meeting-chat/MeetingChatRoom";
+import { BAERURI_FEE_POLICY, getBaeruriMemberType } from "../../utils/baeruriFees";
+
+const PAYMENT_ACCOUNT = Object.freeze({ bank: "카카오뱅크", number: "3333276224753", holder: "주현희" });
+
+const TABS = [
+  { id: "info", label: "운동정보" },
+  { id: "chat", label: "채팅" },
+  { id: "results", label: "운동결과" },
+];
+
+function isOperator(person) {
+  const roles = Array.isArray(person.role) ? person.role : [person.role];
+  return roles.some((role) => ["운영진", "operator", "representative_operator"].includes(role));
+}
+
+export function MeetingOverview({ event, members, votes, participants, resultsContent, currentMember, viewerMemberId, attendanceTypes, onSubmitAttendance, attendanceSaving = false, onNavigate, onBack, canManage = false }) {
+  const [tab, setTab] = useState("info");
+  const [filter, setFilter] = useState("all");
+  const [actionError, setActionError] = useState("");
+  const [copyFeedback, setCopyFeedback] = useState("");
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const swipeStart = useRef(null);
+  const confirmed = participants.filter((person) => person.vote === "참석");
+  const waiting = participants.filter((person) => person.vote === "대기신청");
+  const viewerStatus = attendanceTypes?.[event.id]?.[viewerMemberId];
+  const myVote = votes?.[event.id]?.[viewerMemberId];
+  const isSignedUp = ["attending", "waiting"].includes(viewerStatus) || (viewerStatus == null && ["참석", "신청", "대기신청"].includes(myVote));
+  const isGuest = Boolean(currentMember && getBaeruriMemberType(currentMember) === "게스트");
+  const guestCount = confirmed.filter((person) => person.guest).length;
+  const memberCount = Math.max(0, confirmed.length - guestCount);
+  const shownPeople = filter === "confirmed" ? confirmed : filter === "waiting" ? waiting : [...confirmed, ...waiting];
+
+  const onTouchStart = (event) => {
+    const touch = event.touches[0];
+    swipeStart.current = touch && touch.clientX <= 28 ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+  const onTouchEnd = (event) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    const touch = event.changedTouches[0];
+    if (start && touch && touch.clientX - start.x >= 90 && Math.abs(touch.clientY - start.y) <= 55) onBack();
+  };
+  const copyAccount = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(PAYMENT_ACCOUNT.number);
+      setCopyFeedback("계좌번호가 복사됐어요.");
+    } catch {
+      setCopyFeedback("자동 복사를 사용할 수 없어요. 번호를 길게 눌러 복사해주세요.");
+    }
+  };
+  const cancelAttendance = async () => {
+    if (!isSignedUp || cancelBusy || attendanceSaving) return;
+    if (!window.confirm("이번 정모 참석 신청을 취소할까요? 희망 파트너 요청도 취소될 수 있습니다.")) return;
+    if (!onSubmitAttendance) { onNavigate("참석투표"); return; }
+    setCancelBusy(true);
+    setActionError("");
+    try {
+      const result = await onSubmitAttendance({ meetingId: event.id, attendanceType: "cancelled" });
+      if (!result?.ok) setActionError(result?.message || "참석 취소를 저장하지 못했어요.");
+    } catch {
+      setActionError("참석 취소를 저장하지 못했어요. 다시 시도해주세요.");
+    } finally {
+      setCancelBusy(false);
+    }
+  };
+
+  return (
+    <section aria-label="이번 정모정보" className="mx-auto max-w-3xl" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div className="flex min-h-12 items-center gap-2">
+        <button type="button" onClick={onBack} aria-label="홈으로 돌아가기" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink"><Icon name="chevronLeft" size={24} /></button>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-semibold text-baeruri-pink">정모정보</p>
+          <h1 className="truncate font-baeruri-display text-xl text-baeruri-text">{event.title || "이번 정모"}</h1>
+        </div>
+      </div>
+
+      <div role="tablist" aria-label="정모정보 탭" className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-baeruri-background p-1">
+        {TABS.map((item) => <button type="button" key={item.id} role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`min-h-12 min-w-0 rounded-xl px-1 text-xs font-bold sm:text-sm ${tab === item.id ? "bg-white text-baeruri-pink shadow-sm" : "text-baeruri-secondary"}`}>{item.label}</button>)}
+      </div>
+
+      {tab === "info" ? <div role="tabpanel" className="mt-5 space-y-5">
+        <div className="grid grid-cols-2 gap-2">
+          <InfoCard label="운동일시" icon="calendar">
+            <span className="block font-semibold">{formatDate(event.date)}</span>
+            <span className="mt-1 block text-xs">{event.start || "시간 미정"} ~ {event.end || "시간 미정"}</span>
+          </InfoCard>
+          <InfoCard label="입금계좌" icon="wallet">
+            <span className="block text-xs font-semibold">{PAYMENT_ACCOUNT.bank} · {PAYMENT_ACCOUNT.holder}</span>
+            <span className="mt-1 block break-all font-semibold tabular-nums">{PAYMENT_ACCOUNT.number}</span>
+            <button type="button" onClick={copyAccount} className="mt-2 min-h-10 rounded-lg border border-baeruri-border bg-white px-3 text-xs font-semibold text-baeruri-pink">계좌번호 복사</button>
+            {copyFeedback ? <span role="status" className="mt-1 block text-xs text-baeruri-secondary">{copyFeedback}</span> : null}
+          </InfoCard>
+          <InfoCard label="신청현황" icon="users">
+            <span className="block font-bold tabular-nums">{confirmed.length} / {event.capacity || "정원 미정"}명</span>
+            <span className="mt-1 block text-xs">회원 {memberCount}명 · 게스트 {guestCount}명</span>
+            {waiting.length ? <span className="block text-xs text-amber-700">대기 {waiting.length}명</span> : null}
+          </InfoCard>
+          <InfoCard label="회비" icon="wallet">
+            <span className="block text-xs">스폰 월 {BAERURI_FEE_POLICY.sponsor.toLocaleString()}원</span>
+            <span className="block text-xs">미스폰 월 {BAERURI_FEE_POLICY.nonSponsor.toLocaleString()}원</span>
+            <span className="block text-xs">게스트 {BAERURI_FEE_POLICY.guest.toLocaleString()}원</span>
+          </InfoCard>
+        </div>
+        <div className="flex items-start gap-3 rounded-2xl bg-baeruri-background p-3">
+          <Icon name="pin" size={19} className="mt-0.5 shrink-0 text-baeruri-pink" />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-baeruri-secondary">장소</p>
+            <p className="mt-1 break-keep text-sm font-semibold">{event.place || "장소 확인 중"}</p>
+          </div>
+        </div>
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-baeruri-display text-lg">참석자 명단</h2>
+            <span className="text-xs text-baeruri-secondary">참석 {confirmed.length}명 · 대기 {waiting.length}명</span>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-baeruri-background p-1">
+            {[["all","전체"],["confirmed","참석 확정"],["waiting","대기"]].map(([key,label]) => <button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)} className={`min-h-11 rounded-lg px-1 text-xs font-semibold ${filter===key ? "bg-white text-baeruri-pink shadow-sm" : "text-baeruri-secondary"}`}>{label}</button>)}
+          </div>
+          <div className="mt-2 divide-y divide-baeruri-border">
+            {shownPeople.length ? shownPeople.map((person) => <div key={person.id} className="flex min-h-[64px] items-center gap-3 py-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-baeruri-pink-soft text-sm font-bold text-baeruri-pink">
+                {person.profileImage ? <img src={person.profileImage} alt="" className="h-full w-full object-cover"/> : String(person.name || "?").slice(0,1)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <strong className="truncate text-sm">{person.name}</strong>
+                  {person.guest ? <RoleBadge guest /> : isOperator(person) ? <RoleBadge /> : null}
+                </div>
+                <p className="mt-1 text-xs text-baeruri-secondary">{person.level || "급수 미정"} · {person.vote === "참석" ? "참석 확정" : "대기"}</p>
+              </div>
+            </div>) : <p className="py-5 text-center text-sm text-baeruri-secondary">해당하는 참석자가 없습니다.</p>}
+          </div>
+        </div>
+        {actionError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{actionError}</p> : null}
+        <div className="grid grid-cols-2 gap-2 pb-4">
+          <button type="button" disabled={cancelBusy || attendanceSaving || isGuest} onClick={isSignedUp ? cancelAttendance : () => onNavigate("참석투표")} className="min-h-12 rounded-2xl border border-baeruri-pink bg-white px-2 text-sm font-bold text-baeruri-pink disabled:opacity-50">{cancelBusy || attendanceSaving ? "처리 중" : isGuest ? "게스트 신청 별도" : isSignedUp ? "참석 취소" : "참석 신청"}</button>
+          <button type="button" onClick={() => onNavigate("현장모드")} className="min-h-12 rounded-2xl bg-baeruri-pink px-2 text-sm font-bold text-white">게임보드</button>
+        </div>
+      </div> : null}
+
+      {tab === "chat" ? <div role="tabpanel" className="mt-4">
+        {currentMember?.authUserId ? <MeetingChatRoom meetingId={String(event.id)} authUserId={currentMember.authUserId} canManage={canManage} title="채팅" standalone /> : <p className="rounded-xl bg-baeruri-background p-4 text-sm">로그인 후 이용할 수 있어요.</p>}
+      </div> : null}
+
+      {tab === "results" ? <div role="tabpanel" className="mt-5">{resultsContent}</div> : null}
+    </section>
+  );
+}
+
+function RoleBadge({ guest = false }) {
+  return <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] font-bold ${guest ? "bg-baeruri-lavender text-baeruri-secondary" : "bg-baeruri-pink-soft text-baeruri-pink"}`}>{guest ? "게스트" : "운영진"}</span>;
+}
+
+function InfoCard({ label, icon, children }) {
+  return <div className="min-w-0 rounded-2xl bg-baeruri-background p-3">
+    <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-baeruri-secondary"><Icon name={icon} size={15} className="shrink-0 text-baeruri-pink" />{label}</div>
+    <div className="break-words text-sm text-baeruri-text">{children}</div>
+  </div>;
+}
+
+function formatDate(value) {
+  if (!value) return "날짜 확인 중";
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("ko-KR", { month:"long", day:"numeric", weekday:"short" });
+}

@@ -76,36 +76,21 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
         <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
         <MeetingChatShortcut authUserId={currentMember?.authUserId} viewerMemberId={effectiveViewerMemberId} attendanceTypes={attendanceTypes} events={events} onOpenChat={onOpenChat} />
         <section aria-labelledby="weekly-meeting-title">
-          <div className="flex min-h-12 items-center justify-between gap-4 px-1">
-            <h2 id="weekly-meeting-title" className="font-baeruri-display text-[21px]">이번 주 정모</h2>
-            {weeklyEvent ? <span className="rounded-full bg-baeruri-pink-soft px-3 py-1.5 text-xs font-bold tabular-nums text-baeruri-pink">{getDday(weeklyEvent.date)}</span> : null}
-          </div>
+          <h2 id="weekly-meeting-title" className="sr-only">이번 정모</h2>
           {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
-          {weeklyEvent ? (
+          {viewerStatusEvent ? (
             <MobileWeeklyMeeting
-              event={weeklyEvent}
-              summary={weeklySummary}
+              event={viewerStatusEvent}
+              summary={viewerStatusEvent === weeklyEvent ? weeklySummary : nextSummary}
               viewerKnown={Boolean(viewerMember)}
-              viewerVote={effectiveViewerMemberId == null ? null : votes[weeklyEvent.id]?.[effectiveViewerMemberId]}
-              viewerOnsiteStatus={effectiveViewerMemberId == null ? null : attendance?.[`${weeklyEvent.id}-${effectiveViewerMemberId}`]}
-              viewerAttendanceType={effectiveViewerMemberId == null ? null : attendanceTypes?.[weeklyEvent.id]?.[effectiveViewerMemberId]}
+              viewerVote={effectiveViewerMemberId == null ? null : votes[viewerStatusEvent.id]?.[effectiveViewerMemberId]}
+              viewerOnsiteStatus={effectiveViewerMemberId == null ? null : attendance?.[`${viewerStatusEvent.id}-${effectiveViewerMemberId}`]}
+              viewerAttendanceType={effectiveViewerMemberId == null ? null : attendanceTypes?.[viewerStatusEvent.id]?.[effectiveViewerMemberId]}
               viewerMember={viewerMember}
-              onNavigate={onNavigate}
               onOpenEvent={onOpenEvent}
-              onOpenGuest={onOpenGuest}
             />
           ) : eventsLoading ? <MeetingLoading /> : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} />}
         </section>
-
-        {adminMode && weeklyEvent ? (
-          <MobileOperatorSummary
-            event={weeklyEvent}
-            summary={operatorWeeklySummary}
-            unpaidCount={weeklyUnpaid}
-            onNavigate={onNavigate}
-            onOpenGuest={onOpenGuest}
-          />
-        ) : null}
 
         {openTournament ? <OpenTournamentCard tournament={openTournament} onApply={openTournamentApplication} /> : null}
 

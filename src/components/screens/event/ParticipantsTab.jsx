@@ -73,7 +73,7 @@ function ParticipantRow({ person, index, canManageStatus, statusSaving, onStatus
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <strong className="truncate text-sm">{person.name}</strong>
-          {person.guest && <StatusBadge tone="lavender">게스트</StatusBadge>}
+          {person.guest ? <StatusBadge tone="lavender">게스트</StatusBadge> : (Array.isArray(person.role) ? person.role : [person.role]).some((role) => ["운영진", "operator", "representative_operator"].includes(role)) ? <StatusBadge tone="pink">운영진</StatusBadge> : null}
           {person.paused && <StatusBadge tone="yellow">휴식</StatusBadge>}
         </div>
         <p className="mt-1 text-xs text-baeruri-secondary">{person.level || "급수 미정"} · {person.attendance === "출석" ? "현장 출석" : person.vote === "참석" ? "참석 확정" : person.vote === "대기신청" ? "대기" : "상태 확인"}</p>
@@ -98,7 +98,7 @@ function ParticipantRow({ person, index, canManageStatus, statusSaving, onStatus
 }
 
 function StatusBadge({ children, tone }) {
-  const tones = { lavender: "bg-baeruri-lavender text-baeruri-secondary", yellow: "bg-baeruri-yellow text-amber-700" };
+  const tones = { pink: "bg-baeruri-pink-soft text-baeruri-pink", lavender: "bg-baeruri-lavender text-baeruri-secondary", yellow: "bg-baeruri-yellow text-amber-700" };
   return <span className={`rounded-full px-2 py-1 text-[10px] font-bold ${tones[tone]}`}>{children}</span>;
 }
 function ParticipantStatusText({ status }) {
