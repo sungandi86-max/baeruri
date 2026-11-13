@@ -1,0 +1,31 @@
+{
+  "baseline": {
+    "tests": 278,
+    "pass": 272,
+    "fail": 6
+  },
+  "candidate": {
+    "tests": 282,
+    "pass": 276,
+    "fail": 6
+  },
+  "failures": [
+    "mobile court board keeps all courts visible while focusing one court",
+    "desktop court board restores three courts in one row without weakening actions",
+    "ordinary member and guest bottom navigation remains unchanged",
+    "rollout inventory and canonical migration hash match the current tree",
+    "tests/preferredDraw.test.mjs",
+    "guest management is staff-only and general membership cannot create new guest members"
+  ],
+  "postgres": {
+    "pass": 25,
+    "engine": "PGlite PostgreSQL",
+    "productionWrites": 0
+  },
+  "SSR": {
+    "pass": 3
+  },
+  "browser": "NOT RUN: Chromium socket Operation not permitted",
+  "concurrentSessions": "NOT RUN",
+  "deployment": "NOT RUN"
+}

@@ -1,5 +1,8 @@
+import { supabase } from "../lib/supabase";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchMeetingAttendance, manageMemberAttendance, submitMemberAttendance, undoMemberCheckIn } from "../services/attendance";
+import { fetchMeetingAttendance, manageMemberAttendance, submitMemberAttendance, undoMemberCheckIn, updateMeetingParticipantLevel } from "../services/attendance";
+
+let attendanceChannelSequence = 0;
 
 const ATTENDANCE_VOTE_MAP = Object.freeze({
   attending: "참석",
@@ -54,15 +57,31 @@ export function useMeetingAttendance({ enabled, events }) {
     };
   }, [enabled, refresh]);
 
-  const submit = useCallback(async ({ meetingId, attendanceType, absenceReason = null }) => {
+  useEffect(() => {
+    if (!enabled || !meetingKey) return;
+    const onSaved = () => { void refresh(); };
+    window.addEventListener("baeruri:attendance-updated", onSaved);
+    const channel = supabase?.channel(`attendance-level:${++attendanceChannelSequence}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "attendance" }, onSaved)
+      .subscribe();
+    return () => {
+      window.removeEventListener("baeruri:attendance-updated", onSaved);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [enabled, meetingKey, refresh]);
+
+  const submit = useCallback(async ({ meetingId, attendanceType, absenceReason = null, participantLevel = null }) => {
     setSaving(true);
     setErrorMessage("");
     try {
-      const row = await submitMemberAttendance({ meetingId, attendanceType, absenceReason });
+      const row = await submitMemberAttendance({ meetingId, attendanceType, absenceReason, participantLevel });
+      ++loadId.current;
+      setLoading(false);
       setRows((current) => [...current.filter((item) => String(item.id) !== String(row.id)), row]);
       return { ok: true, row };
     } catch (error) {
       const message = String(error?.message || "");
+      if (error?.code === "PT409") { await refresh(); return { ok: false, message: "이미 신청 정보가 저장됐어요. 최신 급수를 확인해주세요." }; }
       if (message.includes("absence reason required")) return { ok: false, message: "불참 사유를 입력해주세요." };
       if (message.includes("formal member required")) return { ok: false, message: "스폰·미스폰 회원만 정모 참석을 신청할 수 있어요." };
       if (message.includes("meeting application unavailable")) return { ok: false, message: "취소·종료되었거나 지난 정모에는 신청할 수 없어요." };
@@ -70,13 +89,32 @@ export function useMeetingAttendance({ enabled, events }) {
     } finally {
       setSaving(false);
     }
-  }, []);
+  }, [refresh]);
+
+  const updateLevel = useCallback(async (input) => {
+    setSaving(true);
+    try {
+      const row = await updateMeetingParticipantLevel(input);
+      ++loadId.current;
+      setLoading(false);
+      setRows((current) => [...current.filter((item) => String(item.id) !== String(row.id)), row]);
+      window.dispatchEvent(new CustomEvent("baeruri:attendance-updated", { detail: { meetingId: input.meetingId } }));
+      return { ok: true, row };
+    } catch (error) {
+      await refresh();
+      return { ok: false, message: error?.code === "PT409"
+        ? "다른 변경이 먼저 저장됐어요. 최신 급수를 확인하고 다시 저장해주세요."
+        : "참가급수를 저장하지 못했어요. 권한과 정모 상태를 확인해주세요." };
+    } finally { setSaving(false); }
+  }, [refresh]);
 
   const manage = useCallback(async ({ meetingId, memberId, attendanceType, checkedIn = false }) => {
     setSaving(true);
     setErrorMessage("");
     try {
       const row = await manageMemberAttendance({ meetingId, memberId, attendanceType, checkedIn });
+      ++loadId.current;
+      setLoading(false);
       setRows((current) => [...current.filter((item) => String(item.id) !== String(row.id)), row]);
       return { ok: true, row };
     } catch {
@@ -103,7 +141,7 @@ export function useMeetingAttendance({ enabled, events }) {
     } finally { setSaving(false); }
   }, [refresh]);
 
-  return { rows, ...buildAttendanceMaps(rows), loading, saving, errorMessage, refresh, submit, manage, undoCheckIn };
+  return { rows, ...buildAttendanceMaps(rows), loading, saving, errorMessage, refresh, submit, manage, updateLevel, undoCheckIn };
 }
 
 function buildAttendanceMaps(rows) {
@@ -128,3 +166,4 @@ function buildAttendanceMaps(rows) {
 function isUuid(value) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(String(value || ""));
 }
+

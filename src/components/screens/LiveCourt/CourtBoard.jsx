@@ -5,7 +5,7 @@ import { Badge } from "../../ui/Badge";
 
 export function CourtBoard({ activeCourts, activeQueue = [], formatElapsed, displayName, displayTeam, getLevel, getAgeGroup, endGame, cancelGame, replaceCourtPlayer, saving = false, canManage = true, targetMatchId = null }) {
   return <div className={`grid min-w-0 gap-2 sm:gap-3 ${activeCourts.length === 1 ? "grid-cols-1" : "grid-cols-2"} ${activeCourts.length >= 3 ? "lg:grid-cols-3" : ""}`} aria-label="코트별 현재 경기">
-    {activeCourts.map((court) => <CourtCard key={court.name} court={court} activeQueue={activeQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} getAgeGroup={getAgeGroup} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={saving} canManage={canManage} isTargetMatch={Boolean(targetMatchId && String(court.gameId || "") === String(targetMatchId))} compact />)}
+    {activeCourts.map((court) => <CourtCard key={court.name} court={court} activeQueue={activeQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={(id) => court.participantLevels !== undefined ? court.participantLevels[String(id)] || court.legacyLevels?.[String(id)] || "" : getLevel?.(id)} getAgeGroup={getAgeGroup} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={saving} canManage={canManage} isTargetMatch={Boolean(targetMatchId && String(court.gameId || "") === String(targetMatchId))} compact />)}
   </div>;
 }
 
@@ -40,3 +40,4 @@ function TeamNames({ team, displayName, displayTeam, getLevel, getAgeGroup }) {
 }
 
 function resolvePlayerName(player, displayName) { const identity = typeof player === "object" ? player?.id || player?.member_id || player?.name : player; return typeof displayName === "function" ? displayName(identity) : String(player?.name || identity || "선수 정보 없음"); }
+

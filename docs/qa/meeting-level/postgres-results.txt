@@ -1,0 +1,26 @@
+PASS initial application persists B
+PASS different meeting stores F
+PASS fresh RPC requery preserves two different grades
+PASS profile remains C
+PASS ordinary member cannot change someone else
+PASS invalid grade rejected
+PASS unapproved account rejected
+PASS anonymous cannot execute write RPC
+PASS direct table writes denied
+PASS old profile-writing endpoint retired
+PASS duplicate request has one row
+PASS stale duplicate cannot overwrite grade
+PASS operator changes meeting grade without clearing check-in
+PASS compare-and-swap rejects stale edit
+PASS self grade edit succeeds
+PASS queue RPC reads A rather than profile C
+PASS match creation captures attendance grade
+PASS start captures latest B
+PASS finish preserves B even after meeting grade becomes F
+PASS finished snapshot cannot be replaced
+PASS stored finished snapshot remains B
+PASS profile still C after full lifecycle
+PASS legacy null grade falls back to C
+PASS status edit preserves stored participant grade F
+PASS closed meeting rejects grade edits
+{"passed":25,"engine":"PostgreSQL via PGlite","productionWrites":0,"simultaneousSessions":"NOT RUN"}

@@ -103,6 +103,7 @@ function toServerCourtMatchReadModel(match) {
   const players = PLAYER_SLOTS.map((slot) => ({
     id: String(match?.[`player${slot}_member_id`] || ""),
     name: String(match?.[`player${slot}`]?.name || "").trim() || "선수 정보 없음",
+    displayName: formatSnapshotPlayer(match, slot),
   }));
   const resultCode = RESULT_LABELS[match?.result_code] ? match.result_code : null;
   const resultLabel = getCourtMatchResultLabel(resultCode);
@@ -119,6 +120,8 @@ function toServerCourtMatchReadModel(match) {
     winner: resultLabel,
     a: players.slice(0, 2).map((player) => player.name),
     b: players.slice(2).map((player) => player.name),
+    aDisplay: players.slice(0, 2).map((player) => player.displayName),
+    bDisplay: players.slice(2).map((player) => player.displayName),
     teamAIds: players.slice(0, 2).map((player) => player.id),
     teamBIds: players.slice(2).map((player) => player.id),
     startedAt: match?.started_at || "",
@@ -140,4 +143,16 @@ function formatDateTime(value) {
   if (!value) return "";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" });
+}
+
+
+function formatSnapshotPlayer(match, slot) {
+  const player = match?.[`player${slot}`];
+  const name = String(player?.name || "").trim() || "선수 정보 없음";
+  const level = match?.participant_levels?.[String(match?.[`player${slot}_member_id`])];
+  if (!level) return name;
+  const birthYear = Number(player?.birth_year);
+  const year = new Date(match.started_at || match.created_at).getFullYear();
+  const age = player?.guest_age_group || (birthYear && Number.isFinite(year) ? `${Math.floor((year - birthYear) / 10) * 10}` : "");
+  return `${name} ${String(age).replace("대", "")}${level}`;
 }

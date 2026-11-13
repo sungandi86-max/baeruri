@@ -34,6 +34,8 @@ export function buildSupabaseCourts(matches, courtCount) {
       b: [match.player3_member_id, match.player4_member_id].filter(Boolean),
       startedAt: match.started_at ? new Date(match.started_at).getTime() : null,
       gameId: match.id,
+      participantLevels: match.participant_levels || {},
+      legacyLevels: Object.fromEntries([1, 2, 3, 4].map((slot) => [String(match[`player${slot}_member_id`]), match[`player${slot}`]?.level || ""])),
     };
   });
 }
@@ -77,3 +79,4 @@ export function resolveCourtQueueRows({ supabaseMode, source, remoteRows, legacy
   if (!supabaseMode) return legacyRows;
   return source === "remote" ? remoteRows : [];
 }
+
