@@ -1,5 +1,6 @@
 import React from "react";
 import { Avatar } from "../../ui/Avatar";
+import { formatAgeGrade } from "../../../utils/ageGrade";
 
 const avatarTones = ["bg-baeruri-pink-soft", "bg-baeruri-lavender", "bg-baeruri-sky", "bg-baeruri-mint", "bg-baeruri-yellow"];
 const PARTICIPANT_STATUS = Object.freeze({ playing: "playing", resting: "resting", cancelled: "cancelled" });
@@ -76,7 +77,7 @@ function ParticipantRow({ person, index, canManageStatus, statusSaving, onStatus
           {person.guest ? <StatusBadge tone="lavender">게스트</StatusBadge> : (Array.isArray(person.role) ? person.role : [person.role]).some((role) => ["운영진", "operator", "representative_operator"].includes(role)) ? <StatusBadge tone="pink">운영진</StatusBadge> : null}
           {person.paused && <StatusBadge tone="yellow">휴식</StatusBadge>}
         </div>
-        <p className="mt-1 text-xs text-baeruri-secondary">{person.level || "급수 미정"} · {person.attendance === "출석" ? "현장 출석" : person.vote === "참석" ? "참석 확정" : person.vote === "대기신청" ? "대기" : "상태 확인"}</p>
+        <p className="mt-1 text-xs text-baeruri-secondary">{formatAgeGrade(person) || "급수 미정"} · {person.attendance === "출석" ? "현장 출석" : person.vote === "참석" ? "참석 확정" : person.vote === "대기신청" ? "대기" : "상태 확인"}</p>
       </div>
       {canManageStatus ? (
         <label className="shrink-0">
