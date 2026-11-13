@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createMemberAvatarUrl } from "../lib/memberAvatars";
 import { adaptSupabaseMember, getDatabaseMemberType, getDatabaseRole } from "../lib/memberAdapter";
-import { fetchApprovedMembers, transferClubLeader as transferClubLeaderRequest, updateApprovedMemberRole, updateApprovedMemberType } from "../services/members";
+import { fetchApprovedMembers, transferClubLeader as transferClubLeaderRequest, updateApprovedMemberRole, updateApprovedMemberType, updateApprovedGuestAgeGroup } from "../services/members";
 
 export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode = false, onCurrentMemberRefresh = null }) {
   const [members, setMembers] = useState([]);
@@ -10,6 +10,7 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode 
   const [mutationErrorMessage, setMutationErrorMessage] = useState("");
   const [savingMemberIds, setSavingMemberIds] = useState([]);
   const [savingRoleMemberIds, setSavingRoleMemberIds] = useState([]);
+  const [savingGuestAgeIds, setSavingGuestAgeIds] = useState([]);
   const [transferringLeaderMemberIds, setTransferringLeaderMemberIds] = useState([]);
   const requestId = useRef(0);
 
@@ -83,6 +84,24 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode 
     }
   }, [currentAuthUserId, loadMembers]);
 
+  const updateGuestAgeGroup = useCallback(async (memberId, ageGroup) => {
+    const memberKey = String(memberId);
+    setSavingGuestAgeIds((current) => current.includes(memberKey) ? current : [...current, memberKey]);
+    setMutationErrorMessage("");
+    try {
+      const updated = await updateApprovedGuestAgeGroup(memberId, ageGroup);
+      setMembers((current) => current.map((member) => String(member.id) === memberKey
+        ? { ...member, guestAgeGroup: updated.guest_age_group, supabaseMember: updated }
+        : member));
+      return true;
+    } catch {
+      setMutationErrorMessage("게스트 연령대를 저장하지 못했어요. 권한과 연결 상태를 확인해주세요.");
+      return false;
+    } finally {
+      setSavingGuestAgeIds((current) => current.filter((id) => id !== memberKey));
+    }
+  }, []);
+
   const transferClubLeader = useCallback(async (memberId) => {
     const memberKey = String(memberId);
     setTransferringLeaderMemberIds((current) => current.includes(memberKey) ? current : [...current, memberKey]);
@@ -112,10 +131,12 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode 
     mutationErrorMessage,
     savingMemberIds,
     savingRoleMemberIds,
+    savingGuestAgeIds,
     transferringLeaderMemberIds,
     refresh,
     updateMemberType,
     updateMemberRole,
+    updateGuestAgeGroup,
     transferClubLeader,
   };
 }
