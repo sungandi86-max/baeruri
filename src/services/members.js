@@ -65,3 +65,14 @@ export async function updateApprovedGuestAgeGroup(memberId, ageGroup) {
   if (error) throw error;
   return data;
 }
+
+export async function updateParticipantLevel(memberId, level) {
+  if (!supabase) throw new Error("SUPABASE_NOT_CONFIGURED");
+  if (!["S","A","B","C","D","E","F"].includes(level)) throw new Error("INVALID_LEVEL");
+  const { data, error } = await supabase.rpc("update_participant_level", {
+    p_member_id: memberId,
+    p_level: level,
+  });
+  if (error) throw error;
+  return data;
+}
