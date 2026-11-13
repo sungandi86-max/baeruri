@@ -15,7 +15,7 @@ import { reconcileMeetingDetailTab } from "../meeting-chat/meetingChatUiState";
 
 const detailTabs = ["참가자", "게임", "기록", "결과"];
 
-export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onOpenChat, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null, attendanceTypes = {}, onSubmitAttendance = null, attendanceSaving = false }) {
+export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onOpenChat, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null, attendanceTypes = {}, attendanceRows = [], onSubmitAttendance = null, attendanceSaving = false }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
@@ -36,7 +36,7 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
     ? participantQueue.rows.filter((row) => row.status === "paused").map((row) => row.member_id)
     : participantQueue.source === "loading" ? [] : paused;
 
-  const participants = useMemo(() => buildParticipants(event, members, votes, attendance, guestDetails, participantPaused), [event, members, votes, attendance, guestDetails, participantPaused]);
+  const participants = useMemo(() => buildParticipants(event, members, votes, attendance, guestDetails, participantPaused, attendanceRows), [event, members, votes, attendance, guestDetails, participantPaused, attendanceRows]);
   const legacyEventResults = useMemo(() => gameResults
     .filter((game) => String(game.eventId) === String(event?.id))
     .map((game) => ({ ...game, a: resolveGameTeam(game.a, members, guestDetails), b: resolveGameTeam(game.b, members, guestDetails) })), [gameResults, event, members, guestDetails]);
@@ -164,16 +164,28 @@ function MatchHistoryState({ directory, serverMode }) {
   return null;
 }
 
-function buildParticipants(event, members, votes, attendance, guestDetails, paused) {
+function buildParticipants(event, members, votes, attendance, guestDetails, paused, attendanceRows = []) {
   const rows = Object.entries(votes[event?.id] || {});
-  return rows.map(([id, vote]) => {
+  const applicationTimes = new Map(
+    attendanceRows
+      .filter((row) => String(row.meeting_id) === String(event?.id) && row.member_id)
+      .map((row) => [String(row.member_id), Date.parse(row.created_at || "") || null]),
+  );
+  return rows.map(([id, vote], index) => {
     const member = members.find((item) => String(item.id) === String(id));
     const guest = guestDetails[id];
     const person = member || guest || {};
     const name = person.name ? `${person.name}${person.nick && person.nick !== person.name ? ` (${person.nick})` : ""}` : (String(id).startsWith("guest-") ? "과거 게스트" : person.nick || String(id));
     const pauseKey = member ? String(member.id) : String(id);
-    return { ...person, id, name, pauseKey, vote, guest: member ? getBaeruriMemberType(member) === "게스트" : Boolean(guest || String(id).startsWith("guest-")), attendance: attendance[`${event.id}-${id}`], paused: paused.includes(pauseKey) };
-  }).filter((person) => person.vote === "참석" || person.vote === "대기신청");
+    return { ...person, id, name, pauseKey, vote, applicationTime: applicationTimes.get(String(id)) ?? null, applicationOrder: index, guest: member ? getBaeruriMemberType(member) === "게스트" : Boolean(guest || String(id).startsWith("guest-")), attendance: attendance[`${event.id}-${id}`], paused: paused.includes(pauseKey) };
+  }).filter((person) => person.vote === "참석" || person.vote === "대기신청")
+    .sort((a, b) => {
+      // Newer attendance requests appear on top. Keep waiting applications separate.
+      if (a.vote !== b.vote) return a.vote === "참석" ? -1 : 1;
+      if (a.applicationTime != null && b.applicationTime != null && a.applicationTime !== b.applicationTime) return b.applicationTime - a.applicationTime;
+      // For older locally stored records with no timestamps, retain their insertion order.
+      return a.applicationOrder - b.applicationOrder;
+    });
 }
 
 function resolveGameTeam(team, members, guestDetails) {
