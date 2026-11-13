@@ -2,7 +2,6 @@ import React, { useRef, useState } from "react";
 import { Icon } from "../ui/Icon";
 import { MeetingChatRoom } from "../meeting-chat/MeetingChatRoom";
 import { BAERURI_FEE_POLICY, getBaeruriMemberType } from "../../utils/baeruriFees";
-import { getEventSummary } from "./home/homeUtils";
 
 const PAYMENT_ACCOUNT = Object.freeze({ bank: "카카오뱅크", number: "3333276224753", holder: "주현희" });
 
@@ -21,9 +20,9 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
   const [tab, setTab] = useState("info");
   const [filter, setFilter] = useState("all");
   const [actionError, setActionError] = useState("");
+  const [copyFeedback, setCopyFeedback] = useState("");
   const [cancelBusy, setCancelBusy] = useState(false);
   const swipeStart = useRef(null);
-  const summary = getEventSummary(event, votes, {}, members);
   const confirmed = participants.filter((person) => person.vote === "참석");
   const waiting = participants.filter((person) => person.vote === "대기신청");
   const viewerStatus = attendanceTypes?.[event.id]?.[viewerMemberId];
@@ -48,9 +47,9 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
     try {
       if (!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(PAYMENT_ACCOUNT.number);
-      setActionError("계좌번호가 복사됐어요.");
+      setCopyFeedback("계좌번호가 복사됐어요.");
     } catch {
-      setActionError("자동 복사를 사용할 수 없어요. 번호를 길게 눌러 복사해주세요.");
+      setCopyFeedback("자동 복사를 사용할 수 없어요. 번호를 길게 눌러 복사해주세요.");
     }
   };
   const cancelAttendance = async () => {
@@ -93,6 +92,7 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
             <span className="block text-xs font-semibold">{PAYMENT_ACCOUNT.bank} · {PAYMENT_ACCOUNT.holder}</span>
             <span className="mt-1 block break-all font-semibold tabular-nums">{PAYMENT_ACCOUNT.number}</span>
             <button type="button" onClick={copyAccount} className="mt-2 min-h-10 rounded-lg border border-baeruri-border bg-white px-3 text-xs font-semibold text-baeruri-pink">계좌번호 복사</button>
+            {copyFeedback ? <span role="status" className="mt-1 block text-xs text-baeruri-secondary">{copyFeedback}</span> : null}
           </InfoCard>
           <InfoCard label="신청현황" icon="users">
             <span className="block font-bold tabular-nums">{confirmed.length} / {event.capacity || "정원 미정"}명</span>
