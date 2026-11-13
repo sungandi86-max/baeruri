@@ -23,6 +23,8 @@ export function Members({
   mutationErrorMessage = "",
   savingMemberIds = [],
   savingRoleMemberIds = [],
+  savingGuestAgeIds = [],
+  onUpdateGuestAgeGroup = null,
   transferringLeaderMemberIds = [],
   currentMemberId = null,
   onRefresh = null,
@@ -41,6 +43,7 @@ export function Members({
   const [selectedProfile, setSelectedProfile] = useState(null);
   const savingMemberIdSet = new Set(savingMemberIds.map(String));
   const savingRoleMemberIdSet = new Set(savingRoleMemberIds.map(String));
+  const savingGuestAgeIdSet = new Set(savingGuestAgeIds.map(String));
   const transferringLeaderMemberIdSet = new Set(transferringLeaderMemberIds.map(String));
   const activeMembers = members.filter((member) => member.status !== "탈퇴");
   const sponsorCount = activeMembers.filter((member) => getBaeruriMemberType(member) === "스폰").length;
@@ -109,6 +112,33 @@ export function Members({
       {!canMutate && (canEditMemberType || canManageRoles) ? <p className="mt-4 break-keep rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 회원관리 권한이 없어 변경 작업은 비활성화됩니다.</p> : null}
       {source === "supabase" && !errorMessage ? <p className="mt-4 break-keep text-xs leading-5 text-baeruri-muted">{directoryMode ? "승인된 팀원의 공개 프로필 정보만 표시합니다." : `Supabase 승인 회원 기준이며 변경 사항은 즉시 저장됩니다.${canManageRoles ? " 모든 운영진이 다른 회원의 앱 권한을 변경할 수 있으며, 모임장은 대표 운영진 표시입니다." : " 앱 권한은 운영진만 변경할 수 있습니다."}`}</p> : null}
     </section>
+    {source === "supabase" && !directoryMode && canManageRoles && onUpdateGuestAgeGroup ? (
+      <section className="baeruri-panel p-4 sm:p-5" aria-labelledby="guest-age-title">
+        <h2 id="guest-age-title" className="font-baeruri-display text-lg">게스트 연령대 관리</h2>
+        <p className="mt-1 text-xs text-baeruri-secondary">연령대 미입력 게스트를 보완하거나 기존 값을 변경할 수 있어요. 실제 정보와 일치하는 연령대를 선택해주세요.</p>
+        <div className="mt-3 divide-y divide-baeruri-border">
+          {members.filter((member) => getBaeruriMemberType(member) === "게스트").map((member) => (
+            <div key={member.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+              <div className="min-w-0"><strong className="text-sm">{member.name || "게스트"}</strong><span className="ml-2 text-xs text-baeruri-secondary">{member.level || "급수 미정"}</span>
+                {!member.guestAgeGroup ? <span className="ml-2 text-xs font-semibold text-amber-700">연령대 미입력</span> : null}
+              </div>
+              <label className="min-w-36">
+                <span className="sr-only">{member.name || "게스트"} 연령대</span>
+                <select aria-label={`${member.name || "게스트"} 연령대 변경`}
+                  value={["20대","30대","40대"].includes(member.guestAgeGroup) ? member.guestAgeGroup : ""}
+                  disabled={!canMutate || savingGuestAgeIdSet.has(String(member.id))}
+                  onChange={(event) => { void onUpdateGuestAgeGroup(member.id, event.target.value); }}
+                  className="baeruri-input w-full bg-white disabled:opacity-50">
+                  <option value="" disabled>{member.guestAgeGroup ? `기존 ${member.guestAgeGroup}` : "연령대 선택"}</option>
+                  {["20대", "30대", "40대"].map((group) => <option key={group} value={group}>{group}</option>)}
+                </select>
+              </label>
+            </div>
+          ))}
+          {!members.some((member) => getBaeruriMemberType(member) === "게스트") ? <p className="py-4 text-sm text-baeruri-secondary">관리할 게스트가 없어요.</p> : null}
+        </div>
+      </section>
+    ) : null}
     <section className="baeruri-panel overflow-hidden">
       <div className="border-b border-baeruri-border p-4 sm:p-5">
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_140px_140px]">
