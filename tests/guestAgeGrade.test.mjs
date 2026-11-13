@@ -10,6 +10,7 @@ test("guest age group and level render as 30C", () => {
 
 test("existing guest without age never receives an invented age", () => {
   assert.equal(formatAgeGrade({ level: "C", memberType: "게스트" }), "C");
+  assert.equal(formatAgeGrade({ level: "C", member_type: "guest", birth_year: 1996 }), "C");
   assert.equal(formatAgeGrade({ guestAgeGroup: "", level: "" }), "");
 });
 
