@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createMemberAvatarUrl } from "../lib/memberAvatars";
 import { adaptSupabaseMember, getDatabaseMemberType, getDatabaseRole } from "../lib/memberAdapter";
-import { fetchApprovedMembers, transferClubLeader as transferClubLeaderRequest, updateApprovedMemberRole, updateApprovedMemberType, updateApprovedGuestAgeGroup } from "../services/members";
+import { fetchApprovedMembers, transferClubLeader as transferClubLeaderRequest, updateApprovedMemberRole, updateApprovedMemberType, updateApprovedGuestAgeGroup, updateParticipantLevel as updateParticipantLevelRequest } from "../services/members";
 
 export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode = false, onCurrentMemberRefresh = null }) {
   const [members, setMembers] = useState([]);
@@ -11,6 +11,7 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode 
   const [savingMemberIds, setSavingMemberIds] = useState([]);
   const [savingRoleMemberIds, setSavingRoleMemberIds] = useState([]);
   const [savingGuestAgeIds, setSavingGuestAgeIds] = useState([]);
+  const [savingLevelIds, setSavingLevelIds] = useState([]);
   const [transferringLeaderMemberIds, setTransferringLeaderMemberIds] = useState([]);
   const requestId = useRef(0);
 
@@ -102,6 +103,25 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode 
     }
   }, []);
 
+  const updateParticipantLevel = useCallback(async (memberId, level) => {
+    const key = String(memberId);
+    setSavingLevelIds((current) => current.includes(key) ? current : [...current, key]);
+    setMutationErrorMessage("");
+    try {
+      const updated = await updateParticipantLevelRequest(memberId, level);
+      setMembers((current) => current.map((member) => String(member.id) === key
+        ? { ...member, level: updated.level, supabaseMember: updated }
+        : member));
+      return { ok: true };
+    } catch (error) {
+      const message = "급수를 저장하지 못했어요. 회원 관리 권한과 연결 상태를 확인해주세요.";
+      setMutationErrorMessage(message);
+      return { ok: false, message };
+    } finally {
+      setSavingLevelIds((current) => current.filter((id) => id !== key));
+    }
+  }, []);
+
   const transferClubLeader = useCallback(async (memberId) => {
     const memberKey = String(memberId);
     setTransferringLeaderMemberIds((current) => current.includes(memberKey) ? current : [...current, memberKey]);
@@ -132,11 +152,13 @@ export function useSupabaseMembers({ enabled, currentAuthUserId, managementMode 
     savingMemberIds,
     savingRoleMemberIds,
     savingGuestAgeIds,
+    savingLevelIds,
     transferringLeaderMemberIds,
     refresh,
     updateMemberType,
     updateMemberRole,
     updateGuestAgeGroup,
+    updateParticipantLevel,
     transferClubLeader,
   };
 }
