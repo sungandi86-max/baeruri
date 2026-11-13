@@ -129,6 +129,7 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
                   {person.guest ? <RoleBadge guest /> : isOperator(person) ? <RoleBadge /> : null}
                 </div>
                 <p className="mt-1 text-xs text-baeruri-secondary">{formatAgeGrade(person) || "급수 미정"} · {person.vote === "참석" ? "참석 확정" : "대기"}</p>
+                <p className="mt-0.5 text-[11px] tabular-nums text-baeruri-muted">신청 {formatApplicationTime(person.applicationTime)}</p>
               </div>
             </div>) : <p className="py-5 text-center text-sm text-baeruri-secondary">해당하는 참석자가 없습니다.</p>}
           </div>
@@ -175,4 +176,16 @@ function formatDate(value) {
   if (!value) return "날짜 확인 중";
   const date = new Date(`${value}T00:00:00`);
   return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleDateString("ko-KR", { month:"long", day:"numeric", weekday:"short" });
+}
+
+function formatApplicationTime(timestamp) {
+  if (timestamp == null || !Number.isFinite(Number(timestamp))) return "시각 미기록";
+  const date = new Date(Number(timestamp));
+  if (Number.isNaN(date.getTime())) return "시각 미기록";
+  const parts = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const part = (type) => parts.find((item) => item.type === type)?.value || "";
+  return `${part("month")}/${part("day")} ${part("hour")}:${part("minute")}`;
 }
