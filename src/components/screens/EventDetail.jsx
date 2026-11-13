@@ -15,7 +15,7 @@ import { reconcileMeetingDetailTab } from "../meeting-chat/meetingChatUiState";
 
 const detailTabs = ["참가자", "게임", "기록", "결과"];
 
-export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onOpenChat, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null, attendanceTypes = {}, attendanceRows = [], onSubmitAttendance = null, attendanceSaving = false }) {
+export function EventDetail({ event, members, votes, attendance, onNavigate, onBack, onOpenChat, onUpdateCourtCount = null, initialTab = "참가자", canManage = false, canMutate = canManage, viewerMemberId = null, currentMember = null, attendanceManage = null, attendanceTypes = {}, attendanceRows = [], onSubmitAttendance = null, attendanceSaving = false, onUpdateParticipantLevel = null, onRefreshMembers = null, canEditLevels = false }) {
   const [activeTab, setActiveTab] = useState(initialTab);
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [gameResults] = useLocalStorageState("funcock-game-results", []);
@@ -70,6 +70,11 @@ export function EventDetail({ event, members, votes, attendance, onNavigate, onB
       attendanceTypes={attendanceTypes}
       onSubmitAttendance={onSubmitAttendance}
       attendanceSaving={attendanceSaving}
+      attendanceManage={attendanceManage}
+      participantQueue={participantQueue}
+      onUpdateParticipantLevel={onUpdateParticipantLevel}
+      onRefreshMembers={onRefreshMembers}
+      canEditLevels={canEditLevels}
       onNavigate={onNavigate}
       onBack={onBack}
       canManage={canManage}
