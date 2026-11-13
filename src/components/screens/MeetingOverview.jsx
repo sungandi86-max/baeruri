@@ -72,58 +72,55 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
   return (
     <section aria-label="이번 정모정보" className="mx-auto max-w-3xl" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <div className="flex min-h-12 items-center gap-2">
-        <button type="button" onClick={onBack} aria-label="홈으로 돌아가기" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink"><Icon name="chevronLeft" size={24} /></button>
+        <button type="button" onClick={onBack} aria-label="홈으로 돌아가기" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink"><Icon name="chevronLeft" size={23} /></button>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-baeruri-pink">정모정보</p>
-          <h1 className="truncate font-baeruri-display text-xl text-baeruri-text">{event.title || "이번 정모"}</h1>
+          <h1 className="truncate font-baeruri-display text-[20px] text-baeruri-text">{formatMeetingTitle(event)}</h1>
+          <p className="mt-0.5 truncate text-xs text-baeruri-secondary">{[formatMeetingTime(event), event.place].filter(Boolean).join(" · ")}</p>
         </div>
       </div>
 
-      <div role="tablist" aria-label="정모정보 탭" className="mt-3 grid grid-cols-3 gap-1 rounded-2xl bg-baeruri-background p-1">
-        {TABS.map((item) => <button type="button" key={item.id} role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`min-h-12 min-w-0 rounded-xl px-1 text-xs font-bold sm:text-sm ${tab === item.id ? "bg-white text-baeruri-pink shadow-sm" : "text-baeruri-secondary"}`}>{item.label}</button>)}
+      <div role="tablist" aria-label="정모정보 탭" className="mt-3 flex flex-wrap gap-1.5">
+        {TABS.map((item) => <button type="button" key={item.id} role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`min-h-11 min-w-0 rounded-lg px-1 text-xs font-semibold sm:text-sm ${tab === item.id ? "bg-white text-baeruri-pink shadow-sm" : "text-baeruri-secondary"}`}>{item.label}</button>)}
       </div>
 
-      {tab === "info" ? <div role="tabpanel" className="mt-5 space-y-5">
+      {tab === "info" ? <div role="tabpanel" className="mt-4 space-y-4">
         <div className="grid grid-cols-2 gap-2">
           <InfoCard label="운동일시" icon="calendar">
             <span className="block font-semibold">{formatDate(event.date)}</span>
-            <span className="mt-1 block text-xs">{event.start || "시간 미정"} ~ {event.end || "시간 미정"}</span>
+            <span className="mt-1 block text-xs">{formatMeetingTime(event)}</span>
           </InfoCard>
           <InfoCard label="입금계좌" icon="wallet">
             <span className="block text-xs font-semibold">{PAYMENT_ACCOUNT.bank} · {PAYMENT_ACCOUNT.holder}</span>
-            <span className="mt-1 block break-all font-semibold tabular-nums">{PAYMENT_ACCOUNT.number}</span>
-            <button type="button" onClick={copyAccount} className="mt-2 min-h-10 rounded-lg border border-baeruri-border bg-white px-3 text-xs font-semibold text-baeruri-pink">계좌번호 복사</button>
+            <span className="mt-1 block break-all text-xs font-semibold tabular-nums">{PAYMENT_ACCOUNT.number}</span>
+            <button type="button" onClick={copyAccount} aria-label="계좌번호 복사" title="계좌번호 복사" className="mt-1 inline-flex min-h-9 items-center gap-1 rounded-lg border border-baeruri-border bg-white px-2.5 text-xs font-medium text-baeruri-pink"><Icon name="copy" size={14}/> 복사</button>
             {copyFeedback ? <span role="status" className="mt-1 block text-xs text-baeruri-secondary">{copyFeedback}</span> : null}
           </InfoCard>
           <InfoCard label="신청현황" icon="users">
-            <span className="block font-bold tabular-nums">{confirmed.length} / {event.capacity || "정원 미정"}명</span>
-            <span className="mt-1 block text-xs">회원 {memberCount}명 · 게스트 {guestCount}명</span>
+            <span className="block text-lg font-bold tabular-nums text-baeruri-pink">{confirmed.length} / {event.capacity || "정원 미정"}<span className="ml-0.5 text-xs font-medium text-baeruri-secondary">명</span></span>
+            <span className="mt-1 block text-xs">회원 {memberCount} · 게스트 {guestCount}</span>
             {waiting.length ? <span className="block text-xs text-amber-700">대기 {waiting.length}명</span> : null}
           </InfoCard>
           <InfoCard label="회비" icon="wallet">
-            <span className="block text-xs">스폰 월 {BAERURI_FEE_POLICY.sponsor.toLocaleString()}원</span>
-            <span className="block text-xs">미스폰 월 {BAERURI_FEE_POLICY.nonSponsor.toLocaleString()}원</span>
+            <span className="block text-xs">스폰 {BAERURI_FEE_POLICY.sponsor.toLocaleString()}</span>
+            <span className="block text-xs">미스폰 {BAERURI_FEE_POLICY.nonSponsor.toLocaleString()}</span>
             <span className="block text-xs">게스트 {BAERURI_FEE_POLICY.guest.toLocaleString()}원</span>
           </InfoCard>
         </div>
-        <div className="flex items-start gap-3 rounded-2xl bg-baeruri-background p-3">
-          <Icon name="pin" size={19} className="mt-0.5 shrink-0 text-baeruri-pink" />
-          <div className="min-w-0">
-            <p className="text-xs font-semibold text-baeruri-secondary">장소</p>
-            <p className="mt-1 break-keep text-sm font-semibold">{event.place || "장소 확인 중"}</p>
-          </div>
+        <div className="flex items-center gap-2 border-b border-baeruri-border px-1 pb-4 pt-1">
+          <Icon name="pin" size={17} className="shrink-0 text-baeruri-pink" />
+          <span className="text-sm font-medium text-baeruri-text">{event.place || "장소 확인 중"}</span>
         </div>
         <div>
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-baeruri-display text-lg">참석자 명단</h2>
-            <span className="text-xs text-baeruri-secondary">참석 {confirmed.length}명 · 대기 {waiting.length}명</span>
+            <h2 className="font-baeruri-display text-lg">참석자 <span className="font-semibold tabular-nums text-baeruri-pink">{confirmed.length}</span></h2>
+            <span className="text-xs text-baeruri-secondary">대기 {waiting.length}명</span>
           </div>
           <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-baeruri-background p-1">
-            {[["all","전체"],["confirmed","참석 확정"],["waiting","대기"]].map(([key,label]) => <button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)} className={`min-h-11 rounded-lg px-1 text-xs font-semibold ${filter===key ? "bg-white text-baeruri-pink shadow-sm" : "text-baeruri-secondary"}`}>{label}</button>)}
+            {[["all","전체"],["confirmed","참석 확정"],["waiting","대기"]].map(([key,label]) => <button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)} className={`min-h-9 rounded-full px-3 text-xs font-medium ${filter===key ? "bg-baeruri-pink-soft text-baeruri-pink" : "bg-baeruri-background text-baeruri-secondary"}`}>{label}</button>)}
           </div>
-          <div className="mt-2 divide-y divide-baeruri-border">
-            {shownPeople.length ? shownPeople.map((person) => <div key={person.id} className="flex min-h-[64px] items-center gap-3 py-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-baeruri-pink-soft text-sm font-bold text-baeruri-pink">
+          <div className="mt-1 divide-y divide-baeruri-border">
+            {shownPeople.length ? shownPeople.map((person) => <div key={person.id} className="flex min-h-[58px] items-center gap-3 py-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-baeruri-pink-soft text-sm font-bold text-baeruri-pink">
                 {person.profileImage ? <img src={person.profileImage} alt="" className="h-full w-full object-cover"/> : String(person.name || "?").slice(0,1)}
               </div>
               <div className="min-w-0 flex-1">
@@ -137,7 +134,7 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
           </div>
         </div>
         {actionError ? <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">{actionError}</p> : null}
-        <div className="grid grid-cols-2 gap-2 pb-4">
+        <div className="grid grid-cols-2 gap-2 pb-3">
           <button type="button" disabled={cancelBusy || attendanceSaving || isGuest} onClick={isSignedUp ? cancelAttendance : () => onNavigate("참석투표")} className="min-h-12 rounded-2xl border border-baeruri-pink bg-white px-2 text-sm font-bold text-baeruri-pink disabled:opacity-50">{cancelBusy || attendanceSaving ? "처리 중" : isGuest ? "게스트 신청 별도" : isSignedUp ? "참석 취소" : "참석 신청"}</button>
           <button type="button" onClick={() => onNavigate("현장모드")} className="min-h-12 rounded-2xl bg-baeruri-pink px-2 text-sm font-bold text-white">게임보드</button>
         </div>
@@ -157,10 +154,21 @@ function RoleBadge({ guest = false }) {
 }
 
 function InfoCard({ label, icon, children }) {
-  return <div className="min-w-0 rounded-2xl bg-baeruri-background p-3">
-    <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-baeruri-secondary"><Icon name={icon} size={15} className="shrink-0 text-baeruri-pink" />{label}</div>
+  return <div className="min-w-0 rounded-xl border border-baeruri-border bg-white p-3">
+    <div className="mb-2 flex items-center gap-1.5 text-xs font-medium text-baeruri-secondary"><Icon name={icon} size={15} className="shrink-0 text-baeruri-pink" />{label}</div>
     <div className="break-words text-sm text-baeruri-text">{children}</div>
   </div>;
+}
+
+function formatMeetingTitle(event) {
+  if (!event?.date) return event?.title || "이번 정모";
+  const date = new Date(`${event.date}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return event?.title || "이번 정모";
+  return `${date.getMonth() + 1}월 ${date.getDate()}일(${date.toLocaleDateString("ko-KR", { weekday: "short" })}) 정모`;
+}
+
+function formatMeetingTime(event) {
+  return `${event?.start || "시간 미정"}–${event?.end || "시간 미정"}`;
 }
 
 function formatDate(value) {
