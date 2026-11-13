@@ -10,7 +10,6 @@ import { buildTournamentApplicationUrl } from "../../services/tournamentEntries"
 import { PinnedAnnouncementCard } from "../announcements/PinnedAnnouncementCard";
 import { DashboardRow, DesktopEventRow, DesktopMenuRow, EmptyMeeting, MeetingLoading, MobileOperatorSummary, MobileWeeklyMeeting, MyStatus, NextMeeting, OpenTournamentCard, ProfileCompletionNotice } from "./home/HomeSections";
 import { getDday, getEventSummary, getHomeEvents, getMobileSchedule, getSessionViewerMemberId, isViewerInPartnerRequest } from "./home/homeUtils";
-import { MeetingChatShortcut } from "../meeting-chat/MeetingChatShortcut";
 
 const quickMenus = [
   { title: "정모", tab: "현장모드", icon: "calendar" },
@@ -74,7 +73,6 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
     <>
       <div className="min-[1200px]:hidden">
         <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
-        <MeetingChatShortcut authUserId={currentMember?.authUserId} viewerMemberId={effectiveViewerMemberId} attendanceTypes={attendanceTypes} events={events} onOpenChat={onOpenChat} />
         <section aria-labelledby="weekly-meeting-title">
           <h2 id="weekly-meeting-title" className="sr-only">이번 정모</h2>
           {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
@@ -124,7 +122,6 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
 
         <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
 
-        <MeetingChatShortcut authUserId={currentMember?.authUserId} viewerMemberId={effectiveViewerMemberId} attendanceTypes={attendanceTypes} events={events} onOpenChat={onOpenChat} />
 
         <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(20rem,0.65fr)] gap-10">
           <section aria-labelledby="desktop-events-title">
