@@ -32,15 +32,12 @@ export function QueuePanel({ members, queue, paused, togglePaused, moveQueue, re
         {queue.length === 0 ? (
           <EmptyState title="대기열이 비어 있습니다" desc="현장 출석 동기화 또는 실명 회원 추가를 해주세요." />
         ) : (
-          <div
-            className="flex gap-2 overflow-x-auto pb-1 [&::-webkit-scrollbar]:hidden"
-            style={{ scrollbarWidth: "none" }}
-          >
+          <div className="divide-y divide-baeruri-border rounded-2xl border border-baeruri-border bg-white">
             {queue.map((name, idx) => {
               const isPaused = paused.includes(name);
               return (
-                <div key={`${name}-${idx}`} className={`w-56 flex-shrink-0 rounded-2xl border border-baeruri-border p-3 ${isPaused ? "bg-baeruri-background opacity-60" : "bg-white"}`}>
-                  <div className="flex items-start justify-between gap-2">
+                <div key={`${name}-${idx}`} className={`flex min-w-0 flex-wrap items-center gap-2 px-3 py-2.5 ${isPaused ? "bg-baeruri-background" : "bg-white"}`}>
+                  <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1">
                         <b className="truncate text-xs">{displayName(name)}{getAgeGroup?.(name) || getLevel?.(name) ? ` ${String(getAgeGroup?.(name) || "").replace("대", "")}${getLevel?.(name) || ""}` : ""}</b>
@@ -55,15 +52,15 @@ export function QueuePanel({ members, queue, paused, togglePaused, moveQueue, re
                         value={isPaused ? "resting" : "playing"}
                         onChange={(event) => changeQueueStatus(name, isPaused, event.target.value)}
                         disabled={disabled}
-                        className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-text outline-none focus:border-baeruri-pink focus:ring-2 focus:ring-baeruri-pink-soft disabled:opacity-40"
+                        className="min-h-10 rounded-lg border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-text outline-none focus:border-baeruri-pink focus:ring-2 focus:ring-baeruri-pink-soft disabled:opacity-40"
                       >
                         {queueStatusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                       </select>
                     </label>
                   </div>
-                  <div className="mt-2 grid grid-cols-2 gap-1">
-                    <button type="button" onClick={() => moveQueue(name, -1)} disabled={disabled || idx === 0} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">앞으로</button>
-                    <button type="button" onClick={() => moveQueue(name, 1)} disabled={disabled || idx === queue.length - 1} className="min-h-12 rounded-xl border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">뒤로</button>
+                  <div className="flex shrink-0 gap-1">
+                    <button type="button" onClick={() => moveQueue(name, -1)} disabled={disabled || idx === 0} className="min-h-10 rounded-lg border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">앞으로</button>
+                    <button type="button" onClick={() => moveQueue(name, 1)} disabled={disabled || idx === queue.length - 1} className="min-h-10 rounded-lg border border-baeruri-border bg-white px-2 text-xs font-semibold text-baeruri-secondary outline-none hover:bg-baeruri-background focus-visible:ring-2 focus-visible:ring-baeruri-pink disabled:opacity-40">뒤로</button>
                   </div>
                 </div>
               );
