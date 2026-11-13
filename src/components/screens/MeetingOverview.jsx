@@ -79,7 +79,7 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
         </div>
       </div>
 
-      <div role="tablist" aria-label="정모정보 탭" className="mt-3 flex flex-wrap gap-1.5">
+      <div role="tablist" aria-label="정모정보 탭" className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-baeruri-background p-1">
         {TABS.map((item) => <button type="button" key={item.id} role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)} className={`min-h-11 min-w-0 rounded-lg px-1 text-xs font-semibold sm:text-sm ${tab === item.id ? "bg-white text-baeruri-pink shadow-sm" : "text-baeruri-secondary"}`}>{item.label}</button>)}
       </div>
 
@@ -101,8 +101,8 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
             {waiting.length ? <span className="block text-xs text-amber-700">대기 {waiting.length}명</span> : null}
           </InfoCard>
           <InfoCard label="회비" icon="wallet">
-            <span className="block text-xs">스폰 {BAERURI_FEE_POLICY.sponsor.toLocaleString()}</span>
-            <span className="block text-xs">미스폰 {BAERURI_FEE_POLICY.nonSponsor.toLocaleString()}</span>
+            <span className="block text-xs">스폰 {BAERURI_FEE_POLICY.sponsor.toLocaleString()}원</span>
+            <span className="block text-xs">미스폰 {BAERURI_FEE_POLICY.nonSponsor.toLocaleString()}원</span>
             <span className="block text-xs">게스트 {BAERURI_FEE_POLICY.guest.toLocaleString()}원</span>
           </InfoCard>
         </div>
@@ -115,7 +115,7 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
             <h2 className="font-baeruri-display text-lg">참석자 <span className="font-semibold tabular-nums text-baeruri-pink">{confirmed.length}</span></h2>
             <span className="text-xs text-baeruri-secondary">대기 {waiting.length}명</span>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-baeruri-background p-1">
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {[["all","전체"],["confirmed","참석 확정"],["waiting","대기"]].map(([key,label]) => <button key={key} type="button" aria-pressed={filter===key} onClick={()=>setFilter(key)} className={`min-h-9 rounded-full px-3 text-xs font-medium ${filter===key ? "bg-baeruri-pink-soft text-baeruri-pink" : "bg-baeruri-background text-baeruri-secondary"}`}>{label}</button>)}
           </div>
           <div className="mt-1 divide-y divide-baeruri-border">
