@@ -18,7 +18,7 @@ import { formatMeetingOption, getAvailableMeetings, getSeoulDate, resolveMeeting
 
 const MEMBER_SESSION_KEY = "baeruri-current-member-id";
 
-export function PollView({ members, events, votes, setVotes, setPayments, setAttendance, attendanceTypes = {}, viewerMemberId = null, currentMember = null, initialEventId = null, onSubmitAttendance = null, attendanceSaving = false, attendanceErrorMessage = "" }) {
+export function PollView({ members, events, votes, setVotes, setPayments, setAttendance, attendanceTypes = {}, viewerMemberId = null, currentMember = null, initialEventId = null, onSubmitAttendance = null, attendanceSaving = false, attendanceErrorMessage = "", attendanceRows = [], onUpdateParticipantLevel = null }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [notes, setNotes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
@@ -29,6 +29,8 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
   const [today, setToday] = useState(() => getSeoulDate());
   const availableEvents = getAvailableMeetings(events, today);
   const [selectedEventId, setSelectedEventId] = useState(() => resolveMeetingId(availableEvents, initialEventId));
+  const [levelDrafts, setLevelDrafts] = useState({});
+  const [levelSaving, setLevelSaving] = useState(false);
   const [absenceOpen, setAbsenceOpen] = useState(false);
   const [absenceReason, setAbsenceReason] = useState("");
   const [actionError, setActionError] = useState("");
@@ -70,6 +72,20 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
   const isGuestMember = Boolean(currentMember && getBaeruriMemberType(currentMember) === "게스트");
   const displayedMembers = effectiveViewerMemberId == null ? [] : eligibleMembers.filter((member) => String(member.id) === String(effectiveViewerMemberId));
 
+  const savedLevel = (id) => attendanceRows.find((row) => String(row.meeting_id) === String(selectedEvent?.id) && String(row.member_id) === String(id))?.participant_level
+    || members.find((member) => String(member.id) === String(id))?.level || "C";
+  const chosenLevel = (id) => levelDrafts[`${selectedEvent?.id}:${id}`] || savedLevel(id);
+  const saveLevel = async (member) => {
+    if (!onUpdateParticipantLevel || levelSaving || attendanceSaving) return;
+    setLevelSaving(true); setActionError("");
+    try {
+      const result = await onUpdateParticipantLevel({ meetingId: selectedEvent.id, memberId: member.id,
+        level: chosenLevel(member.id), expectedLevel: savedLevel(member.id) });
+      if (!result?.ok) setActionError(result?.message || "참가급수를 저장하지 못했어요.");
+      else { setLevelDrafts((current) => { const next = {...current}; delete next[`${selectedEvent.id}:${member.id}`]; return next; }); showToast("이번 정모 참가급수를 저장했어요.", "green"); }
+    } finally { setLevelSaving(false); }
+  };
+
   const selectSessionMember = (memberId) => {
     setSessionMemberId(memberId);
     try {
@@ -85,7 +101,7 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
       id,
       type,
       name: member ? getMemberDisplayName(member) : (guest?.name || getGuestDisplayName(id, guestDetails)),
-      level: member?.level || guest?.level || "D",
+      level: savedLevel(id) || guest?.level || "D",
       gender: member?.gender || guest?.gender || "",
       feeType: member ? getBaeruriMemberType(member) : "게스트",
     };
@@ -130,7 +146,7 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
       const attendanceType = type === ATTENDANCE_VOTE.applied ? "attending" : type === "absent" ? "absent" : "cancelled";
       let result;
       try {
-        result = await onSubmitAttendance({ meetingId: selectedEvent.id, attendanceType, absenceReason: reason });
+        result = await onSubmitAttendance({ meetingId: selectedEvent.id, attendanceType, absenceReason: reason, participantLevel: type === ATTENDANCE_VOTE.applied ? chosenLevel(member.id) : null });
       } catch {
         setActionError("참석 신청을 저장하지 못했어요. 다시 시도해주세요.");
         setCombinedSaving(false);
@@ -259,11 +275,22 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
                       <div key={member.id} className="rounded-2xl border border-baeruri-border p-4">
                         <div className="flex flex-wrap items-center gap-2">
                           <b>{member.name || "실명 미입력"}</b>
-                          <Badge tone="blue">{member.level}</Badge>
+                          <Badge tone="blue">{savedLevel(member.id)}</Badge>
                           <Badge tone={member.feeType === "월비" ? "green" : "amber"}>{getFeeTypeLabel(member.feeType)}</Badge>
                           <Badge tone={current === "참석" ? "green" : current === "대기신청" ? "amber" : current === "불참" ? "red" : "slate"}>{canonicalType === "absent" ? "불참" : canonicalType === "cancelled" ? "참석 취소" : getAttendanceLabel(current)}</Badge>
                         </div>
                         <p className="mt-2 text-sm text-baeruri-secondary">{[member.nick, member.gender, member.birth].filter(Boolean).join(" · ")}</p>
+                        {isViewer && onSubmitAttendance ? <div className="mt-3">
+                          <label className="block text-sm font-semibold">이번 정모 참가급수
+                            <select aria-label="이번 정모 참가급수" value={chosenLevel(member.id)} disabled={attendanceSaving || levelSaving}
+                              onChange={(event) => setLevelDrafts((current) => ({ ...current, [`${selectedEvent.id}:${member.id}`]: event.target.value }))}
+                              className="mt-2 min-h-12 w-full rounded-xl border border-baeruri-border bg-white px-3">
+                              {["S","A","B","C","D","E","F"].map((level) => <option key={level} value={level}>{level}</option>)}
+                            </select>
+                          </label>
+                          <p className="mt-1 text-xs text-baeruri-secondary">이번 정모에만 적용되며 프로필 기본 급수는 바뀌지 않아요.</p>
+                          {hasActiveApplication ? <Button variant="outline" disabled={attendanceSaving || levelSaving || chosenLevel(member.id) === savedLevel(member.id)} onClick={() => saveLevel(member)} className="mt-2">{levelSaving ? "저장 중" : "참가급수 저장"}</Button> : null}
+                        </div> : null}
                         {isViewer ? <PreferredPartnerField
                           meetingId={selectedEvent.id}
                           memberId={member.id}
@@ -324,3 +351,4 @@ export function PollView({ members, events, votes, setVotes, setPayments, setAtt
 function PollMetric({ label, value }) {
   return <div className="px-1"><strong className="block text-lg font-bold tabular-nums text-baeruri-text">{value}</strong><span className="mt-1 block text-[11px] font-medium text-baeruri-secondary">{label}</span></div>;
 }
+

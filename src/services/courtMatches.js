@@ -3,7 +3,7 @@ import { supabase } from "../lib/supabase";
 const COURT_MATCH_SELECT = `
   id, meeting_id, match_number, court_number,
   player1_member_id, player2_member_id, player3_member_id, player4_member_id,
-  status, result_code, mutation_version, started_at, finished_at, created_at, updated_at,
+  status, result_code, mutation_version, started_at, finished_at, created_at, updated_at, participant_levels,
   player1:members!court_matches_player1_member_id_fkey(id, name, level, gender, birth_year, guest_age_group),
   player2:members!court_matches_player2_member_id_fkey(id, name, level, gender, birth_year, guest_age_group),
   player3:members!court_matches_player3_member_id_fkey(id, name, level, gender, birth_year, guest_age_group),
@@ -124,3 +124,4 @@ export function removeCourtMatchesChannel(channel) {
 export function sortCourtMatches(matches) {
   return [...matches].sort((a, b) => Number(a.court_number) - Number(b.court_number) || Number(a.match_number) - Number(b.match_number) || String(a.created_at).localeCompare(String(b.created_at)));
 }
+

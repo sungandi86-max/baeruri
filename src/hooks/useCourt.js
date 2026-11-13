@@ -1,3 +1,5 @@
+import { applyMeetingParticipantLevels, retainQueuedRecommendation } from "../utils/meetingParticipantLevel";
+import { useMeetingAttendance } from "./useMeetingAttendance";
 import { useEffect, useRef } from "react";
 import { LEVEL_SCORES } from "../constants/fees";
 import { resolveCanonicalQueueMemberId } from "../services/courtWaitQueue";
@@ -25,10 +27,15 @@ export { resolveExternalCourtEventId } from "./court/courtModel";
 export function useCourt({ members, events, votes, attendance, currentMember = null, canManage = false, eventId = "", onEventChange = null }) {
   const showToast = useToast();
   const latest = useRef(null);
+  const queuedRecommendation = useRef(null);
   const state = useCourtState(eventId || events[0]?.id || "");
   const externalEventId = useRef(eventId);
   const selectedEvent = events.find((event) => String(event.id) === String(state.selectedEventId)) || events[0];
   const supabaseMode = Boolean(currentMember?.supabaseMember);
+  const meetingAttendance = useMeetingAttendance({ enabled: supabaseMode, events: selectedEvent ? [selectedEvent] : [] });
+  const participantLevels = new Map(meetingAttendance.rows.filter((row) => String(row.meeting_id) === String(selectedEvent?.id))
+    .map((row) => [String(row.member_id), row.participant_level]));
+  members = applyMeetingParticipantLevels(members, meetingAttendance.rows, selectedEvent?.id);
   const supabaseCourt = useCourtMatches({ event: selectedEvent, enabled: supabaseMode, canManage });
   const participation = useParticipation({ meetingId: supabaseCourt.meeting?.id, enabled: supabaseMode });
   const preferredContext = useMeetingPartners({ meetingId: supabaseCourt.meeting?.id, enabled: supabaseMode && canManage });
@@ -121,7 +128,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const getScore = (identity) => {
     const guest = findGuest(identity);
     if (guest) return LEVEL_SCORES[guest.level] || 2;
-    return LEVEL_SCORES[findMember(identity)?.level || findQueueMember(identity)?.member_level] || 3;
+    return LEVEL_SCORES[getLevel(identity)] || 3;
   };
   const getGender = (identity) => {
     const guest = findGuest(identity);
@@ -150,7 +157,7 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
   const getLevel = (identity) => {
     const member = findMember(identity);
     const guest = findGuest(identity);
-    return member?.level || guest?.level || supabaseCourt.memberMap.get(String(identity))?.level || findQueueMember(identity)?.member_level || "";
+    return participantLevels.get(String(identity)) || findQueueMember(identity)?.member_level || member?.level || guest?.level || supabaseCourt.memberMap.get(String(identity))?.level || "";
   };
   const displayPlayerWithLevel = (identity) => {
     const level = getLevel(identity);
@@ -190,10 +197,15 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     eligibleIds: eligibleIds,
     activeQueue: availableParticipantQueue(participation.rows, activeQueue, supabaseCourt.matches),
   });
-  const recommendationQueue = supabaseMode ? availableParticipantQueue(participation.rows, activeQueue, supabaseCourt.matches) : activeQueue;
+  const recommendationQueue = supabaseMode ? (meetingAttendance.loading || meetingAttendance.errorMessage ? [] : availableParticipantQueue(participation.rows, activeQueue, supabaseCourt.matches)) : activeQueue;
   const recommendedNext = makeNext({ activeQueue: recommendationQueue, activeCourts, recentPairs: state.recentPairs, gameResults: state.gameResults, partnerRequests: [...preferredPlan.requests, ...eventPartnerRequests], forbiddenPartnerPairs: preferredPlan.forbiddenPairs, selectedEventId: selectedEvent?.id, members, guestDetails: state.guestDetails, queueJoinedAt: state.queueJoinedAt, nowTick: state.nowTick, matchType: state.matchType, supportBeginner: false, levelScores: LEVEL_SCORES });
   const waitingMatch = supabaseMode ? supabaseCourt.matches.find((match) => match.status === "waiting") : null;
-  const next = waitingMatch ? toCourtRecommendation(waitingMatch) : supabaseMode && !canManage ? null : recommendedNext;
+  const recommendationScope = JSON.stringify([selectedEvent?.id, state.matchType, preferredContext.revision,
+    members.map((member) => [member.id, member.level]), eventPartnerRequests]);
+  const stableRecommendation = retainQueuedRecommendation(queuedRecommendation.current, recommendedNext,
+    recommendationQueue, recommendationScope, activeCourts);
+  queuedRecommendation.current = { scope: recommendationScope, match: stableRecommendation };
+  const next = waitingMatch ? toCourtRecommendation(waitingMatch) : supabaseMode && !canManage ? null : stableRecommendation;
   const nextHasUnknownGuestGender = next ? [...next.a, ...next.b].some((name) => getGender(name) === "게스트") : false;
   const resolveMemberId = (identity) => resolveCanonicalQueueMemberId({ identity, members, approvedMembers: supabaseCourt.approvedMembers });
   const queueWritable = !supabaseMode || (canManage && supabaseQueue.source === "remote");
@@ -227,14 +239,16 @@ export function useCourt({ members, events, votes, attendance, currentMember = n
     displayName, displayTeam, getLevel, getAgeGroup, getGender, getScore, getWaitMinutes, teamScore, formatElapsed,
     ...queueActions, ...gameActions, ...recordActions,
     participation, recommendationCount: recommendationQueue.length, supabaseMode, queueWritable,
-    courtLoading: supabaseCourt.loading || Boolean(supabaseCourt.meeting && supabaseQueue.loading),
+    courtLoading: supabaseCourt.loading || (supabaseMode && meetingAttendance.loading) || Boolean(supabaseCourt.meeting && supabaseQueue.loading),
     courtSaving: supabaseCourt.saving || supabaseQueue.saving,
-    courtErrorMessage: supabaseCourt.errorMessage || supabaseQueue.errorMessage || supabaseQueue.writeErrorMessage,
+    courtErrorMessage: meetingAttendance.errorMessage || supabaseCourt.errorMessage || supabaseQueue.errorMessage || supabaseQueue.writeErrorMessage,
     retryCourtConnection: async () => {
       await supabaseCourt.refresh();
       await supabaseQueue.refresh();
+      await meetingAttendance.refresh();
     },
     realtimeStatus: combineRealtimeStatus(supabaseCourt.realtimeStatus, supabaseQueue.realtimeStatus),
     hasCourtMatches: supabaseCourt.matches.some((match) => ["waiting", "playing"].includes(match.status)),
   };
 }
+

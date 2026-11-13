@@ -133,9 +133,9 @@ function RecordsTab({ results, directory, serverMode }) {
         <article key={game.id} className="rounded-[20px] border border-baeruri-border bg-white p-4">
           <div className="flex items-center justify-between gap-3"><span className="rounded-full bg-baeruri-pink-soft px-3 py-1.5 text-xs font-semibold text-baeruri-pink">{game.court} · {game.matchType || "종목 미기록"}</span><time className="text-xs text-baeruri-muted">{game.endedAtLabel || game.endedAt}</time></div>
           <div className="mt-4 grid grid-cols-[minmax(0,1fr)_56px_minmax(0,1fr)] items-center gap-2">
-            <TeamSummary label="1팀" team={game.a} winner={game.winner === "A팀 승"} />
+            <TeamSummary label="1팀" team={game.aDisplay || game.a} winner={game.winner === "A팀 승"} />
             <div className="text-center"><strong className="block text-xl font-bold tabular-nums">{formatScore(game)}</strong><span className="mt-1 block text-[11px] font-semibold text-baeruri-muted">스코어</span></div>
-            <TeamSummary label="2팀" team={game.b} winner={game.winner === "B팀 승"} />
+            <TeamSummary label="2팀" team={game.bDisplay || game.b} winner={game.winner === "B팀 승"} />
           </div>
           {game.winner && game.winner !== "무기록" ? <p className="mt-4 text-center text-xs font-semibold text-baeruri-pink">{game.winner}</p> : null}
         </article>
@@ -171,6 +171,8 @@ function MatchHistoryState({ directory, serverMode }) {
 
 function buildParticipants(event, members, votes, attendance, guestDetails, paused, attendanceRows = []) {
   const rows = Object.entries(votes[event?.id] || {});
+  const levelMap = new Map(attendanceRows.filter((row) => String(row.meeting_id) === String(event?.id))
+    .map((row) => [String(row.member_id), row.participant_level]));
   const applicationTimes = new Map(
     attendanceRows
       .filter((row) => String(row.meeting_id) === String(event?.id) && row.member_id)
@@ -182,7 +184,7 @@ function buildParticipants(event, members, votes, attendance, guestDetails, paus
     const person = member || guest || {};
     const name = person.name ? `${person.name}${person.nick && person.nick !== person.name ? ` (${person.nick})` : ""}` : (String(id).startsWith("guest-") ? "과거 게스트" : person.nick || String(id));
     const pauseKey = member ? String(member.id) : String(id);
-    return { ...person, id, name, pauseKey, vote, applicationTime: applicationTimes.get(String(id)) ?? null, applicationOrder: index, guest: member ? getBaeruriMemberType(member) === "게스트" : Boolean(guest || String(id).startsWith("guest-")), attendance: attendance[`${event.id}-${id}`], paused: paused.includes(pauseKey) };
+    return { ...person, level: levelMap.get(String(id)) || person.level, id, name, pauseKey, vote, applicationTime: applicationTimes.get(String(id)) ?? null, applicationOrder: index, guest: member ? getBaeruriMemberType(member) === "게스트" : Boolean(guest || String(id).startsWith("guest-")), attendance: attendance[`${event.id}-${id}`], paused: paused.includes(pauseKey) };
   }).filter((person) => person.vote === "참석" || person.vote === "대기신청")
     .sort((a, b) => {
       // Newer attendance requests appear on top. Keep waiting applications separate.
@@ -225,3 +227,4 @@ function formatScore(game) { return Number.isFinite(game.scoreA) && Number.isFin
 function getWinRate(row) { const total = row.win + row.loss; return total ? Math.round((row.win / total) * 100) : 0; }
 function formatDate(value) { const date = new Date(`${value}T00:00:00`); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString("ko-KR", { month: "long", day: "numeric", weekday: "short" }); }
 function getDday(value) { const target = new Date(`${value}T00:00:00`); const today = new Date(); today.setHours(0, 0, 0, 0); const diff = Math.ceil((target.getTime() - today.getTime()) / 86400000); return diff === 0 ? "D-DAY" : diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`; }
+

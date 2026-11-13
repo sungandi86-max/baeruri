@@ -81,7 +81,7 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
       }
       if (draftLevel !== (person.level || "")) {
         if (!canEditGrade) throw new Error("급수 변경 권한이 없어요.");
-        const result = await onUpdateParticipantLevel(person.id, draftLevel);
+        const result = await onUpdateParticipantLevel({ meetingId: event.id, memberId: person.id, level: draftLevel, expectedLevel: person.level || null });
         if (!result?.ok) throw new Error(result?.message || "급수 저장에 실패했어요.");
         await onRefreshMembers?.();
       }
@@ -212,7 +212,7 @@ export function MeetingOverview({ event, members, votes, participants, resultsCo
                         <option value="resting">휴식</option>
                       </select>
                     </label>
-                    <label className="block text-xs font-medium text-baeruri-secondary">급수
+                    <label className="block text-xs font-medium text-baeruri-secondary">참가급수
                       <select value={draftLevel} onChange={(event)=>setDraftLevel(event.target.value)} disabled={!canEditGrade || settingsSaving}
                         className="mt-1 min-h-11 w-full rounded-lg border border-baeruri-border bg-white px-2 text-sm text-baeruri-text disabled:opacity-50">
                         {["S","A","B","C","D","E","F"].map((level)=><option key={level} value={level}>{level}</option>)}
@@ -287,3 +287,4 @@ function formatApplicationTime(timestamp) {
   const part = (type) => parts.find((item) => item.type === type)?.value || "";
   return <>{part("year")}년 {part("month")}월 {part("day")}일<br className="not-dil" />{part("hour")}시 {part("minute")}분</>;
 }
+

@@ -17,7 +17,7 @@ import { useOperatorMeetingPartners } from "../../hooks/useOperatorMeetingPartne
 import { OperatorMeetingSelector } from "../ui/OperatorMeetingSelector";
 import { isPastOperatorMeeting, resolveOperatorMeetingId } from "../../utils/operatorMeetingSelection";
 
-export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, canManage = false, canMutate = canManage, onManageAttendance = null, onUndoCheckIn = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined, guestPartnerApi = undefined, eventId = "", onEventChange = null }) {
+export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, attendanceRows = [], canManage = false, canMutate = canManage, onManageAttendance = null, onUndoCheckIn = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined, guestPartnerApi = undefined, eventId = "", onEventChange = null }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [notes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
@@ -91,7 +91,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
         type,
         member,
         name: member ? getMemberDisplayName(member) : (guest?.name || getGuestDisplayName(id, guestDetails)),
-        level: member?.level || guest?.level || "D",
+        level: attendanceRows.find((row) => String(row.meeting_id) === String(selectedEventId) && String(row.member_id) === String(id))?.participant_level || member?.level || guest?.level || "D",
         gender: member?.gender || guest?.gender || "",
         feeType: member ? getBaeruriMemberType(member) : "게스트",
         participantType: memberType === "게스트" || !member ? "게스트 참가자" : "회원 참가자",
@@ -271,3 +271,4 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
 }
 
 function Summary({ label, value }) { return <div className="flex items-center gap-1.5"><dt className="text-baeruri-secondary">{label}</dt><dd className="font-bold tabular-nums text-baeruri-text">{value}명</dd></div>; }
+
