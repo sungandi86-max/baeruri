@@ -8,6 +8,7 @@ import { useToast } from "../../../hooks/useToast";
 import { getMeetingMutationErrorMessage } from "../../../services/meetings";
 import { buildServerCourtMatchReadModels, selectCompletedCourtMatchHistory } from "../../../services/courtMatchHistoryModel";
 import { DrawRecommend } from "./DrawRecommend";
+import { QueuePanel } from "./QueuePanel";
 import { CourtBoard } from "./CourtBoard";
 import { CourtConnectionStatus } from "./CourtConnectionStatus";
 import { CourtCountControl } from "./CourtCountControl";
@@ -37,6 +38,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         className={`min-h-12 rounded-xl px-3 text-sm font-bold transition-colors ${!isAutoMode ? "bg-baeruri-pink text-white" : "bg-white text-baeruri-secondary"}`}>수동모드</button>
     </div>
   );
+  const [fieldSection, setFieldSection] = useState("courts");
   const [courtCountSaving, setCourtCountSaving] = useState(false);
   const [courtCountError, setCourtCountError] = useState("");
   const court = useCourt({ members, events, votes, attendance, currentMember, canManage: canMutate, eventId, onEventChange });
@@ -244,58 +246,53 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
   }
 
   return (
-    <div className="space-y-6">
-      {!canMutate && canManage ? <p className="rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">QA 화면 미리보기입니다. 실제 출석관리 권한이 없어 게임 운영 작업은 서버에 반영되지 않습니다.</p> : null}
-      <section className="space-y-3 border-b border-baeruri-border pb-4">
+    <div className="space-y-4">
+      {!canMutate && canManage ? <p className="rounded-xl bg-baeruri-lavender p-3 text-xs">미리보기 권한에서는 운영 변경이 서버에 저장되지 않아요.</p> : null}
+      <header className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-baeruri-display text-[24px]">정모 게임 운영</h1>
-          {canManage && onNavigate ? <button type="button" onClick={() => onNavigate("참석관리")} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-baeruri-border bg-white px-3 text-sm font-semibold text-baeruri-secondary">참석·파트너 관리</button> : null}
+          <h1 className="font-baeruri-display text-[22px]">현장운영</h1>
+          {onNavigate ? <button type="button" onClick={() => onNavigate("참석관리")} className="min-h-10 rounded-lg border border-baeruri-border px-3 text-xs font-semibold">참석·파트너 관리</button> : null}
         </div>
-        <OperatorMeetingSelector meetings={events} selectedMeetingId={selectedEventId} onChange={setSelectedEventId} label="게임 운영 정모 선택" />
-        {modeSwitcher}
-      </section>
+        <OperatorMeetingSelector meetings={events} selectedMeetingId={selectedEventId} onChange={setSelectedEventId} label="운영 정모 선택" />
+        {supabaseMode && court.participation.ready ? <div className="grid grid-cols-3 gap-2" aria-label="현장 참여 현황">
+          {[
+            ["진행",court.participation.rows.filter((r)=>r.checked_in && r.state==="ACTIVE").length],
+            ["휴식",court.participation.rows.filter((r)=>r.checked_in && r.state==="RESTING").length],
+            ["귀가",court.participation.rows.filter((r)=>r.state==="FINISHED_TODAY").length],
+          ].map(([label,count])=><div key={label} className="rounded-xl border border-baeruri-border bg-white px-2 py-2.5 text-center"><p className="text-xs text-baeruri-secondary">{label}</p><p className="mt-1 text-lg font-bold tabular-nums">{count}명</p></div>)}
+        </div> : null}
+        <div className="grid grid-cols-3 gap-1 rounded-xl bg-baeruri-background p-1" role="tablist" aria-label="현장운영 메뉴">
+          {[["courts","코트"],["queue","대기열"],["history","경기기록"]].map(([id,label])=><button key={id} type="button" role="tab" aria-selected={fieldSection===id} onClick={()=>setFieldSection(id)} className={`min-h-12 rounded-lg text-sm font-semibold ${fieldSection===id?"bg-white text-baeruri-pink shadow-sm":"text-baeruri-secondary"}`}>{label}</button>)}
+        </div>
+      </header>
 
-      <div className="space-y-3" aria-label="현재 코트 우선 표시">
+      {fieldSection === "courts" ? <div role="tabpanel" className="space-y-3">
         <CourtConnectionStatus supabaseMode={supabaseMode} loading={courtLoading} errorMessage={courtErrorMessage} realtimeStatus={realtimeStatus} onRetry={retryCourtConnection} />
         <CourtBoard activeCourts={activeCourts} activeQueue={availableQueue} formatElapsed={formatElapsed} displayName={displayName} displayTeam={displayTeam} getLevel={getLevel} getAgeGroup={getAgeGroup} endGame={endGame} cancelGame={cancelGame} replaceCourtPlayer={replaceCourtPlayer} saving={courtSaving} canManage={canManage} targetMatchId={courtMatchId} />
-      </div>
-      <OperatorCourtSummary court={court} votes={votes} attendance={attendance} />
-      <div className="space-y-3 xl:hidden">
-        {isAutoMode ? <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving || courtLoading} /> : null}
-        {!isAutoMode && canManage ? <ManualMatchDetails {...manualMatchProps} /> : null}
-      </div>
-
-      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
-        <div className="min-w-0 space-y-6">
-          <div className="[&_button]:min-h-12"><CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} /></div>
-          {isAutoMode ? <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving} /> : null}
-          {supabaseMode ? <><ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /><ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /></> : null}
-          {canManage ? <div className="space-y-3 xl:hidden">
-            <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
-            <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
-            <OperatingSettings matchType={matchType} setMatchType={setMatchType} disabled={!queueWritable || courtSaving} />
-          </div> : null}
-          {isAutoMode ? <div className="hidden xl:block">
-            <DrawRecommend {...drawRecommendProps} />
-          </div> : null}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <strong className="text-sm">경기 편성</strong>
+          {modeSwitcher}
         </div>
-        {canManage ? <aside className="hidden min-w-0 space-y-3 xl:block" aria-label="게임 운영 도구">
-          {isAutoMode ? <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} /> : null}
-          {!isAutoMode ? <ManualMatchDetails {...manualMatchProps} /> : null}
-          <QueueDetails activeQueue={activeQueue} paused={paused} queuePanelProps={queuePanelProps} />
-          <OperatingSettings matchType={matchType} setMatchType={setMatchType} disabled={!queueWritable || courtSaving} />
-        </aside> : null}
-      </div>
+        <CourtCountControl courtCount={selectedEvent.courtCount} saving={courtCountSaving} disabled={!onUpdateCourtCount} errorMessage={courtCountError} onChange={changeCourtCount} />
+        {isAutoMode ? <>
+          <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving || courtLoading} />
+          <NextMatchQueue next={next} displayTeam={displayTeam} startGame={startGame} canManage={canManage} saving={courtSaving}/>
+        </> : <ManualMatchDetails {...manualMatchProps} />}
+        <PartnerRequestDetails partnerRequests={partnerRequests} drawRecommendProps={drawRecommendProps} />
+        <OperatingSettings matchType={matchType} setMatchType={setMatchType} disabled={!queueWritable || courtSaving} />
+      </div> : null}
 
-      <GameHistory
-        gameResults={supabaseMode ? serverGameResults : gameResults}
-        deleteGameResult={deleteGameResult}
-        displayTeam={displayTeam}
-        source={supabaseMode ? "server" : "legacy"}
-        loading={gameHistoryDirectory.loading}
-        errorMessage={gameHistoryDirectory.errorMessage}
-        onRetry={gameHistoryDirectory.refresh}
-      />
+      {fieldSection === "queue" ? <div role="tabpanel" className="space-y-3">
+        <div className="flex items-center justify-between gap-2"><h2 className="font-baeruri-display text-lg">대기자 관리</h2><span className="text-xs text-baeruri-secondary">대기 {availableQueue.length}명 · 휴식 {paused.length}명</span></div>
+        <QueuePanel {...queuePanelProps} />
+        {supabaseMode ? <ParticipationSummary key={selectedEvent?.id} directory={court.participation} eligibleCount={court.recommendationCount} /> : null}
+        {supabaseMode ? <ParticipationPanel key={`self-${selectedEvent?.id}`} directory={court.participation} memberId={viewerMemberId} /> : null}
+      </div> : null}
+
+      {fieldSection === "history" ? <div role="tabpanel" className="space-y-3">
+        <OperatorCourtSummary court={court} votes={votes} attendance={attendance} />
+        <GameHistory gameResults={supabaseMode ? serverGameResults : gameResults} deleteGameResult={deleteGameResult} displayTeam={displayTeam} source={supabaseMode?"server":"legacy"} loading={gameHistoryDirectory.loading} errorMessage={gameHistoryDirectory.errorMessage} onRetry={gameHistoryDirectory.refresh}/>
+      </div> : null}
     </div>
   );
 }
