@@ -1,6 +1,6 @@
 import { supabase } from "../lib/supabase";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { fetchMeetingAttendance, manageMemberAttendance, submitMemberAttendance, undoMemberCheckIn, updateMeetingParticipantLevel } from "../services/attendance";
+import { fetchMeetingAttendance, manageMemberAttendance, submitMemberAttendance, undoMemberCheckIn, restoreCancelledMemberAttendance, updateMeetingParticipantLevel } from "../services/attendance";
 
 let attendanceChannelSequence = 0;
 
@@ -124,6 +124,19 @@ export function useMeetingAttendance({ enabled, events }) {
     }
   }, []);
 
+  const restoreCancelled = useCallback(async ({ meetingId, memberId }) => {
+    setSaving(true);
+    try {
+      const row = await restoreCancelledMemberAttendance({ meetingId, memberId });
+      setRows((current) => [...current.filter((item) => String(item.id) !== String(row.id)), row]);
+      window.dispatchEvent(new CustomEvent("baeruri:attendance-updated", { detail: { meetingId } }));
+      return { ok: true, row };
+    } catch (error) {
+      const message = String(error?.message || "");
+      return { ok: false, message: message.includes("STATE") ? "이미 출석 상태가 변경됐어요. 새로고침해주세요." : "취소 철회에 실패했어요. 정모 상태와 권한을 확인해주세요." };
+    } finally { setSaving(false); }
+  }, []);
+
   const undoCheckIn = useCallback(async ({ meetingId, memberId }) => {
     setSaving(true);
     setErrorMessage("");
@@ -141,7 +154,7 @@ export function useMeetingAttendance({ enabled, events }) {
     } finally { setSaving(false); }
   }, [refresh]);
 
-  return { rows, ...buildAttendanceMaps(rows), loading, saving, errorMessage, refresh, submit, manage, updateLevel, undoCheckIn };
+  return { rows, ...buildAttendanceMaps(rows), loading, saving, errorMessage, refresh, submit, manage, updateLevel, undoCheckIn, restoreCancelled };
 }
 
 function buildAttendanceMaps(rows) {
