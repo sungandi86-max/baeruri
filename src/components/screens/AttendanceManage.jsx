@@ -236,7 +236,7 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {canManage && row.participantType === "회원 참가자" ? <>
-                        <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.confirmed)} variant="outline" className="rounded-full">확정</Button>
+                        <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.confirmed)} variant="outline" className="rounded-full">{row.canonicalType === "cancelled" ? "취소 철회·복귀" : "확정"}</Button>
                         <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.waiting)} variant="outline" className="rounded-full">대기</Button>
                         <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={() => setApplicationStatus(row, ATTENDANCE_VOTE.cancelled)} variant="outline" className="rounded-full">취소</Button>
                       </> : <span className="flex min-h-10 items-center text-xs text-baeruri-muted">{canManage ? "신청 상태는 게스트 모집에서 관리" : "조회 전용"}</span>}
