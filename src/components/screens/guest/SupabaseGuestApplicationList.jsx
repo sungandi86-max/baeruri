@@ -109,7 +109,7 @@ function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading,
   const sharedInvite = application.application_source === "shared_invite";
   const paymentManaged = !sharedInvite && GUEST_PAYMENT_STATUSES.has(application.status);
   const paid = Boolean(application.confirmed_at || payment?.paid);
-  const canSetWaiting = ["pending", "rejected"].includes(application.status);
+  const canSetWaiting = ["pending", "rejected", "cancelled"].includes(application.status);
   const canReject = ["pending", "waiting"].includes(application.status);
 
   return (
@@ -139,7 +139,7 @@ function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading,
           {sharedInvite && ["pending", "waiting"].includes(application.status) ? <button type="button" disabled={saving} onClick={() => onSharedDecision("approve")} className="min-h-12 rounded-full bg-baeruri-pink px-4 text-xs font-semibold text-white disabled:opacity-40">초대 대상 확인·승인</button> : null}
           {sharedInvite && ["pending", "waiting"].includes(application.status) ? <button type="button" disabled={saving} onClick={() => onSharedDecision("reject")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">요청 거절</button> : null}
           {sharedInvite && ["approved", "attended"].includes(application.status) ? <button type="button" disabled={saving} onClick={() => onSharedDecision("revoke")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">승인 철회</button> : null}
-          {!sharedInvite && canSetWaiting ? <button type="button" disabled={saving || feeSaving} onClick={() => onStatus("waiting")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold disabled:opacity-40">대기 전환</button> : null}
+          {!sharedInvite && canSetWaiting ? <button type="button" disabled={saving || feeSaving} onClick={() => onStatus("waiting")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold disabled:opacity-40">{application.status === "cancelled" ? "취소 철회·대기 복귀" : "대기 전환"}</button> : null}
           {!sharedInvite && canReject ? <button type="button" disabled={saving || feeSaving} onClick={() => onStatus("rejected")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">미선정</button> : null}
           {paymentManaged && canManagePayment ? <button type="button" disabled={saving || feeSaving || feeLoading || !payment || !canMutatePayment} onClick={() => onPaidChange(!paid)} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-baeruri-secondary disabled:opacity-40">{feeSaving ? "처리 중" : paid ? "미입금 전환" : "입금 확인"}</button> : null}
           {paymentManaged && !canManagePayment ? <span className="flex min-h-12 items-center justify-center rounded-full border border-baeruri-border px-4 text-xs font-semibold text-baeruri-muted">입금 권한 없음</span> : null}
