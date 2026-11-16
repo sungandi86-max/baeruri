@@ -52,3 +52,12 @@ export async function updateMeetingParticipantLevel({ meetingId, memberId, level
   if (error) throw error;
   return Array.isArray(data) ? data[0] : data;
 }
+
+export async function restoreCancelledMemberAttendance({ meetingId, memberId }) {
+  if (!supabase) throw new Error("SUPABASE_NOT_CONFIGURED");
+  const { data, error } = await supabase.rpc("restore_cancelled_member_attendance", {
+    p_meeting_id: meetingId, p_member_id: memberId,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] : data;
+}
