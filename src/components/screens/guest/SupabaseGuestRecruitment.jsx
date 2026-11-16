@@ -4,7 +4,7 @@ import { useLocalStorageState } from "../../../hooks/useLocalStorage";
 import { useGuestApplications } from "../../../hooks/useGuestApplications";
 import { useGuestFeePayments } from "../../../hooks/useGuestFeePayments";
 import { ATTENDANCE_VOTE } from "../../../utils/attendance";
-import { getGuestApplicationLabel, registerManualMeetingGuest, restoreCancelledMeetingGuest } from "../../../services/guestApplications";
+import { getGuestApplicationLabel, registerManualMeetingGuest, restoreCancelledMeetingGuest, cancelManualMeetingGuest } from "../../../services/guestApplications";
 import { getGuestRecruitmentPhase } from "../../../utils/guestRecruitmentPhase";
 import { Icon } from "../../ui/Icon";
 import {
@@ -139,6 +139,19 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
     }
   };
 
+  const cancelManualApplication = async (application) => {
+    if (!canManageGuestInvites || guestData.saving) return;
+    if (!window.confirm((application.member?.name || "게스트") + "님의 참석을 취소할까요?")) return;
+    try {
+      await cancelManualMeetingGuest({ applicationId: application.id, expectedVersion: application.request_version });
+      setFeedback("게스트 참가를 취소했어요.");
+      await Promise.all([guestData.refresh(), onGuestApplicationsChanged?.()]);
+    } catch (error) {
+      const message = String(error?.message || "");
+      setFeedback(message.includes("ACTIVE_PLAYER") ? "예정되거나 진행 중인 경기를 먼저 정리해주세요." : message.includes("VERSION") ? "상태가 변경됐어요. 새로고침 후 다시 시도해주세요." : "게스트 취소에 실패했어요. 정모 상태를 확인해주세요.");
+    }
+  };
+
   const cancelApplication = async () => {
     const result = await guestData.cancel();
     setFeedback(result.message);
@@ -250,6 +263,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
             onPaidChange={changeGuestFee}
             onSharedDecision={decideSharedApplication}
             onRestore={restoreApplication}
+            onManualCancel={cancelManualApplication}
             onStatus={changeStatus}
             onToggleAllWaiting={toggleAllWaiting}
             onToggleApplication={toggleApplication}
