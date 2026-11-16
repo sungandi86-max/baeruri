@@ -17,7 +17,7 @@ import { useOperatorMeetingPartners } from "../../hooks/useOperatorMeetingPartne
 import { OperatorMeetingSelector } from "../ui/OperatorMeetingSelector";
 import { isPastOperatorMeeting, resolveOperatorMeetingId } from "../../utils/operatorMeetingSelection";
 
-export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, attendanceRows = [], canManage = false, canMutate = canManage, onManageAttendance = null, onUndoCheckIn = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined, guestPartnerApi = undefined, eventId = "", onEventChange = null }) {
+export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, attendanceRows = [], canManage = false, canMutate = canManage, onManageAttendance = null, onUndoCheckIn = null, onRestoreCancelledMember = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined, guestPartnerApi = undefined, eventId = "", onEventChange = null }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [notes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
@@ -131,6 +131,12 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
 
   const setApplicationStatus = async (row, vote) => {
     if (!canMutateSelectedEvent) return showToast("지난 정모는 조회만 할 수 있어요.", "amber");
+    if (row.canonicalType === "cancelled" && vote === ATTENDANCE_VOTE.confirmed && onManageAttendance) {
+      if (!onRestoreCancelledMember) return showToast("취소 철회 기능을 사용할 수 없어요. 다시 접속해주세요.", "amber");
+      const result = await onRestoreCancelledMember({ meetingId: selectedEvent.id, memberId: row.id });
+      showToast(result.ok ? (result.row?.attendance_type === "waiting" ? row.name + "님이 대기로 복귀했어요. 정원이 가득 찼어요." : row.name + "님이 참석 상태로 복귀했어요.") : result.message, result.ok ? "green" : "amber");
+      return;
+    }
     if (onManageAttendance && row.member && row.participantType === "회원 참가자") {
       const attendanceType = vote === ATTENDANCE_VOTE.confirmed ? "attending" : vote === ATTENDANCE_VOTE.waiting ? "waiting" : "cancelled";
       const result = await onManageAttendance({ meetingId: selectedEvent.id, memberId: row.id, attendanceType, checkedIn: false });
