@@ -145,3 +145,11 @@ export async function restoreCancelledMeetingGuest({ applicationId, expectedVers
   if (error) throw error;
   return data;
 }
+
+export async function cancelManualMeetingGuest({ applicationId, expectedVersion }) {
+  const { data, error } = await supabase.rpc("cancel_manual_meeting_guest", {
+    p_application_id: applicationId, p_expected_version: expectedVersion,
+  });
+  if (error) throw error;
+  return data;
+}
