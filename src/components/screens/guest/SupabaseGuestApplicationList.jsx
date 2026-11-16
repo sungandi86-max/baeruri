@@ -28,7 +28,7 @@ export function SupabaseGuestAction({ application, saving, onCancel }) {
   return <GuestNotice>신규 게스트 참가 확인은 운영진에게 받은 정모별 공유 초대 링크에서 요청해주세요.</GuestNotice>;
 }
 
-export function SupabaseGuestList({ adminMode, loading, applications, checkedApplicationIds, allWaitingChecked, canManageGuestPayments, canMutateGuestPayments = canManageGuestPayments, guestFees, guestSaving, remaining, selectedApplicationId, selectedOverCapacity, onFinalizeSelection, onPaidChange, onSharedDecision, onRestore, onStatus, onToggleAllWaiting, onToggleApplication }) {
+export function SupabaseGuestList({ adminMode, loading, applications, checkedApplicationIds, allWaitingChecked, canManageGuestPayments, canMutateGuestPayments = canManageGuestPayments, guestFees, guestSaving, remaining, selectedApplicationId, selectedOverCapacity, onFinalizeSelection, onPaidChange, onSharedDecision, onRestore, onManualCancel, onStatus, onToggleAllWaiting, onToggleApplication }) {
   if (!adminMode) return <GuestListMessage>내 신청 상태만 확인할 수 있어요. 신청자 정보는 운영진에게만 표시됩니다.</GuestListMessage>;
   if (loading) return <GuestListMessage>신청자 목록을 불러오고 있어요.</GuestListMessage>;
   if (!applications.length) return <GuestEmpty />;
@@ -67,6 +67,7 @@ export function SupabaseGuestList({ adminMode, loading, applications, checkedApp
             onPaidChange={(paid) => onPaidChange(application, paid)}
             onSharedDecision={(action) => onSharedDecision(application, action)}
             onRestore={() => onRestore(application)}
+            onManualCancel={() => onManualCancel(application)}
           />
         ))}
       </div>
@@ -100,7 +101,7 @@ export function getSupabaseGuestSeatSummary({ event, votes, members, application
   };
 }
 
-function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading, canManagePayment, canMutatePayment, onStatus, onPaidChange, onSharedDecision, onRestore, checked = false, selectable = false, selected = false, onCheckedChange = () => {} }) {
+function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading, canManagePayment, canMutatePayment, onStatus, onPaidChange, onSharedDecision, onRestore, onManualCancel, checked = false, selectable = false, selected = false, onCheckedChange = () => {} }) {
   const member = application.member || {};
   const displayName = member.name || "게스트 회원";
   const appliedAt = application.applied_at ? new Date(application.applied_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "신청일 미기록";
@@ -110,7 +111,7 @@ function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading,
   const sharedInvite = application.application_source === "shared_invite";
   const paymentManaged = !sharedInvite && GUEST_PAYMENT_STATUSES.has(application.status);
   const paid = Boolean(application.confirmed_at || payment?.paid);
-  const canSetWaiting = ["pending", "rejected", "cancelled"].includes(application.status);
+  const canSetWaiting = application.application_source === "legacy" && ["pending", "rejected", "cancelled"].includes(application.status);
   const canReject = ["pending", "waiting"].includes(application.status);
 
   return (
@@ -138,6 +139,7 @@ function SupabaseGuestRow({ application, payment, saving, feeSaving, feeLoading,
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex sm:max-w-sm sm:flex-wrap sm:justify-end">
           {["shared_invite", "manual"].includes(application.application_source) && application.status === "cancelled" ? <button type="button" disabled={saving} onClick={onRestore} className="min-h-12 rounded-full border border-baeruri-pink px-4 text-xs font-semibold text-baeruri-pink disabled:opacity-40">취소 철회·복귀</button> : null}
+          {application.application_source === "manual" && ["approved", "attended"].includes(application.status) ? <button type="button" disabled={saving} onClick={onManualCancel} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">참가 취소</button> : null}
           {sharedInvite && ["pending", "waiting"].includes(application.status) ? <button type="button" disabled={saving} onClick={() => onSharedDecision("approve")} className="min-h-12 rounded-full bg-baeruri-pink px-4 text-xs font-semibold text-white disabled:opacity-40">초대 대상 확인·승인</button> : null}
           {sharedInvite && ["pending", "waiting"].includes(application.status) ? <button type="button" disabled={saving} onClick={() => onSharedDecision("reject")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">요청 거절</button> : null}
           {sharedInvite && ["approved", "attended"].includes(application.status) ? <button type="button" disabled={saving} onClick={() => onSharedDecision("revoke")} className="min-h-12 rounded-full border border-baeruri-border px-4 text-xs font-semibold text-rose-600 disabled:opacity-40">승인 철회</button> : null}
