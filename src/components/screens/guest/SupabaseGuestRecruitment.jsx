@@ -4,7 +4,7 @@ import { useLocalStorageState } from "../../../hooks/useLocalStorage";
 import { useGuestApplications } from "../../../hooks/useGuestApplications";
 import { useGuestFeePayments } from "../../../hooks/useGuestFeePayments";
 import { ATTENDANCE_VOTE } from "../../../utils/attendance";
-import { getGuestApplicationLabel } from "../../../services/guestApplications";
+import { getGuestApplicationLabel, registerManualMeetingGuest, restoreCancelledMeetingGuest } from "../../../services/guestApplications";
 import { getGuestRecruitmentPhase } from "../../../utils/guestRecruitmentPhase";
 import { Icon } from "../../ui/Icon";
 import {
@@ -26,6 +26,9 @@ import {
 export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, payments, members, currentMember, adminMode, canViewGuestPayments = null, canMutateGuestPayments = null, onGuestApplicationsChanged, selectedGuestApplicationId = null, selectedApplicationId = selectedGuestApplicationId }) {
   const [guestDetails, setGuestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [feedback, setFeedback] = useState("");
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualSaving, setManualSaving] = useState(false);
+  const [manualDraft, setManualDraft] = useState({ name: "", gender: "male", level: "C", ageGroup: "40대" });
   const [checkedApplicationIds, setCheckedApplicationIds] = useState([]);
   const event = events.find((item) => String(item.id) === String(eventId)) || pickEvent(events);
   const guestData = useGuestApplications({ event, currentMember });
@@ -107,6 +110,35 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
     && currentMember?.supabaseMember?.status === "active"
     && ["operator", "representative_operator"].includes(currentMember?.supabaseMember?.role);
 
+  const saveManualGuest = async (e) => {
+    e.preventDefault();
+    if (!canManageGuestInvites || !guestData.meeting?.id || manualSaving) return;
+    if (!window.confirm(manualDraft.name.trim() + "님을 이번 정모 게스트로 직접 등록할까요?")) return;
+    setManualSaving(true);
+    try {
+      await registerManualMeetingGuest({ meetingId: guestData.meeting.id, ...manualDraft });
+      setManualOpen(false);
+      setManualDraft({ name: "", gender: "male", level: "C", ageGroup: "40대" });
+      setFeedback("게스트를 등록했어요. 출석자와 대진 명단에 반영됩니다.");
+      await Promise.all([guestData.refresh(), onGuestApplicationsChanged?.()]);
+    } catch (error) {
+      const message = String(error?.message || "");
+      setFeedback(message.includes("CAPACITY") ? "정원이 가득 차 등록할 수 없어요." : "게스트 등록에 실패했어요. 입력값과 운영진 권한을 확인해주세요.");
+    } finally { setManualSaving(false); }
+  };
+
+  const restoreApplication = async (application) => {
+    if (!canManageGuestInvites || guestData.saving) return;
+    try {
+      await restoreCancelledMeetingGuest({ applicationId: application.id, expectedVersion: application.request_version });
+      setFeedback(application.application_source === "manual" ? "게스트를 참석 상태로 복귀했어요." : "취소를 철회하고 승인 대기 상태로 되돌렸어요.");
+      await Promise.all([guestData.refresh(), onGuestApplicationsChanged?.()]);
+    } catch (error) {
+      const message = String(error?.message || "");
+      setFeedback(message.includes("CAPACITY") ? "정원이 가득 차 복귀할 수 없어요." : message.includes("VERSION") ? "신청 상태가 변경됐어요. 새로고침 후 다시 시도해주세요." : "취소 철회에 실패했어요. 정모 상태를 확인해주세요.");
+    }
+  };
+
   const cancelApplication = async () => {
     const result = await guestData.cancel();
     setFeedback(result.message);
@@ -154,7 +186,22 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <GuestHeader event={event} />
-      {canManageGuestInvites ? <MeetingGuestInviteManager key={guestData.meeting?.id || "none"} meetingId={guestData.meeting?.id} /> : null}
+      {canManageGuestInvites ? <>
+        <MeetingGuestInviteManager key={guestData.meeting?.id || "none"} meetingId={guestData.meeting?.id} />
+        <section className="rounded-[22px] border border-baeruri-border bg-white p-4">
+          <button type="button" className="min-h-12 w-full rounded-2xl border border-baeruri-pink px-4 font-semibold text-baeruri-pink" onClick={() => setManualOpen((open) => !open)}>
+            {manualOpen ? "직접 등록 닫기" : "+ 임의 게스트 추가"}
+          </button>
+          {manualOpen ? <form onSubmit={saveManualGuest} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <label className="text-sm font-semibold">이름<input required minLength={2} maxLength={40} value={manualDraft.name} onChange={(e) => setManualDraft((d) => ({...d, name:e.target.value}))} className="mt-1 min-h-12 w-full rounded-xl border p-3" /></label>
+            <label className="text-sm font-semibold">성별<select value={manualDraft.gender} onChange={(e) => setManualDraft((d) => ({...d, gender:e.target.value}))} className="mt-1 min-h-12 w-full rounded-xl border p-3"><option value="male">남성</option><option value="female">여성</option></select></label>
+            <label className="text-sm font-semibold">연령대<select value={manualDraft.ageGroup} onChange={(e) => setManualDraft((d) => ({...d, ageGroup:e.target.value}))} className="mt-1 min-h-12 w-full rounded-xl border p-3">{["10대","20대","30대","40대","50대","60대","70대 이상"].map((age) => <option key={age}>{age}</option>)}</select></label>
+            <label className="text-sm font-semibold">급수<select value={manualDraft.level} onChange={(e) => setManualDraft((d) => ({...d, level:e.target.value}))} className="mt-1 min-h-12 w-full rounded-xl border p-3">{["S","A","B","C","D","E","F"].map((level) => <option key={level}>{level}</option>)}</select></label>
+            <button disabled={manualSaving || !guestData.meeting || seatSummary.remaining <= 0} type="submit" className="min-h-12 rounded-2xl bg-baeruri-pink px-4 font-semibold text-white disabled:opacity-40 sm:col-span-2">{manualSaving ? "등록 중" : "게스트 등록"}</button>
+            <p className="text-xs text-baeruri-secondary sm:col-span-2">운영진 전용 · 이번 정모에만 등록 · 정원 확인 · 입금 기록은 자동 생성하지 않음</p>
+          </form> : null}
+        </section>
+      </> : null}
       <div className="grid gap-6 min-[1200px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
         <section className="space-y-5" aria-labelledby="guest-status-title">
           <div className="rounded-[22px] border border-baeruri-border bg-white p-5">
@@ -202,6 +249,7 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
             onFinalizeSelection={finalizeSelection}
             onPaidChange={changeGuestFee}
             onSharedDecision={decideSharedApplication}
+            onRestore={restoreApplication}
             onStatus={changeStatus}
             onToggleAllWaiting={toggleAllWaiting}
             onToggleApplication={toggleApplication}
