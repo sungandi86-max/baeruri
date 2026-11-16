@@ -128,3 +128,20 @@ function adaptGuestApplication(row) {
     },
   };
 }
+
+export async function registerManualMeetingGuest({ meetingId, name, gender, level, ageGroup }) {
+  const { data, error } = await supabase.rpc("register_manual_meeting_guest", {
+    p_meeting_id: meetingId, p_name: name.trim(), p_gender: gender,
+    p_level: level, p_age_group: ageGroup,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function restoreCancelledMeetingGuest({ applicationId, expectedVersion }) {
+  const { data, error } = await supabase.rpc("restore_cancelled_meeting_guest", {
+    p_application_id: applicationId, p_expected_version: expectedVersion,
+  });
+  if (error) throw error;
+  return data;
+}
