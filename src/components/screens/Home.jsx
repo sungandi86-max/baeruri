@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
+import { isActiveApplication } from "../../utils/attendance";
 import { isActivePartnerRequest } from "../../utils/partnerRequests";
 import { useGuestApplications } from "../../hooks/useGuestApplications";
 import { Icon } from "../ui/Icon";
@@ -21,7 +22,9 @@ const quickMenus = [
 const GUEST_SEAT_STATUSES = new Set(["selected", "approved", "attended"]);
 const GUEST_UNPAID_STATUSES = new Set(["selected", "approved"]);
 
-export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, payments, onNavigate, onOpenEvent, onOpenChat, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
+export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, onSubmitAttendance = null, attendanceSaving = false, payments, onNavigate, onOpenEvent, onOpenChat, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
+  const [homeActionBusy, setHomeActionBusy] = useState(false);
+  const [homeActionMessage, setHomeActionMessage] = useState("");
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [partnerRequests] = useLocalStorageState("funcock-partner-requests", []);
   const homeEvents = getHomeEvents(events);
@@ -68,6 +71,43 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
       && !weeklyPaymentRows.some((payment) => String(payment.member_id) === String(application.member_id) && payment.paid)).length
     : weeklyPaymentRows.filter((payment) => !payment.paid).length;
   const desktopMenus = quickMenus.filter((menu) => visibleTabNames.includes(menu.tab) || (!adminMode && menu.title === "정모"));
+  const handleQuickAttendance = async () => {
+    if (!viewerStatusEvent || homeActionBusy || attendanceSaving) return;
+    if (!currentMember?.supabaseMember || !viewerMember || !onSubmitAttendance) {
+      onOpenEvent(viewerStatusEvent.id, "참가자");
+      return;
+    }
+    if (getBaeruriMemberType(viewerMember) === "게스트") {
+      onOpenGuest(viewerStatusEvent.id);
+      return;
+    }
+    const active = ["attending", "waiting"].includes(viewerAttendanceType)
+      || (!viewerAttendanceType && isActiveApplication(viewerVote));
+    const nextType = active ? "cancelled" : "attending";
+    // A check-in is a separate on-site operation; do not reset it from Home.
+    if (active && attendance[`${viewerStatusEvent.id}-${viewerMember.id}`] === "출석") {
+      setHomeActionMessage("현장 출석 중에는 홈에서 취소할 수 없어요. 운영진에게 문의해주세요.");
+      return;
+    }
+    setHomeActionBusy(true);
+    setHomeActionMessage("");
+    try {
+      const result = await onSubmitAttendance({
+        meetingId: viewerStatusEvent.id,
+        attendanceType: nextType,
+        participantLevel: nextType === "attending" ? (viewerMember.level || "C") : null,
+      });
+      if (!result?.ok) {
+        setHomeActionMessage(result?.message || "참석 상태를 저장하지 못했어요.");
+      } else {
+        setHomeActionMessage(nextType === "cancelled" ? "참석을 취소했어요."
+          : result.row?.attendance_type === "waiting" ? "정원이 가득 차 대기로 신청됐어요."
+          : "참석 신청이 완료됐어요.");
+      }
+    } finally {
+      setHomeActionBusy(false);
+    }
+  };
 
   return (
     <>
@@ -86,6 +126,11 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               viewerAttendanceType={effectiveViewerMemberId == null ? null : attendanceTypes?.[viewerStatusEvent.id]?.[effectiveViewerMemberId]}
               viewerMember={viewerMember}
               onOpenEvent={onOpenEvent}
+              onQuickAttendance={handleQuickAttendance}
+              quickAttendanceBusy={homeActionBusy || attendanceSaving}
+              quickAttendanceMessage={homeActionMessage}
+              quickAttendanceEnabled={Boolean(currentMember?.supabaseMember && viewerMember && onSubmitAttendance)}
+              isGuestMember={Boolean(viewerMember && getBaeruriMemberType(viewerMember) === "게스트")}
             />
           ) : eventsLoading ? <MeetingLoading /> : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} />}
         </section>
