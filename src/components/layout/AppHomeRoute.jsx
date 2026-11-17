@@ -29,6 +29,8 @@ export function AppHomeRoute({
       votes={effectiveVotes}
       attendance={effectiveAttendance}
       attendanceTypes={attendanceDirectory.attendanceTypes}
+      onSubmitAttendance={attendanceDirectory.submit}
+      attendanceSaving={attendanceDirectory.saving}
       payments={payments}
       onNavigate={navigateTo}
       onOpenEvent={openEvent}
