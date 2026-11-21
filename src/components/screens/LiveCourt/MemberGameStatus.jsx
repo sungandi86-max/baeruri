@@ -1,6 +1,6 @@
 import React from "react";
 
-export function MemberGameStatus({ participation = null, activeCourts, next, queue, paused, viewerMemberId, displayName, displayTeam, formatElapsed, loading = false, errorMessage = "", onRetry, realtimeStatus = "off", hasMatches = false, supabaseMode = false }) {
+export function MemberGameStatus({ participation = null, activeCourts, next, queue, paused, viewerMemberId, displayName, displayTeam, formatElapsed, loading = false, errorMessage = "", onRetry, realtimeStatus = "off", hasMatches = false, supabaseMode = false, plannedMatches = [], plannedMatchesLoading = false, plannedMatchesError = "" }) {
   const isViewer = (player) => viewerMemberId != null && String(player) === String(viewerMemberId);
   const viewerCourt = activeCourts.find((court) => [...(court.a || []), ...(court.b || [])].some(isViewer));
   const viewerIsNext = next ? [...next.a, ...next.b].some(isViewer) : false;
@@ -65,6 +65,31 @@ export function MemberGameStatus({ participation = null, activeCourts, next, que
         </div>
         {next ? <p className="mt-3 break-keep text-sm font-semibold leading-6">{displayTeam(next.a)} <span className="mx-2 text-baeruri-muted">vs</span> {displayTeam(next.b)}</p> : <p className="mt-3 text-sm text-baeruri-secondary">대기 인원을 반영해 다음 경기를 준비하고 있어요.</p>}
       </section>
+
+      {supabaseMode ? <section aria-labelledby="member-planned-games-title" className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h3 id="member-planned-games-title" className="font-baeruri-display text-[21px]">예정 경기</h3>
+          <span className="text-xs text-baeruri-secondary">{plannedMatches.length}건</span>
+        </div>
+        {plannedMatchesLoading ? <p role="status" className="text-sm text-baeruri-secondary">예정 경기를 불러오는 중이에요.</p> : null}
+        {plannedMatchesError ? <p role="alert" className="text-sm text-rose-700">{plannedMatchesError}</p> : null}
+        {!plannedMatchesLoading && !plannedMatchesError && !plannedMatches.length ? <p className="rounded-2xl bg-baeruri-background p-4 text-sm text-baeruri-secondary">아직 저장된 예정 경기가 없어요.</p> : null}
+        {plannedMatches.map((plan, index) => {
+          const players = Array.isArray(plan.players) ? plan.players : [];
+          const isMine = players.some(isViewer);
+          return <article key={plan.id} className={`rounded-2xl border p-4 ${isMine ? "border-baeruri-pink bg-baeruri-pink-soft/40" : "border-baeruri-border bg-white"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-sm font-bold">예정 경기 {index + 1}</h4>
+              {isMine ? <span className="rounded-full bg-baeruri-pink px-2 py-1 text-[10px] font-bold text-white">내 경기</span> : null}
+            </div>
+            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)] items-center gap-1 text-xs font-semibold leading-5">
+              <MemberTeamNames team={players.slice(0, 2)} displayName={displayName} />
+              <span className="text-center text-[10px] text-baeruri-muted">VS</span>
+              <MemberTeamNames team={players.slice(2, 4)} displayName={displayName} align="right" />
+            </div>
+          </article>;
+        })}
+      </section> : null}
 
       <section className="flex items-center justify-between gap-3 border-y border-baeruri-border py-3" aria-label="내 게임 상태">
         <div><p className="text-xs font-semibold text-baeruri-pink">내 상태</p><p className="mt-1 text-sm font-semibold">{viewerStatus}</p></div>
