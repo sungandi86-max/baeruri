@@ -80,6 +80,7 @@ export function useCourtManualPlans({ meetingId, enabled }) {
   return {
     rows, saving, loading, error, refresh,
     create: (players) => mutate("create", { players }, "자유대진을 예정 경기 목록에 저장했어요."),
+    update: (planId, players) => mutate("update", { planId, players }, "예정 경기를 수정했어요."),
     start: (planId, courtNumber) => mutate("start", { planId, courtNumber }, "예정 경기를 시작했어요."),
     cancel: (planId) => mutate("cancel", { planId }, "예정 경기를 취소했어요."),
   };
