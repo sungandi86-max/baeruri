@@ -107,6 +107,11 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     setManualPlanMessage(result.message);
     if (result.ok) setManualPlayers(["", "", "", ""]);
   };
+  const updateSavedPlan = async (planId, players) => {
+    const result = await manualPlanDirectory.update(planId, players);
+    setManualPlanMessage(result.message);
+    return result;
+  };
   const startSavedPlan = async (planId, courtNumber) => {
     const plan = manualPlanDirectory.rows.find((entry) => entry.id === planId);
     if (!plan) return setManualPlanMessage("예정 경기를 다시 확인해주세요.");
@@ -137,7 +142,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     saveManualPlan, displayName, getLevel, getAgeGroup, getWaitMinutes, getPlayerGameCount, manualPairHistory, manualPairHistoryReady, saving: courtSaving || manualPlanDirectory.saving,
     plans: manualPlanDirectory.rows, plansLoading: manualPlanDirectory.loading,
     plansError: manualPlanDirectory.error, planMessage: manualPlanMessage,
-    onStartPlan: startSavedPlan, onCancelPlan: cancelSavedPlan, activeCourts,
+    onStartPlan: startSavedPlan, onCancelPlan: cancelSavedPlan, onUpdatePlan: updateSavedPlan, activeCourts,
     serverMode: supabaseMode,
   };
   const drawRecommendProps = {
