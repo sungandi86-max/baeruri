@@ -39,6 +39,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     </div>
   );
   const [fieldSection, setFieldSection] = useState("courts");
+  const [showMemberPreview, setShowMemberPreview] = useState(false);
   const [courtCountSaving, setCourtCountSaving] = useState(false);
   const [courtCountError, setCourtCountError] = useState("");
   const court = useCourt({ members, events, votes, attendance, currentMember, canManage: canMutate, eventId, onEventChange });
@@ -217,6 +218,40 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     );
   }
 
+  if (showMemberPreview && canManage) {
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-baeruri-border bg-baeruri-lavender p-4">
+          <div>
+            <h2 className="font-baeruri-display text-lg">회원 화면 미리보기</h2>
+            <p className="mt-1 text-xs text-baeruri-secondary">현재 선택한 정모의 회원용 조회 화면입니다. 실제 계정 권한은 변경되지 않아요.</p>
+          </div>
+          <button type="button" onClick={() => setShowMemberPreview(false)} className="min-h-12 rounded-xl bg-baeruri-pink px-4 text-sm font-bold text-white">운영진 화면으로 돌아가기</button>
+        </div>
+        <MemberGameStatus
+          participation={court.participation.rows.find((row) => String(row.member_id) === String(viewerMemberId))}
+          activeCourts={activeCourts}
+          next={next}
+          queue={queue}
+          paused={paused}
+          viewerMemberId={viewerMemberId}
+          displayName={displayName}
+          displayTeam={displayTeam}
+          formatElapsed={formatElapsed}
+          loading={courtLoading}
+          errorMessage={courtErrorMessage}
+          onRetry={retryCourtConnection}
+          realtimeStatus={realtimeStatus}
+          hasMatches={hasCourtMatches}
+          supabaseMode={supabaseMode}
+          plannedMatches={manualPlanDirectory.rows}
+          plannedMatchesLoading={manualPlanDirectory.loading}
+          plannedMatchesError={manualPlanDirectory.error}
+        />
+      </div>
+    );
+  }
+
   if (embedded) {
     return (
       <div className="grid min-w-0 gap-6 min-[1000px]:grid-cols-[minmax(0,1fr)_360px] min-[1000px]:items-start">
@@ -236,6 +271,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         </div>
 
         <aside className="min-w-0 space-y-3" aria-label="게임 운영 도구">
+          <button type="button" onClick={() => setShowMemberPreview(true)} className="min-h-12 w-full rounded-xl border border-baeruri-pink px-4 text-sm font-bold text-baeruri-pink">회원 화면 미리보기</button>
           {modeSwitcher}
           {isAutoMode ? <QuickMatchActions activeQueue={availableQueue} paused={paused} next={next} startGame={startGame} partnerRequests={partnerRequests} saving={courtSaving} /> : null}
           {!isAutoMode ? <ManualMatchDetails {...manualMatchProps} /> : null}
@@ -254,6 +290,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
       <header className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="font-baeruri-display text-[22px]">현장운영</h1>
+          <button type="button" onClick={() => setShowMemberPreview(true)} className="min-h-12 rounded-xl border border-baeruri-pink px-4 text-sm font-bold text-baeruri-pink">회원 화면 미리보기</button>
           {onNavigate ? <button type="button" onClick={() => onNavigate("참석관리")} className="min-h-10 rounded-lg border border-baeruri-border px-3 text-xs font-semibold">참석·파트너 관리</button> : null}
         </div>
         <OperatorMeetingSelector meetings={events} selectedMeetingId={selectedEventId} onChange={setSelectedEventId} label="운영 정모 선택" />
