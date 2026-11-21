@@ -107,6 +107,15 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     setManualPlanMessage(result.message);
     if (result.ok) setManualPlayers(["", "", "", ""]);
   };
+  const moveSavedPlan = async (planId, direction) => {
+    const ids = manualPlanDirectory.rows.map((plan) => plan.id);
+    const index = ids.indexOf(planId);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= ids.length) return;
+    [ids[index], ids[nextIndex]] = [ids[nextIndex], ids[index]];
+    const result = await manualPlanDirectory.reorder(ids);
+    setManualPlanMessage(result.message);
+  };
   const updateSavedPlan = async (planId, players) => {
     const result = await manualPlanDirectory.update(planId, players);
     setManualPlanMessage(result.message);
@@ -142,7 +151,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     saveManualPlan, displayName, getLevel, getAgeGroup, getWaitMinutes, getPlayerGameCount, manualPairHistory, manualPairHistoryReady, saving: courtSaving || manualPlanDirectory.saving,
     plans: manualPlanDirectory.rows, plansLoading: manualPlanDirectory.loading,
     plansError: manualPlanDirectory.error, planMessage: manualPlanMessage,
-    onStartPlan: startSavedPlan, onCancelPlan: cancelSavedPlan, onUpdatePlan: updateSavedPlan, activeCourts,
+    onStartPlan: startSavedPlan, onCancelPlan: cancelSavedPlan, onUpdatePlan: updateSavedPlan, onMovePlan: moveSavedPlan, activeCourts,
     serverMode: supabaseMode,
   };
   const drawRecommendProps = {
