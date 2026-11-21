@@ -24,10 +24,13 @@ export function PartnerRequestDetails({ partnerRequests, drawRecommendProps }) {
   );
 }
 
-export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue, currentCourtPlayers = [], manualPlayers, setManualPlayers, startManualGame, saveManualPlan, displayName, getLevel, getAgeGroup, getWaitMinutes, getPlayerGameCount, manualPairHistory = null, manualPairHistoryReady = false, saving = false, plans = [], plansLoading = false, plansError = "", planMessage = "", onStartPlan, onCancelPlan, activeCourts = [], serverMode = false }) {
+export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue, currentCourtPlayers = [], manualPlayers, setManualPlayers, startManualGame, saveManualPlan, displayName, getLevel, getAgeGroup, getWaitMinutes, getPlayerGameCount, manualPairHistory = null, manualPairHistoryReady = false, saving = false, plans = [], plansLoading = false, plansError = "", planMessage = "", onStartPlan, onCancelPlan, onUpdatePlan, activeCourts = [], serverMode = false }) {
   const labels = ["A팀 선수 1", "A팀 선수 2", "B팀 선수 1", "B팀 선수 2"];
   const openCourts = activeCourts.filter((court) => court.status !== "경기중");
   const [selectedCourt, setSelectedCourt] = React.useState({});
+  const [editingPlan, setEditingPlan] = React.useState(null);
+  const [editingPlayers, setEditingPlayers] = React.useState([]);
+  const [editingMessage, setEditingMessage] = React.useState("");
   return (
     <details className="rounded-[20px] border border-baeruri-border bg-white" open={undefined}>
       <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">자유대진 <span className="shrink-0 text-xs text-baeruri-pink">예정 경기 저장·시작</span></summary>
@@ -69,9 +72,32 @@ export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue
             return <div key={plan.id} className="rounded-2xl border border-baeruri-border bg-baeruri-background p-3">
               <div className="flex items-center justify-between gap-2"><b className="text-sm">예정 경기 {index + 1}</b><span className="text-xs text-baeruri-muted">{stillPlaying ? "경기 중인 선수 있음" : openCourts.length ? "시작 가능" : "코트 사용 중"}</span></div>
               <p className="mt-2 break-keep text-xs font-semibold leading-5">{plan.players.slice(0, 2).map((id) => `${displayName(id)}${getLevel?.(id) || getAgeGroup?.(id) ? ` ${String(getAgeGroup?.(id) || "").replace("대", "")}${getLevel?.(id) || ""}` : ""}${currentCourtPlayers.includes(id) ? " · 경기중" : ""}`).join(" + ")} vs {plan.players.slice(2).map((id) => `${displayName(id)}${getLevel?.(id) || getAgeGroup?.(id) ? ` ${String(getAgeGroup?.(id) || "").replace("대", "")}${getLevel?.(id) || ""}` : ""}${currentCourtPlayers.includes(id) ? " · 경기중" : ""}`).join(" + ")}</p>
+              {editingPlan === plan.id ? <div className="mt-3 space-y-2 rounded-xl border border-baeruri-border bg-white p-3">
+                <p className="text-xs font-bold">예정 경기 선수·팀 수정</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {labels.map((label, slot) => <label key={label} className="text-xs font-semibold">{label}
+                    <select aria-label={`수정 ${label}`} value={editingPlayers[slot] || ""} disabled={saving}
+                      onChange={(event) => setEditingPlayers((current) => current.map((id, index) => index === slot ? event.target.value : id))}
+                      className="mt-1 min-h-12 w-full rounded-xl border border-baeruri-border bg-white px-2 text-sm">
+                      <option value="">선수 선택</option>
+                      {[...new Set([...manualCandidates, ...plan.players])].map((id) => <option key={id} value={id} disabled={editingPlayers.some((selected, index) => index !== slot && selected === id)}>{displayName(id)}</option>)}
+                    </select>
+                  </label>)}
+                </div>
+                {editingMessage ? <p role="alert" className="text-xs text-rose-700">{editingMessage}</p> : null}
+                <div className="flex gap-2">
+                  <Button disabled={saving || editingPlayers.length !== 4 || editingPlayers.some((id) => !id) || new Set(editingPlayers).size !== 4} onClick={async () => {
+                    const result = await onUpdatePlan?.(plan.id, editingPlayers);
+                    if (result?.ok) { setEditingPlan(null); setEditingMessage(""); }
+                    else setEditingMessage(result?.message || "수정에 실패했어요.");
+                  }}>수정 저장</Button>
+                  <Button variant="outline" disabled={saving} onClick={() => { setEditingPlan(null); setEditingMessage(""); }}>닫기</Button>
+                </div>
+              </div> : null}
               <div className="mt-3 flex flex-wrap gap-2">
                 <select aria-label={`예정 경기 ${index + 1} 시작 코트`} value={selectedIsOpen ? courtName : ""} disabled={saving || !openCourts.length} onChange={(event) => setSelectedCourt((old) => ({ ...old, [plan.id]: event.target.value }))} className="min-h-12 min-w-0 flex-1 rounded-xl border border-baeruri-border bg-white px-2 text-xs"><option value="">코트 선택</option>{openCourts.map((court) => <option key={court.name} value={court.name}>{court.name}</option>)}</select>
                 <Button disabled={saving || !selectedIsOpen || !Number.isInteger(courtNumber)} onClick={() => onStartPlan?.(plan.id, courtNumber)}>{stillPlaying ? "경기 시작 · 선수 확인" : "경기 시작"}</Button>
+                <Button variant="outline" disabled={saving} onClick={() => { setEditingPlan(plan.id); setEditingPlayers([...plan.players]); setEditingMessage(""); }}>대진 수정</Button>
                 <Button variant="outline" disabled={saving} onClick={() => onCancelPlan?.(plan.id)}>예약 취소</Button>
               </div>
             </div>;
