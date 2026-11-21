@@ -91,7 +91,7 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
     hasCourtMatches,
     queueWritable,
   } = court;
-  const manualPlanDirectory = useCourtManualPlans({ meetingId: selectedEvent?.id || null, enabled: supabaseMode && canMutate && Boolean(selectedEvent?.id) });
+  const manualPlanDirectory = useCourtManualPlans({ meetingId: selectedEvent?.id || null, enabled: supabaseMode && Boolean(selectedEvent?.id) });
   const [manualPlanMessage, setManualPlanMessage] = useState("");
   const saveManualPlan = async () => {
     setManualPlanMessage("");
@@ -209,6 +209,9 @@ export function LiveCourt({ members, events, votes, attendance, embedded = false
         realtimeStatus={realtimeStatus}
         hasMatches={hasCourtMatches}
         supabaseMode={supabaseMode}
+        plannedMatches={manualPlanDirectory.rows}
+        plannedMatchesLoading={manualPlanDirectory.loading}
+        plannedMatchesError={manualPlanDirectory.error}
       />
       </>
     );
