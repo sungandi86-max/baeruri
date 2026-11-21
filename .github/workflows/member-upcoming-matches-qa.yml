@@ -1,0 +1,21 @@
+name: Member upcoming matches QA
+on:
+  push:
+    branches:
+      - feat/member-pending-match-visibility
+  pull_request:
+    paths:
+      - 'src/components/screens/LiveCourt/**'
+      - 'supabase/migrations/*member_pending_match_visibility.sql'
+      - '.github/workflows/member-upcoming-matches-qa.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
