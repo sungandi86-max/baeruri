@@ -16,3 +16,9 @@ export async function manageCourtManualPlan({ operation, meetingId, players = nu
   if (error) throw error;
   return data;
 }
+
+export async function reorderCourtManualPlans(meetingId, planIds) {
+  if (!supabase) throw new Error("SUPABASE_NOT_CONFIGURED");
+  const { error } = await supabase.rpc("reorder_court_manual_plans", { p_meeting_id: meetingId, p_plan_ids: planIds });
+  if (error) throw error;
+}

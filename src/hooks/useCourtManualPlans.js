@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchCourtManualPlans, manageCourtManualPlan } from "../services/courtManualPlans";
+import { fetchCourtManualPlans, manageCourtManualPlan, reorderCourtManualPlans } from "../services/courtManualPlans";
 import { subscribeFieldOperationsRefresh } from "../utils/fieldOperationsRefresh";
 
 export function useCourtManualPlans({ meetingId, enabled }) {
@@ -77,8 +77,26 @@ export function useCourtManualPlans({ meetingId, enabled }) {
       setSaving(false);
     }
   };
+  const reorder = async (planIds) => {
+    if (!enabled || !meetingId || busy.current) return { ok: false, message: "저장 중이거나 연결되지 않았어요." };
+    busy.current = true;
+    setSaving(true);
+    try {
+      await reorderCourtManualPlans(meetingId, planIds);
+      await refresh();
+      return { ok: true, message: "예정 경기 순서를 변경했어요." };
+    } catch (cause) {
+      await refresh();
+      return { ok: false, message: String(cause?.message || "").includes("MANUAL_PLAN_STALE")
+        ? "다른 운영진이 예정 경기를 변경했어요. 최신 목록을 확인해주세요."
+        : "경기 순서를 변경하지 못했어요. 다시 시도해주세요." };
+    } finally {
+      busy.current = false;
+      setSaving(false);
+    }
+  };
   return {
-    rows, saving, loading, error, refresh,
+    rows, saving, loading, error, refresh, reorder,
     create: (players) => mutate("create", { players }, "자유대진을 예정 경기 목록에 저장했어요."),
     update: (planId, players) => mutate("update", { planId, players }, "예정 경기를 수정했어요."),
     start: (planId, courtNumber) => mutate("start", { planId, courtNumber }, "예정 경기를 시작했어요."),

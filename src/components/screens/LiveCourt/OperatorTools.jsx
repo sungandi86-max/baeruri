@@ -24,7 +24,7 @@ export function PartnerRequestDetails({ partnerRequests, drawRecommendProps }) {
   );
 }
 
-export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue, currentCourtPlayers = [], manualPlayers, setManualPlayers, startManualGame, saveManualPlan, displayName, getLevel, getAgeGroup, getWaitMinutes, getPlayerGameCount, manualPairHistory = null, manualPairHistoryReady = false, saving = false, plans = [], plansLoading = false, plansError = "", planMessage = "", onStartPlan, onCancelPlan, onUpdatePlan, activeCourts = [], serverMode = false }) {
+export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue, currentCourtPlayers = [], manualPlayers, setManualPlayers, startManualGame, saveManualPlan, displayName, getLevel, getAgeGroup, getWaitMinutes, getPlayerGameCount, manualPairHistory = null, manualPairHistoryReady = false, saving = false, plans = [], plansLoading = false, plansError = "", planMessage = "", onStartPlan, onCancelPlan, onUpdatePlan, onMovePlan, activeCourts = [], serverMode = false }) {
   const labels = ["A팀 선수 1", "A팀 선수 2", "B팀 선수 1", "B팀 선수 2"];
   const openCourts = activeCourts.filter((court) => court.status !== "경기중");
   const [selectedCourt, setSelectedCourt] = React.useState({});
@@ -70,7 +70,14 @@ export function ManualMatchDetails({ activeQueue, manualCandidates = activeQueue
             const stillPlaying = plan.players.some((id) => currentCourtPlayers.includes(id));
             const courtNumber = Number.parseInt(courtName, 10);
             return <div key={plan.id} className="rounded-2xl border border-baeruri-border bg-baeruri-background p-3">
-              <div className="flex items-center justify-between gap-2"><b className="text-sm">예정 경기 {index + 1}</b><span className="text-xs text-baeruri-muted">{stillPlaying ? "경기 중인 선수 있음" : openCourts.length ? "시작 가능" : "코트 사용 중"}</span></div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <b className="text-sm">예정 경기 {index + 1}</b>
+                <div className="flex items-center gap-1">
+                  <button type="button" disabled={saving || index === 0} onClick={() => onMovePlan?.(plan.id, -1)} aria-label={`예정 경기 ${index + 1} 순서 앞으로`} className="min-h-10 rounded-lg border border-baeruri-border bg-white px-3 text-xs font-bold disabled:opacity-40">↑ 앞으로</button>
+                  <button type="button" disabled={saving || index === plans.length - 1} onClick={() => onMovePlan?.(plan.id, 1)} aria-label={`예정 경기 ${index + 1} 순서 뒤로`} className="min-h-10 rounded-lg border border-baeruri-border bg-white px-3 text-xs font-bold disabled:opacity-40">↓ 뒤로</button>
+                </div>
+              </div>
+              <p className="mt-1 text-xs text-baeruri-muted">{stillPlaying ? "경기 중인 선수 있음" : openCourts.length ? "시작 가능" : "코트 사용 중"}</p>
               <p className="mt-2 break-keep text-xs font-semibold leading-5">{plan.players.slice(0, 2).map((id) => `${displayName(id)}${getLevel?.(id) || getAgeGroup?.(id) ? ` ${String(getAgeGroup?.(id) || "").replace("대", "")}${getLevel?.(id) || ""}` : ""}${currentCourtPlayers.includes(id) ? " · 경기중" : ""}`).join(" + ")} vs {plan.players.slice(2).map((id) => `${displayName(id)}${getLevel?.(id) || getAgeGroup?.(id) ? ` ${String(getAgeGroup?.(id) || "").replace("대", "")}${getLevel?.(id) || ""}` : ""}${currentCourtPlayers.includes(id) ? " · 경기중" : ""}`).join(" + ")}</p>
               {editingPlan === plan.id ? <div className="mt-3 space-y-2 rounded-xl border border-baeruri-border bg-white p-3">
                 <p className="text-xs font-bold">예정 경기 선수·팀 수정</p>
