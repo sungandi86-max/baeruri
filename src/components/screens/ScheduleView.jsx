@@ -18,6 +18,7 @@ export function ScheduleView({ events, cancelledEvents = [], votes, source = "le
   const allKnownEvents = useMemo(() => [...events, ...cancelledEvents], [events, cancelledEvents]);
   const recentEvent = sortedEvents[0] || null;
   const [editingId, setEditingId] = useState(null);
+  const [quickEditEvent, setQuickEditEvent] = useState(null);
   const [form, setForm] = useState(() => getInitialForm(null));
   const previewTitle = getMeetingTitle(form.date);
   const previewDay = getDayName(form.date);
@@ -57,6 +58,29 @@ export function ScheduleView({ events, cancelledEvents = [], votes, source = "le
       showToast("정모를 만들었어요", "green");
     } catch (error) {
       showToast(getMeetingMutationErrorMessage(error), "amber");
+    }
+  };
+
+  const saveQuickEdit = async (event, draft) => {
+    const capacity = Number(draft.capacity);
+    if (!draft.start || !draft.end || draft.end <= draft.start) {
+      return "정모 시작·종료 시간을 확인해주세요.";
+    }
+    if (!draft.place.trim() || !Number.isInteger(capacity) || capacity < 1) {
+      return "장소와 1명 이상의 정원을 입력해주세요.";
+    }
+    try {
+      await onUpdateEvent(event.id, {
+        ...event,
+        start: draft.start, end: draft.end,
+        place: draft.place.trim(), capacity,
+        memo: draft.memo.trim(),
+      });
+      showToast("정모 정보를 수정했어요.", "green");
+      setQuickEditEvent(null);
+      return null;
+    } catch (error) {
+      return getMeetingMutationErrorMessage(error);
     }
   };
 
@@ -130,7 +154,7 @@ export function ScheduleView({ events, cancelledEvents = [], votes, source = "le
 
       <section aria-labelledby="meeting-list-title">
         <div className="flex items-end justify-between gap-4"><div><p className="text-sm font-semibold text-baeruri-pink">등록 일정</p><h2 id="meeting-list-title" className="font-baeruri-display mt-1 text-[23px]">정모 목록</h2></div><span className="text-sm font-medium tabular-nums text-baeruri-secondary">총 {sortedEvents.length}회</span></div>
-        {currentAndUpcomingEvents.length === 0 ? <EmptyMeeting /> : <div className="mt-5 grid gap-4 min-[900px]:grid-cols-2">{currentAndUpcomingEvents.map((event) => <MeetingCard key={event.id} event={event} votes={votes} editing={String(editingId) === String(event.id)} disabled={writeDisabled} onEdit={() => editEvent(event)} onDelete={() => { void cancelEvent(event); }} onClone={() => { void cloneToNextSaturday(event); }} onToggleType={() => { void toggleMeetingType(event); }} />)}</div>}
+        {currentAndUpcomingEvents.length === 0 ? <EmptyMeeting /> : <div className="mt-5 grid gap-4 min-[900px]:grid-cols-2">{currentAndUpcomingEvents.map((event) => <MeetingCard key={event.id} event={event} votes={votes} editing={String(editingId) === String(event.id)} disabled={writeDisabled} onEdit={() => setQuickEditEvent(event)} onDelete={() => { void cancelEvent(event); }} onClone={() => { void cloneToNextSaturday(event); }} onToggleType={() => { void toggleMeetingType(event); }} />)}</div>}
         {meetingGroups.past.length ? <details className="mt-6 rounded-[24px] border border-baeruri-border bg-white p-4 sm:p-5"><summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 font-semibold text-baeruri-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink"><span>지난 정모 보기</span><span className="text-sm tabular-nums text-baeruri-muted">{meetingGroups.past.length}회</span></summary><div className="mt-4 grid gap-4 border-t border-baeruri-border pt-4 min-[900px]:grid-cols-2">{meetingGroups.past.map((event) => <MeetingCard key={event.id} event={event} votes={votes} editing={String(editingId) === String(event.id)} disabled={writeDisabled} onEdit={() => editEvent(event)} onDelete={() => { void cancelEvent(event); }} onClone={() => { void cloneToNextSaturday(event); }} onToggleType={() => { void toggleMeetingType(event); }} />)}</div></details> : null}
       </section>
 
@@ -140,6 +164,12 @@ export function ScheduleView({ events, cancelledEvents = [], votes, source = "le
           <div className="mt-5 grid gap-4 min-[900px]:grid-cols-2">{sortedCancelledEvents.map((event) => <CancelledMeetingCard key={event.id} event={event} disabled={writeDisabled} onRestore={() => { void restoreEvent(event); }} />)}</div>
         </section>
       ) : null}
+
+      {quickEditEvent ? <MeetingQuickEditSheet key={quickEditEvent.id}
+        event={quickEditEvent} disabled={saving || loading}
+        onSave={(draft) => saveQuickEdit(quickEditEvent, draft)}
+        onFullEdit={() => { editEvent(quickEditEvent); setQuickEditEvent(null); }}
+        onClose={() => setQuickEditEvent(null)} /> : null}
 
       <div className="grid gap-8 border-t border-baeruri-border pt-8 min-[1000px]:grid-cols-[minmax(0,1fr)_minmax(19rem,0.72fr)] min-[1000px]:items-start min-[1000px]:gap-12">
         <section aria-labelledby="meeting-form-title">
@@ -160,6 +190,58 @@ export function ScheduleView({ events, cancelledEvents = [], votes, source = "le
       </div>
     </div>
   );
+}
+
+function MeetingQuickEditSheet({ event, disabled, onSave, onFullEdit, onClose }) {
+  const [draft, setDraft] = useState(() => ({
+    start: event.start || "15:00",
+    end: event.end || "18:00",
+    place: event.place || "",
+    capacity: String(event.capacity || 20),
+    memo: event.memo || "",
+  }));
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const change = (field, value) => setDraft((old) => ({ ...old, [field]: value }));
+  const submit = async (e) => {
+    e.preventDefault();
+    if (disabled || busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      const error = await onSave(draft);
+      if (error) setMessage(error);
+    } catch {
+      setMessage("정모 정보를 저장하지 못했어요. 다시 시도해주세요.");
+    } finally { setBusy(false); }
+  };
+  return <div className="fixed inset-0 z-[75] flex items-end justify-center bg-black/50"
+    onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) onClose(); }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="meeting-quick-edit-title"
+      className="flex max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col rounded-t-[28px] bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-xl">
+      <div className="mx-auto mb-3 h-1.5 w-10 shrink-0 rounded-full bg-baeruri-border" />
+      <div className="flex shrink-0 items-start justify-between gap-3">
+        <div><h2 id="meeting-quick-edit-title" className="font-baeruri-display text-xl">정모 정보 수정</h2>
+          <p className="mt-1 text-xs text-baeruri-secondary">{event.date} · {event.title || "정모"}</p></div>
+        <button type="button" disabled={busy} onClick={onClose} className="min-h-11 rounded-xl border border-baeruri-border px-3 text-sm font-semibold">닫기</button>
+      </div>
+      <form onSubmit={submit} className="mt-4 min-h-0 space-y-4 overflow-y-auto pb-1">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="시작 시간"><input type="time" required value={draft.start} onChange={(e)=>change("start",e.target.value)} className="baeruri-input bg-white" /></Field>
+          <Field label="종료 시간"><input type="time" required value={draft.end} onChange={(e)=>change("end",e.target.value)} className="baeruri-input bg-white" /></Field>
+        </div>
+        <Field label="위치"><input required value={draft.place} onChange={(e)=>change("place",e.target.value)} className="baeruri-input bg-white" /></Field>
+        <Field label="정원"><input type="number" required min="1" inputMode="numeric" value={draft.capacity} onChange={(e)=>change("capacity",e.target.value)} className="baeruri-input bg-white" /></Field>
+        <Field label="안내 메모" optional><textarea rows="3" value={draft.memo} onChange={(e)=>change("memo",e.target.value)} className="baeruri-input min-h-24 resize-y bg-white py-3" /></Field>
+        {message ? <p role="alert" className="text-xs text-rose-700">{message}</p> : null}
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" disabled={disabled || busy} onClick={onFullEdit} className="min-h-12 rounded-xl border border-baeruri-border px-2 text-xs font-semibold disabled:opacity-50">전체 항목 수정</button>
+          <button type="submit" disabled={disabled || busy} className="min-h-12 rounded-xl bg-baeruri-pink px-2 text-sm font-bold text-white disabled:opacity-50">{disabled || busy ? "저장 중…" : "수정 저장"}</button>
+        </div>
+        <p className="text-xs leading-5 text-baeruri-muted">날짜·코트 수·정모 유형은 전체 항목 수정에서 변경할 수 있어요.</p>
+      </form>
+    </section>
+  </div>;
 }
 
 function EmptyMeeting() {

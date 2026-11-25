@@ -213,6 +213,7 @@ export function MyProfile({
             setForm((current) => ({ ...current, [field]: value }))
           }
           onSubmit={submit}
+          onNavigate={onNavigate}
         />
       ) : null}
       {view === "attendance" ? <AttendanceDetails monthly={monthly} /> : null}

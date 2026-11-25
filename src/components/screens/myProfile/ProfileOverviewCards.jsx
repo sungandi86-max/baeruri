@@ -2,6 +2,7 @@ import React from "react";
 import { getMemberDisplayName } from "../../../utils/identity";
 import { Badge } from "../../ui/Badge";
 import { Icon } from "../../ui/Icon";
+import { getProfileAvatarTone } from "./profileAvatarTone";
 
 export function ProfileSummaryCard({
   member,
@@ -35,7 +36,7 @@ export function ProfileSummaryCard({
             className="h-[72px] w-[72px] shrink-0 rounded-[20px] object-cover"
           />
         ) : (
-          <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[20px] bg-baeruri-pink-soft text-xl font-bold text-baeruri-pink">
+          <span className={`flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[20px] text-xl font-bold ${getProfileAvatarTone(member)}`}>
             {String(member?.name || "배").slice(0, 1)}
           </span>
         )}

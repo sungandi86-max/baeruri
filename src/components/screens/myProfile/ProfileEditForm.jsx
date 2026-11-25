@@ -1,5 +1,6 @@
 import React from "react";
 import { BAERURI_LEVELS } from "../../../constants/levels";
+import { getProfileAvatarTone } from "./profileAvatarTone";
 
 export function ProfileEditForm({
   member,
@@ -12,6 +13,7 @@ export function ProfileEditForm({
   onSelectPhoto,
   onChange,
   onSubmit,
+  onNavigate,
 }) {
   return (
     <form onSubmit={onSubmit} className="baeruri-panel p-5 sm:p-6">
@@ -25,7 +27,7 @@ export function ProfileEditForm({
             className="h-20 w-20 shrink-0 rounded-[20px] object-cover"
           />
         ) : (
-          <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-[20px] bg-baeruri-pink-soft text-xl font-bold text-baeruri-pink">
+          <span className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-[20px] text-xl font-bold ${getProfileAvatarTone(member)}`}>
             {String(member.name || "배").slice(0, 1)}
           </span>
         )}
@@ -83,9 +85,11 @@ export function ProfileEditForm({
           </select>
         </ProfileField>
       </div>
-      <p className="mt-5 break-keep rounded-2xl bg-baeruri-background px-4 py-3 text-xs leading-5 text-baeruri-secondary">
-        회원 유형과 앱 권한은 운영진 정책에 따라 별도로 관리됩니다.
-      </p>
+      <div className="mt-5 rounded-2xl bg-baeruri-background px-4 py-3">
+        <p className="break-keep text-xs leading-5 text-baeruri-secondary">프로필 급수는 기본 급수예요. 정모별 급수·희망 파트너는 각 정모 신청 화면에서 별도로 설정할 수 있어요. 회원 유형과 앱 권한은 운영진 정책에 따라 관리됩니다.</p>
+        {onNavigate ? <button type="button" onClick={() => onNavigate("참석투표")}
+          className="mt-2 min-h-11 rounded-xl border border-baeruri-pink bg-white px-3 text-xs font-bold text-baeruri-pink">이번 정모 급수·파트너 설정</button> : null}
+      </div>
       {errorMessage ? (
         <p
           className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700"
