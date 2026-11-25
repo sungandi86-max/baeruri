@@ -328,7 +328,7 @@ export function AppShell({ authMember = null, onRefreshAuthMember = null, onSign
 
       <QaPreviewBanner mode={qaPreviewMode} profilePreview={qaPreviewSurface === "profile"} onReset={() => changeQaPreviewMode(QA_PREVIEW_MODE.actual)} />
 
-      <main ref={mainScrollRef} id="main-content" className={`mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 ${activeTab === "정모채팅" ? "py-2" : "py-6 sm:py-8"} sm:px-6 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14`}>
+      <main ref={mainScrollRef} id="main-content" className={`mx-auto min-h-0 w-full max-w-5xl flex-1 overflow-y-auto overscroll-y-contain px-4 ${activeTab === "정모채팅" ? "py-2" : activeTab === "홈" ? "py-4 sm:py-6" : "py-6 sm:py-8"} sm:px-6 min-[1200px]:ml-72 min-[1200px]:w-[calc(100%-18rem)] min-[1200px]:max-w-none min-[1200px]:overflow-visible min-[1200px]:overscroll-y-auto min-[1200px]:px-10 min-[1200px]:py-8 2xl:px-14`}>
         {(activeTab === "현장모드" || activeTab === "참석관리" || activeTab === "자동대진") && Boolean(actualPermissions.attendanceManage) ? (
           <div className="mb-4 flex min-w-0 items-center justify-end gap-2">
             {lastFieldRefresh ? <span className="mr-auto min-w-0 text-[10px] leading-tight text-baeruri-muted sm:text-xs">갱신 {new Date(lastFieldRefresh).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" })}</span> : null}
