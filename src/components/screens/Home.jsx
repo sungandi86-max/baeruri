@@ -68,10 +68,27 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
       && isViewerInPartnerRequest(request, viewerMember, members)).length
     : 0;
   const visibleTabNames = visibleTabs.map((tab) => tab.name);
-  const roster = activeMembers.filter(m => getBaeruriMemberType(m) !== "게스트").sort((a,b) => {
-    const rank = m => String(m.id) === String(effectiveViewerMemberId) ? 0 : m.isRepresentativeOperator ? 1 : (Array.isArray(m.role) ? m.role : [m.role]).includes("운영진") ? 2 : 3;
-    return rank(a)-rank(b) || String(b.supabaseMember?.created_at || "").localeCompare(String(a.supabaseMember?.created_at || "")) || String(a.name || "").localeCompare(String(b.name || ""), "ko");
+  const roster = members.filter((member) => {
+    const record = member.supabaseMember;
+    const rawStatus = String(record?.status || member.status || "").toLowerCase();
+    return getBaeruriMemberType(member) !== "게스트"
+      && !["inactive", "withdrawn", "탈퇴"].includes(rawStatus)
+      && record?.approval_status !== "pending"
+      && record?.approval_status !== "rejected";
+  }).sort((a, b) => {
+    const rank = (member) => {
+      if (String(member.id) === String(effectiveViewerMemberId)) return 0;
+      const roles = [member.supabaseMember?.role, ...(Array.isArray(member.role) ? member.role : [member.role])];
+      if (member.isRepresentativeOperator || roles.includes("representative_operator") || roles.includes("대표운영진")) return 1;
+      if (roles.includes("operator") || roles.includes("운영진")) return 2;
+      return 3;
+    };
+    return rank(a) - rank(b)
+      || String(b.supabaseMember?.created_at || "").localeCompare(String(a.supabaseMember?.created_at || ""))
+      || String(a.name || "").localeCompare(String(b.name || ""), "ko");
   });
+  const searchedRoster = roster.filter((member) => [member.name, member.nick, member.level]
+    .some((value) => String(value || "").toLocaleLowerCase().includes(memberSearch.trim().toLocaleLowerCase())));
   const canManageSchedule = visibleTabNames.includes("일정등록");
   const supabaseGuestApplications = adminMode && currentMember?.supabaseMember ? homeGuestApplications.applications : [];
   const operatorWeeklySummary = weeklySummary && adminMode && currentMember?.supabaseMember ? {
@@ -178,11 +195,13 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
         {adminMode ? <section className="mt-4" aria-label="모임인원">
           <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">모임인원 ({roster.length})</h2>{visibleTabNames.includes("회원") ? <button type="button" onClick={()=>onNavigate("회원")} className="flex min-h-11 items-center gap-1 text-sm font-medium text-[#6B7280]"><Icon name="users" size={16}/>관리</button> : null}</div>
           <label className="mt-2 flex h-[50px] items-center gap-1.5 rounded-[20px] border border-[#DDDDDD] bg-[#F6F6F6] px-3"><Icon name="search" size={24} className="text-[#888888]"/><input aria-label="모임 인원 검색" placeholder="모임 인원 검색" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} className="min-w-0 flex-1 bg-transparent text-[16px] outline-none"/></label>
-          <div className="mt-3 space-y-1">{roster.filter(m=>String(m.name || "").includes(memberSearch.trim())).map(m=>{
-            const role=m.isRepresentativeOperator ? "모임장" : (Array.isArray(m.role)?m.role:[m.role]).includes("운영진") ? "운영진" : "";
-            const age=m.birthYear ? Math.floor((new Date().getFullYear()-Number(m.birthYear))/10)*10 : "";
-            return <div key={m.id} className="flex min-h-[61px] items-center gap-4 py-2"><span className="flex h-11 w-11 shrink-0 items-center justify-center">{m.profileImage ? <img src={m.profileImage} alt="" className="h-10 w-10 rounded-full object-cover"/> : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#A7A7A7] text-white"><Icon name="user" size={20}/></span>}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><strong className="text-base leading-5">{m.name}</strong>{role ? <span className="rounded-full bg-[#FFF1F4] px-2 py-1 text-xs font-medium text-[#FF6375]">{role}</span>:null}</div><p className="mt-0.5 text-[13px] leading-4 text-[#6B7280]">{[m.gender,age || "",m.level].filter(Boolean).join(" ")}</p></div></div>;
-          })}</div>
+          <div className="mt-3 space-y-1">{searchedRoster.map(m=>{
+            const roles=[m.supabaseMember?.role,...(Array.isArray(m.role)?m.role:[m.role])];
+            const role=m.isRepresentativeOperator || roles.includes("representative_operator") || roles.includes("대표운영진") ? "모임장" : roles.includes("운영진") || roles.includes("operator") ? "운영진" : "";
+            const year=Number(String(m.birthDate || m.supabaseMember?.birth_date || m.birthYear || "").slice(0,4));
+            const age=year>=1900 && year<=new Date().getFullYear() ? `${Math.floor((new Date().getFullYear()-year)/10)*10}대` : "";
+            return <div key={m.id} className="flex min-h-[61px] items-center gap-4 py-2"><span className="flex h-11 w-11 shrink-0 items-center justify-center">{m.profileImage ? <img src={m.profileImage} alt="" className="h-10 w-10 rounded-full object-cover"/> : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#A7A7A7] text-white"><Icon name="user" size={20}/></span>}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><strong className="text-base leading-5">{m.name}</strong>{role ? <span className="rounded-full bg-[#FFF1F4] px-2 py-1 text-xs font-medium text-[#FF6375]">{role}</span>:null}</div><p className="mt-0.5 text-[13px] leading-4 text-[#6B7280]">{[m.genderCode === "female" || m.gender === "여" || m.gender === "female" ? "여" : m.genderCode === "male" || m.gender === "남" || m.gender === "male" ? "남" : "", age, m.level].filter(Boolean).join(" · ")}</p></div></div>;
+          })}{!searchedRoster.length ? <p className="rounded-xl bg-white px-4 py-6 text-center text-sm text-baeruri-secondary">검색 결과가 없어요.</p> : null}</div>
           {canManageSchedule ? <div className="sticky bottom-3 flex justify-end pointer-events-none"><button type="button" aria-label="정모 수동 추가" onClick={()=>onNavigate("일정등록")} className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FF6375] text-[#FFCCD3] shadow-md"><Icon name="edit" size={30}/></button></div> : null}
         </section> : null}
         {openTournament ? <OpenTournamentCard tournament={openTournament} onApply={openTournamentApplication} /> : null}
