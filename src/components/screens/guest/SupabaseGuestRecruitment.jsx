@@ -203,16 +203,63 @@ export function SupabaseGuestRecruitment({ events, eventId, votes, setVotes, pay
         <MeetingGuestInviteManager key={guestData.meeting?.id || "none"} meetingId={guestData.meeting?.id} />
         <section className="rounded-[22px] border border-baeruri-border bg-white p-4">
           <button type="button" className="min-h-12 w-full rounded-2xl border border-baeruri-pink px-4 font-semibold text-baeruri-pink" onClick={() => setManualOpen((open) => !open)}>
-            {manualOpen ? "직접 등록 닫기" : "+ 임의 게스트 추가"}
+            + 게스트 추가
           </button>
-          {manualOpen ? <form onSubmit={saveManualGuest} className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-semibold">이름<input required minLength={2} maxLength={40} value={manualDraft.name} onChange={(e) => setManualDraft((d) => ({...d, name:e.target.value}))} className="mt-1 min-h-12 w-full rounded-xl border p-3" /></label>
-            <label className="text-sm font-semibold">성별<select value={manualDraft.gender} onChange={(e) => setManualDraft((d) => ({...d, gender:e.target.value}))} className="mt-1 min-h-12 w-full rounded-xl border p-3"><option value="male">남성</option><option value="female">여성</option></select></label>
-            <label className="text-sm font-semibold">연령대<select value={manualDraft.ageGroup} onChange={(e) => setManualDraft((d) => ({...d, ageGroup:e.target.value}))} className="mt-1 min-h-12 w-full rounded-xl border p-3">{["10대","20대","30대","40대","50대","60대","70대 이상"].map((age) => <option key={age}>{age}</option>)}</select></label>
-            <label className="text-sm font-semibold">급수<select value={manualDraft.level} onChange={(e) => setManualDraft((d) => ({...d, level:e.target.value}))} className="mt-1 min-h-12 w-full rounded-xl border p-3">{["S","A","B","C","D","E","F"].map((level) => <option key={level}>{level}</option>)}</select></label>
-            <button disabled={manualSaving || !guestData.meeting || seatSummary.remaining <= 0} type="submit" className="min-h-12 rounded-2xl bg-baeruri-pink px-4 font-semibold text-white disabled:opacity-40 sm:col-span-2">{manualSaving ? "등록 중" : "게스트 등록"}</button>
-            <p className="text-xs text-baeruri-secondary sm:col-span-2">운영진 전용 · 이번 정모에만 등록 · 정원 확인 · 입금 기록은 자동 생성하지 않음</p>
-          </form> : null}
+          {manualOpen ? <div className="fixed inset-0 z-[75] flex items-end justify-center bg-black/50"
+            onMouseDown={(event) => { if (event.target === event.currentTarget && !manualSaving) setManualOpen(false); }}>
+            <section role="dialog" aria-modal="true" aria-labelledby="operator-guest-add-title"
+              className="w-full max-w-lg rounded-t-[28px] bg-white px-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-xl">
+              <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-baeruri-border" aria-hidden="true" />
+              <div className="flex items-center justify-between gap-3">
+                <h2 id="operator-guest-add-title" className="font-baeruri-display text-xl">게스트 추가</h2>
+                <button type="button" disabled={manualSaving} onClick={() => setManualOpen(false)}
+                  className="min-h-11 rounded-xl border border-baeruri-border px-3 text-sm font-semibold">닫기</button>
+              </div>
+              <p className="mt-2 break-keep text-xs text-baeruri-secondary">이 정모에만 참가하는 게스트를 직접 등록합니다.</p>
+              <form onSubmit={saveManualGuest} className="mt-4 space-y-4">
+                <label className="block text-sm font-semibold">이름
+                  <input required minLength={2} maxLength={40} value={manualDraft.name}
+                    onChange={(e) => setManualDraft((d) => ({...d, name:e.target.value}))}
+                    placeholder="이름을 입력하세요." className="mt-2 min-h-12 w-full rounded-xl border border-baeruri-border px-3 text-base" />
+                </label>
+                <fieldset>
+                  <legend className="text-sm font-semibold">성별</legend>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    {[["male","남성"],["female","여성"]].map(([value,label])=>
+                      <label key={value} className={`flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border text-sm font-semibold ${manualDraft.gender === value ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : "border-baeruri-border"}`}>
+                        <input type="radio" name="manual-guest-gender" value={value} checked={manualDraft.gender===value}
+                          onChange={() => setManualDraft((d) => ({...d,gender:value}))} className="sr-only" />{label}
+                      </label>)}
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend className="text-sm font-semibold">급수</legend>
+                  <div className="mt-2 grid grid-cols-7 gap-1.5">
+                    {["S","A","B","C","D","E","F"].map((value)=>
+                      <label key={value} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border text-sm font-bold ${manualDraft.level===value ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : "border-baeruri-border"}`}>
+                        <input type="radio" name="manual-guest-level" value={value} checked={manualDraft.level===value}
+                          onChange={() => setManualDraft((d) => ({...d,level:value}))} className="sr-only" />{value}
+                      </label>)}
+                  </div>
+                </fieldset>
+                <label className="block text-sm font-semibold">연령대
+                  <select value={manualDraft.ageGroup} onChange={(e) => setManualDraft((d) => ({...d, ageGroup:e.target.value}))}
+                    className="mt-2 min-h-12 w-full rounded-xl border border-baeruri-border bg-white px-3 text-base">
+                    {["10대","20대","30대","40대","50대","60대","70대 이상"].map((age) => <option key={age}>{age}</option>)}
+                  </select>
+                </label>
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <button type="button" disabled={manualSaving} onClick={() => setManualOpen(false)}
+                    className="min-h-12 rounded-xl border border-baeruri-border bg-white text-sm font-bold">취소</button>
+                  <button type="submit" disabled={manualSaving || !guestData.meeting || seatSummary.remaining <= 0}
+                    className="min-h-12 rounded-xl bg-baeruri-pink px-3 text-sm font-bold text-white disabled:opacity-40">
+                    {manualSaving ? "등록 중…" : "완료"}
+                  </button>
+                </div>
+                <p className="text-xs leading-5 text-baeruri-secondary">운영진 전용 · 정원 확인 후 등록 · 입금 기록은 자동 생성하지 않음</p>
+              </form>
+            </section>
+          </div> : null}
         </section>
       </> : null}
       <div className="grid gap-6 min-[1200px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">

@@ -15,13 +15,15 @@ import { ATTENDANCE_VOTE, getAttendanceLabel } from "../../utils/attendance";
 import { getMemberDisplayName } from "../../utils/identity";
 import { useOperatorMeetingPartners } from "../../hooks/useOperatorMeetingPartners";
 import { OperatorMeetingSelector } from "../ui/OperatorMeetingSelector";
+import { OperatorMemberAddSheet } from "./guest/OperatorMemberAddSheet";
 import { isPastOperatorMeeting, resolveOperatorMeetingId } from "../../utils/operatorMeetingSelection";
 
-export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, attendanceRows = [], canManage = false, canMutate = canManage, onManageAttendance = null, onUndoCheckIn = null, onRestoreCancelledMember = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined, guestPartnerApi = undefined, eventId = "", onEventChange = null }) {
+export function AttendanceManage({ members, events, votes, setVotes, attendance, setAttendance, absenceReasons = {}, attendanceTypes = {}, attendanceRows = [], canManage = false, canMutate = canManage, onManageAttendance = null, onUndoCheckIn = null, onRestoreCancelledMember = null, attendanceSaving = false, partnerRequestsEnabled = false, operatorPartnerApi = undefined, guestPartnerApi = undefined, eventId = "", onEventChange = null, onOpenGuest = null }) {
   const showToast = useToast();
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [notes] = useLocalStorageState(BAERURI_STORAGE_KEYS.attendanceNotes, {});
   const [filter, setFilter] = useState("전체");
+  const [addMemberOpen, setAddMemberOpen] = useState(false);
   const [localEventId, setLocalEventId] = useState(() => resolveOperatorMeetingId(events, eventId));
   const selectedEventId = eventId || localEventId;
   const setSelectedEventId = (nextId) => onEventChange ? onEventChange(nextId) : setLocalEventId(nextId);
@@ -154,6 +156,24 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
     showToast(`${row.name} ${getAttendanceLabel(vote)} 처리`, vote === ATTENDANCE_VOTE.confirmed ? "green" : vote === ATTENDANCE_VOTE.waiting ? "amber" : "blue");
   };
 
+  const addMembersToMeeting = async (memberIds) => {
+    if (!canMutateSelectedEvent || !onManageAttendance || !selectedEvent?.id) {
+      return { ok: false, failedIds: memberIds, message: "운영진 출석 관리 권한이 필요해요." };
+    }
+    const failedIds = [];
+    for (const memberId of memberIds) {
+      const result = await onManageAttendance({
+        meetingId: selectedEvent.id, memberId, attendanceType: "attending", checkedIn: false,
+      });
+      if (!result?.ok) failedIds.push(memberId);
+    }
+    const completed = memberIds.length - failedIds.length;
+    if (completed) showToast(`${completed}명 정모 참석 등록 완료`, "green");
+    if (failedIds.length) return { ok: false, failedIds,
+      message: `${completed}명 등록 완료, ${failedIds.length}명은 등록하지 못했어요. 정모 상태와 회원 승인 여부를 확인해주세요.` };
+    return { ok: true };
+  };
+
   const markAllPresent = async () => {
     if (!canMutateSelectedEvent) return showToast("지난 정모는 조회만 할 수 있어요.", "amber");
     const confirmedRows = rows.filter((row) => row.type === ATTENDANCE_VOTE.confirmed);
@@ -204,6 +224,14 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
       <Card className="rounded-[24px] border-baeruri-border shadow-sm">
         <CardContent className="p-6">
           {!canMutateSelectedEvent && canManage ? <p className="mb-4 rounded-2xl bg-baeruri-lavender px-4 py-3 text-xs leading-5 text-baeruri-secondary">{selectedEvent && isPastOperatorMeeting(selectedEvent) ? "지난 정모는 조회 전용입니다." : "QA 화면 미리보기입니다. 실제 출석관리 권한이 없어 저장 작업은 비활성화됩니다."}</p> : null}
+          {canManage && onManageAttendance ? <div className="mb-4 grid grid-cols-2 gap-2">
+            <button type="button" disabled={!canMutateSelectedEvent || attendanceSaving}
+              onClick={() => setAddMemberOpen(true)}
+              className="min-h-12 rounded-xl border border-baeruri-pink bg-baeruri-pink-soft px-3 text-sm font-bold text-baeruri-pink disabled:opacity-40">+ 모임원 추가</button>
+            <button type="button" disabled={!canMutateSelectedEvent || attendanceSaving || !onOpenGuest}
+              onClick={() => onOpenGuest?.(selectedEvent.id)}
+              className="min-h-12 rounded-xl border border-baeruri-border bg-white px-3 text-sm font-bold text-baeruri-secondary disabled:opacity-40">+ 게스트 추가</button>
+          </div> : null}
           <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex flex-wrap gap-2">{["전체", "회원 참가자", "게스트 참가자", "대기자", "불참자", "취소자"].map((item) => <Button key={item} onClick={() => setFilter(item)} variant="outline" className={`rounded-full ${filter === item ? "border-baeruri-pink bg-baeruri-pink-soft text-baeruri-pink" : ""}`}>{item}</Button>)}</div>{canManage ? <Button disabled={attendanceSaving || !canMutateSelectedEvent} onClick={markAllPresent} className="rounded-full bg-baeruri-pink text-white disabled:opacity-50">{attendanceSaving ? "저장 중" : "확정자 전체 출석"}</Button> : null}</div>
 
           {operatorPartnersEnabled ? <PreferredPartnerRequestList directory={operatorPartnerDirectory} /> : null}
@@ -260,6 +288,11 @@ export function AttendanceManage({ members, events, votes, setVotes, attendance,
           </div>
         </CardContent>
       </Card>
+      {addMemberOpen && canMutateSelectedEvent && selectedEvent && onManageAttendance ? <OperatorMemberAddSheet
+        key={selectedEvent.id} meeting={selectedEvent} members={members}
+        votes={votes} attendanceTypes={attendanceTypes} saving={attendanceSaving}
+        onSave={addMembersToMeeting} onClose={() => setAddMemberOpen(false)}
+      /> : null}
       <OperatorPreferredPartnerDialog
         open={Boolean(activePartnerRequester)}
         requester={activePartnerRequester}
