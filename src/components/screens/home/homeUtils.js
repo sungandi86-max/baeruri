@@ -26,6 +26,23 @@ export function getMobileSchedule(events) {
   return { weeklyEvent, nextEvent };
 }
 
+export function getThreeWeekMeetingSlots(events, referenceDate = new Date()) {
+  const start = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  start.setDate(start.getDate() - start.getDay()); // Sunday start; Saturday meeting is the end of each week.
+  const active = [...events].filter((event) => event?.date && event.status !== "cancelled");
+  return ["이번 주", "다음 주", "다다음 주"].map((label, index) => {
+    const weekStart = new Date(start);
+    weekStart.setDate(start.getDate() + index * 7);
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekStart.getDate() + 7);
+    const event = active.filter((candidate) => {
+      const day = new Date(`${candidate.date}T00:00:00`);
+      return !Number.isNaN(day.getTime()) && day >= weekStart && day < weekEnd;
+    }).sort((a,b) => String(a.date).localeCompare(String(b.date)))[0] || null;
+    return { label, event };
+  });
+}
+
 export function formatMeetingDate(event, includeYear = false) {
   if (!event?.date) return "";
   const date = new Date(`${event.date}T00:00:00`);
