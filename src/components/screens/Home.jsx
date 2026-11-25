@@ -23,12 +23,14 @@ const quickMenus = [
 const GUEST_SEAT_STATUSES = new Set(["selected", "approved", "attended"]);
 const GUEST_UNPAID_STATUSES = new Set(["selected", "approved"]);
 
-export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, attendanceRows = [], onSubmitAttendance = null, onUpdateParticipantLevel = null, attendanceSaving = false, payments, onNavigate, onOpenEvent, onOpenChat, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
+export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, attendanceRows = [], onSubmitAttendance = null, onUpdateParticipantLevel = null, attendanceSaving = false, payments, onNavigate, onOpenEvent, onOpenChat, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [], memberManagement = null }) {
   const [homeActionBusy, setHomeActionBusy] = useState(false);
   const [preferencesEvent, setPreferencesEvent] = useState(null);
   const [homeActionMessage, setHomeActionMessage] = useState({});
   const [scheduleIndex, setScheduleIndex] = useState(0);
   const [memberSearch, setMemberSearch] = useState("");
+  const [rosterManageOpen, setRosterManageOpen] = useState(false);
+  const [rosterActionMessage, setRosterActionMessage] = useState("");
   const scheduleScroller = useRef(null);
   const meetingSlots = getThreeWeekMeetingSlots(events);
   const scrollScheduleTo = (index) => {
@@ -89,6 +91,22 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
   });
   const searchedRoster = roster.filter((member) => [member.name, member.nick, member.level]
     .some((value) => String(value || "").toLocaleLowerCase().includes(memberSearch.trim().toLocaleLowerCase())));
+  const managementEnabled = Boolean(adminMode && memberManagement?.canManage);
+  const updateRosterRole = async (member, isOperator) => {
+    if (!managementEnabled || String(member.id) === String(memberManagement.memberId)) return;
+    const nextRole = isOperator ? "회원" : "운영진";
+    if (!window.confirm(`${member.name}님의 권한을 ${nextRole}(으)로 변경할까요?`)) return;
+    setRosterActionMessage("");
+    const result = await memberManagement.updateRole(member.id, nextRole);
+    setRosterActionMessage(result ? `${member.name}님의 권한을 변경했어요.` : "권한 변경에 실패했어요. 잠시 후 다시 확인해주세요.");
+  };
+  const expelRosterMember = async (member) => {
+    if (!managementEnabled || String(member.id) === String(memberManagement.memberId)) return;
+    if (!window.confirm(`${member.name}님을 모임에서 강퇴할까요?\n참석·경기·회비 기록은 보존하고 앱 접근 권한을 회수합니다.`)) return;
+    setRosterActionMessage("");
+    const ok = await memberManagement.expel(member.id);
+    setRosterActionMessage(ok ? `${member.name}님을 강퇴 처리했어요.` : "강퇴하지 못했어요. 아래 안내를 확인해주세요.");
+  };
   const canManageSchedule = visibleTabNames.includes("일정등록");
   const supabaseGuestApplications = adminMode && currentMember?.supabaseMember ? homeGuestApplications.applications : [];
   const operatorWeeklySummary = weeklySummary && adminMode && currentMember?.supabaseMember ? {
@@ -193,16 +211,78 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
         </section>
 
         {adminMode ? <section className="mt-4" aria-label="모임인원">
-          <div className="flex items-center justify-between"><h2 className="text-lg font-semibold">모임인원 ({roster.length})</h2>{visibleTabNames.includes("회원") ? <button type="button" onClick={()=>onNavigate("회원")} className="flex min-h-11 items-center gap-1 text-sm font-medium text-[#6B7280]"><Icon name="users" size={16}/>관리</button> : null}</div>
-          <label className="mt-2 flex h-[50px] items-center gap-1.5 rounded-[20px] border border-[#DDDDDD] bg-[#F6F6F6] px-3"><Icon name="search" size={24} className="text-[#888888]"/><input aria-label="모임 인원 검색" placeholder="모임 인원 검색" value={memberSearch} onChange={e=>setMemberSearch(e.target.value)} className="min-w-0 flex-1 bg-transparent text-[16px] outline-none"/></label>
-          <div className="mt-3 space-y-1">{searchedRoster.map(m=>{
-            const roles=[m.supabaseMember?.role,...(Array.isArray(m.role)?m.role:[m.role])];
-            const role=m.isRepresentativeOperator || roles.includes("representative_operator") || roles.includes("대표운영진") ? "모임장" : roles.includes("운영진") || roles.includes("operator") ? "운영진" : "";
-            const year=Number(String(m.birthDate || m.supabaseMember?.birth_date || m.birthYear || "").slice(0,4));
-            const age=year>=1900 && year<=new Date().getFullYear() ? `${Math.floor((new Date().getFullYear()-year)/10)*10}대` : "";
-            return <div key={m.id} className="flex min-h-[61px] items-center gap-4 py-2"><span className="flex h-11 w-11 shrink-0 items-center justify-center">{m.profileImage ? <img src={m.profileImage} alt="" className="h-10 w-10 rounded-full object-cover"/> : <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#A7A7A7] text-white"><Icon name="user" size={20}/></span>}</span><div className="min-w-0"><div className="flex flex-wrap items-center gap-1.5"><strong className="text-base leading-5">{m.name}</strong>{role ? <span className="rounded-full bg-[#FFF1F4] px-2 py-1 text-xs font-medium text-[#FF6375]">{role}</span>:null}</div><p className="mt-0.5 text-[13px] leading-4 text-[#6B7280]">{[m.genderCode === "female" || m.gender === "여" || m.gender === "female" ? "여" : m.genderCode === "male" || m.gender === "남" || m.gender === "male" ? "남" : "", age, m.level].filter(Boolean).join(" · ")}</p></div></div>;
-          })}{!searchedRoster.length ? <p className="rounded-xl bg-white px-4 py-6 text-center text-sm text-baeruri-secondary">검색 결과가 없어요.</p> : null}</div>
-          {canManageSchedule ? <div className="sticky bottom-3 flex justify-end pointer-events-none"><button type="button" aria-label="정모 수동 추가" onClick={()=>onNavigate("일정등록")} className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FF6375] text-[#FFCCD3] shadow-md"><Icon name="edit" size={30}/></button></div> : null}
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold">모임인원 ({roster.length})</h2>
+            {managementEnabled ? <button type="button" onClick={() => { setRosterManageOpen((open) => !open); setRosterActionMessage(""); }}
+              aria-expanded={rosterManageOpen}
+              className={`flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold ${rosterManageOpen ? "bg-baeruri-pink-soft text-baeruri-pink" : "text-[#6B7280]"}`}>
+              <Icon name="users" size={16}/>{rosterManageOpen ? "관리 완료" : "관리"}
+            </button> : visibleTabNames.includes("회원") ? <button type="button" onClick={() => onNavigate("회원")} className="flex min-h-11 items-center gap-1 text-sm text-[#6B7280]"><Icon name="users" size={16}/>회원 목록</button> : null}
+          </div>
+          <label className="mt-2 flex h-[50px] items-center gap-1.5 rounded-[20px] border border-[#DDDDDD] bg-[#F6F6F6] px-3">
+            <Icon name="search" size={24} className="text-[#888888]"/>
+            <input aria-label="모임 인원 검색" placeholder="모임 인원 검색" value={memberSearch}
+              onChange={(event)=>setMemberSearch(event.target.value)}
+              className="min-w-0 flex-1 bg-transparent text-[16px] outline-none"/>
+          </label>
+          {rosterManageOpen ? <p className="mt-3 text-xs leading-5 text-baeruri-secondary">운영진 임명·해제와 강퇴는 실제 회원 권한을 변경해요. 본인과 모임장은 보호되며, 강퇴 시 기존 기록은 보존돼요.</p> : null}
+          {(rosterActionMessage || (rosterManageOpen && memberManagement?.error)) ? <p role="status" className="mt-2 rounded-xl bg-baeruri-background px-3 py-2 text-xs leading-5">
+            {memberManagement?.error || rosterActionMessage}
+          </p> : null}
+          <div className="mt-3 space-y-1">
+            {searchedRoster.map((member, idx) => {
+              const roles = [member.supabaseMember?.role, ...(Array.isArray(member.role) ? member.role : [member.role])];
+              const isLeader = Boolean(member.isRepresentativeOperator || roles.includes("representative_operator") || roles.includes("대표운영진"));
+              const isOperator = isLeader || roles.includes("operator") || roles.includes("운영진");
+              const role = isLeader ? "모임장" : isOperator ? "운영진" : "";
+              const birthYear = Number(String(member.birthDate || member.supabaseMember?.birth_date || member.birthYear || "").slice(0,4));
+              const ageGroup = birthYear >= 1900 && birthYear <= new Date().getFullYear()
+                ? `${Math.floor((new Date().getFullYear() - birthYear) / 10) * 10}` : "";
+              const gender = member.genderCode === "female" || ["여","female"].includes(member.gender) ? "여"
+                : member.genderCode === "male" || ["남","male"].includes(member.gender) ? "남" : "";
+              const detail = [gender, `${ageGroup}${member.level || ""}`].filter(Boolean).join(" ");
+              const self = String(member.id) === String(memberManagement?.memberId);
+              const roleBusy = memberManagement?.savingRoleMemberIds?.some((id) => String(id) === String(member.id));
+              const expelBusy = memberManagement?.expellingMemberIds?.some((id) => String(id) === String(member.id));
+              const disabled = self || isLeader || roleBusy || expelBusy;
+              const last = searchedRoster[idx-1];
+              const lastRoles = last ? [last.supabaseMember?.role, ...(Array.isArray(last.role) ? last.role : [last.role])] : [];
+              const lastOperator = last && (last.isRepresentativeOperator || lastRoles.some((value) => ["representative_operator","대표운영진","operator","운영진"].includes(value)));
+              const heading = rosterManageOpen && (idx === 0 || Boolean(lastOperator) !== Boolean(isOperator)) ? (isOperator ? "운영진 임명 회원" : "일반 회원") : null;
+              return <React.Fragment key={member.id}>
+                {heading ? <h3 className="px-1 pb-1 pt-4 text-sm font-bold">{heading}</h3> : null}
+                <div className="flex min-h-[61px] items-center gap-2 py-2">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center">
+                    {member.profileImage ? <img src={member.profileImage} alt="" className="h-10 w-10 rounded-full object-cover"/> : <span className="h-10 w-10 rounded-full bg-[#A7A7A7]"/>}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <strong className="truncate text-base leading-5">{member.name}</strong>
+                      {role ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-2 py-1 text-[10px] font-semibold text-[#FF6375]">{role}</span> : null}
+                    </div>
+                    <p className="mt-0.5 text-[13px] leading-4 text-[#6B7280]">{detail || "급수 미입력"}</p>
+                  </div>
+                  {rosterManageOpen && managementEnabled ? <div className="flex shrink-0 gap-1">
+                    <button type="button" disabled={disabled} onClick={() => void updateRosterRole(member, isOperator)}
+                      className={`min-h-10 rounded-lg border px-2 text-[11px] font-semibold disabled:opacity-40 ${isOperator ? "border-[#FF6375] bg-white text-[#FF6375]" : "border-[#FF6375] bg-[#FF6375] text-white"}`}>
+                      {isOperator ? "운영진해제" : "운영진임명"}
+                    </button>
+                    <button type="button" disabled={disabled} onClick={() => void expelRosterMember(member)}
+                      className="min-h-10 rounded-lg bg-[#808080] px-2 text-[11px] font-semibold text-white disabled:opacity-40">강퇴</button>
+                  </div> : null}
+                </div>
+              </React.Fragment>;
+            })}
+            {!searchedRoster.length ? <p className="rounded-xl bg-white px-4 py-6 text-center text-sm text-baeruri-secondary">검색 결과가 없어요.</p> : null}
+          </div>
+          {rosterManageOpen && managementEnabled ? <button type="button" onClick={() => onNavigate("회원")}
+            className="mt-3 min-h-11 w-full rounded-xl border border-baeruri-border text-sm font-semibold text-baeruri-secondary">전체 회원 관리 화면</button> : null}
+          {!rosterManageOpen && canManageSchedule ? <div className="sticky bottom-3 flex justify-end pointer-events-none">
+            <button type="button" aria-label="정모 수동 추가" onClick={() => onNavigate("일정등록")}
+              className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FF6375] text-[#FFCCD3] shadow-md">
+              <Icon name="edit" size={30}/>
+            </button>
+          </div> : null}
         </section> : null}
         {openTournament ? <OpenTournamentCard tournament={openTournament} onApply={openTournamentApplication} /> : null}
 
