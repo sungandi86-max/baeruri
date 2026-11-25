@@ -41,7 +41,7 @@ function formatTournamentDate(value) {
   return new Date(year, month - 1, day).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
-export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onOpenEvent, onQuickAttendance, quickAttendanceBusy = false, quickAttendanceMessage = "", quickAttendanceEnabled = false, isGuestMember = false, weekLabel = "이번 주" }) {
+export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onOpenEvent, onQuickAttendance, onEditPreferences = null, quickAttendanceBusy = false, quickAttendanceMessage = "", quickAttendanceEnabled = false, isGuestMember = false, weekLabel = "이번 주" }) {
   const attendanceLabel = viewerKnown ? getHomeAttendanceLabel(viewerVote, viewerOnsiteStatus, viewerAttendanceType) : null;
   const total = summary.joinedIds.length;
   const guests = Math.min(summary.guests, total);
@@ -71,6 +71,7 @@ export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, v
         </div>
         {Number(event.capacity) > 0 ? <div role="progressbar" aria-label="정모 참석 신청 비율" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-rose-200 sm:mt-3"><div className="h-full rounded-full bg-baeruri-pink" style={{ width: `${progress}%` }}/></div> : null}
         <button type="button" onClick={quickAction} disabled={quickAttendanceBusy} className={`pointer-events-auto relative z-20 mt-3 min-h-12 w-full rounded-xl px-4 text-center text-sm font-bold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink focus-visible:ring-offset-2 disabled:opacity-50 ${activeApplication && !isGuestMember ? "border border-baeruri-pink bg-white text-baeruri-pink" : "bg-baeruri-pink text-white"}`}>{buttonLabel}</button>
+        {activeApplication && !isGuestMember && onEditPreferences ? <button type="button" onClick={onEditPreferences} disabled={quickAttendanceBusy} className="pointer-events-auto relative z-20 mt-2 min-h-10 w-full rounded-xl border border-baeruri-pink bg-white px-3 text-xs font-semibold text-baeruri-pink disabled:opacity-50">급수·파트너 수정</button> : null}
         {quickAttendanceMessage ? <p role="status" className="mt-2 break-keep text-xs font-semibold text-baeruri-secondary">{quickAttendanceMessage}</p> : null}
         {!quickAttendanceEnabled && !isGuestMember ? <p className="mt-2 text-xs text-baeruri-secondary">참석 버튼을 누르면 정모 상세에서 신청할 수 있어요.</p> : null}
         <h4 className="mt-3.5 font-baeruri-display text-base sm:mt-5">회원 현황</h4>
