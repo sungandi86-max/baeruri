@@ -9,6 +9,7 @@ import { useMeetingGuestPayments } from "../../hooks/useMeetingGuestPayments";
 import { useOpenTournament } from "../../hooks/useOpenTournament";
 import { buildTournamentApplicationUrl } from "../../services/tournamentEntries";
 import { PinnedAnnouncementCard } from "../announcements/PinnedAnnouncementCard";
+import { HomeMeetingPreferencesSheet } from "./home/HomeMeetingPreferencesSheet";
 import { DashboardRow, DesktopEventRow, DesktopMenuRow, EmptyMeeting, MeetingLoading, MobileOperatorSummary, MobileWeeklyMeeting, MyStatus, NextMeeting, OpenTournamentCard, ProfileCompletionNotice } from "./home/HomeSections";
 import { getDday, getEventSummary, getHomeEvents, getMobileSchedule, getSessionViewerMemberId, getThreeWeekMeetingSlots, isViewerInPartnerRequest } from "./home/homeUtils";
 
@@ -22,8 +23,9 @@ const quickMenus = [
 const GUEST_SEAT_STATUSES = new Set(["selected", "approved", "attended"]);
 const GUEST_UNPAID_STATUSES = new Set(["selected", "approved"]);
 
-export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, onSubmitAttendance = null, attendanceSaving = false, payments, onNavigate, onOpenEvent, onOpenChat, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
+export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, attendanceRows = [], onSubmitAttendance = null, onUpdateParticipantLevel = null, attendanceSaving = false, payments, onNavigate, onOpenEvent, onOpenChat, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
   const [homeActionBusy, setHomeActionBusy] = useState(false);
+  const [preferencesEvent, setPreferencesEvent] = useState(null);
   const [homeActionMessage, setHomeActionMessage] = useState({});
   const [scheduleIndex, setScheduleIndex] = useState(0);
   const scheduleScroller = useRef(null);
@@ -94,7 +96,11 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
     const targetVote = votes?.[targetEvent.id]?.[viewerMember.id] || null;
     const active = ["attending", "waiting"].includes(targetAttendanceType)
       || (!targetAttendanceType && isActiveApplication(targetVote));
-    const nextType = active ? "cancelled" : "attending";
+    if (!active) {
+      setPreferencesEvent(targetEvent);
+      return;
+    }
+    const nextType = "cancelled";
     // A check-in is a separate on-site operation; do not reset it from Home.
     if (active && attendance[`${targetEvent.id}-${viewerMember.id}`] === "출석") {
       setHomeActionMessage((current) => ({ ...current, [targetEvent.id]: "현장 출석 중에는 홈에서 취소할 수 없어요. 운영진에게 문의해주세요." }));
@@ -144,6 +150,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
                   viewerMember={viewerMember}
                   onOpenEvent={onOpenEvent}
                   onQuickAttendance={() => handleQuickAttendance(event)}
+                  onEditPreferences={() => setPreferencesEvent(event)}
                   quickAttendanceBusy={homeActionBusy || attendanceSaving}
                   quickAttendanceMessage={homeActionMessage[event.id] || ""}
                   quickAttendanceEnabled={Boolean(currentMember?.supabaseMember && viewerMember && onSubmitAttendance)}
@@ -180,6 +187,20 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
         ) : null}
 
       </div>
+
+      {preferencesEvent && viewerMember && currentMember?.supabaseMember && onSubmitAttendance ? (
+        <HomeMeetingPreferencesSheet
+          key={preferencesEvent.id}
+          meeting={preferencesEvent}
+          member={viewerMember}
+          attendanceRow={attendanceRows.find((row) => String(row.meeting_id) === String(preferencesEvent.id) && String(row.member_id) === String(viewerMember.id))}
+          hasApplication={["attending", "waiting"].includes(attendanceTypes?.[preferencesEvent.id]?.[viewerMember.id]) || isActiveApplication(votes?.[preferencesEvent.id]?.[viewerMember.id])}
+          onSubmitAttendance={onSubmitAttendance}
+          onUpdateParticipantLevel={onUpdateParticipantLevel}
+          onSaved={(meetingId, message) => setHomeActionMessage((current) => ({ ...current, [meetingId]: message }))}
+          onClose={() => setPreferencesEvent(null)}
+        />
+      ) : null}
 
       <div className="hidden space-y-8 min-[1200px]:block">
         <section className="flex items-end justify-between">
