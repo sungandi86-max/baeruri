@@ -106,9 +106,9 @@ begin
     raise exception 'GUEST_INVITE_OWN_APPLICATION_REQUIRED' using errcode='42501';
   end if;
   if p_name is null or char_length(btrim(p_name)) not between 2 and 40
-    or p_gender not in ('female','male')
-    or p_level not in ('S','A','B','C','D','E')
-    or p_age_group not in ('10대','20대','30대','40대','50대','60대','70대 이상')
+    or p_gender is null or p_gender not in ('female','male')
+    or p_level is null or p_level not in ('S','A','B','C','D','E')
+    or p_age_group is null or p_age_group not in ('10대','20대','30대','40대','50대','60대','70대 이상')
     or p_partner_version is null or p_partner_version < 0
   then raise exception 'GUEST_INVITE_PROFILE_REQUIRED' using errcode='22023'; end if;
   select * into prior from public.meeting_partner_requests r
