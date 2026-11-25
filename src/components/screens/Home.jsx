@@ -127,8 +127,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
         <section aria-labelledby="weekly-meeting-title">
           <h2 id="weekly-meeting-title" className="sr-only">이번 정모</h2>
           {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
-          <div className="mt-2 flex items-center justify-between gap-3 px-1">
-            <span className="text-xs font-semibold text-baeruri-secondary">좌우로 넘겨 3주 정모 확인</span>
+          <div className="mt-2 flex items-center justify-end gap-3 px-1">
             <div className="flex items-center gap-1">
               <button type="button" onClick={() => scrollScheduleTo(scheduleIndex - 1)} disabled={scheduleIndex === 0} aria-label="이전 주 정모" className="min-h-10 rounded-xl border border-baeruri-border bg-white px-3 text-sm disabled:opacity-30">〈</button>
               <button type="button" onClick={() => scrollScheduleTo(scheduleIndex + 1)} disabled={scheduleIndex === 2} aria-label="다음 주 정모" className="min-h-10 rounded-xl border border-baeruri-border bg-white px-3 text-sm disabled:opacity-30">〉</button>
