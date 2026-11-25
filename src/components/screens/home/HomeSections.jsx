@@ -41,7 +41,7 @@ function formatTournamentDate(value) {
   return new Date(year, month - 1, day).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
-export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onOpenEvent, onQuickAttendance, quickAttendanceBusy = false, quickAttendanceMessage = "", quickAttendanceEnabled = false, isGuestMember = false }) {
+export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onOpenEvent, onQuickAttendance, quickAttendanceBusy = false, quickAttendanceMessage = "", quickAttendanceEnabled = false, isGuestMember = false, weekLabel = "이번 주" }) {
   const attendanceLabel = viewerKnown ? getHomeAttendanceLabel(viewerVote, viewerOnsiteStatus, viewerAttendanceType) : null;
   const total = summary.joinedIds.length;
   const guests = Math.min(summary.guests, total);
@@ -55,14 +55,14 @@ export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, v
   const openDetail = () => onOpenEvent(event.id, "운동정보");
   const quickAction = () => onQuickAttendance?.();
   return (
-    <section aria-labelledby="featured-meeting-heading" className="relative mt-3 rounded-[22px] border border-rose-200 bg-rose-50/50 p-4">
+    <section aria-labelledby={`featured-meeting-heading-${event.id}`} className="relative mt-3 rounded-[22px] border border-rose-200 bg-rose-50/50 p-4">
       <button type="button" aria-label={`${event.title || "이번 정모"} 상세 보기`} onClick={openDetail} className="absolute inset-0 z-0 rounded-[22px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink" />
       <div className="pointer-events-none relative z-10">
         <div className="flex min-h-11 items-center justify-between gap-3">
-          <span className="font-semibold text-baeruri-pink">이번 정모</span>
+          <span className="font-semibold text-baeruri-pink">{weekLabel} 정모</span>
           <Icon name="chevronRight" size={18} className="text-baeruri-pink" />
         </div>
-        <h3 id="featured-meeting-heading" className="mt-2 font-baeruri-display break-keep text-xl">{event.title || formatMeetingDateLong(event) + " 정모"}</h3>
+        <h3 id={`featured-meeting-heading-${event.id}`} className="mt-2 font-baeruri-display break-keep text-xl">{event.title || formatMeetingDateLong(event) + " 정모"}</h3>
         <p className="mt-3 flex items-center gap-2 text-sm text-baeruri-secondary"><Icon name="clock" size={16}/>{event.start || "시간 확인 중"} ~ {event.end || "시간 확인 중"}</p>
         <p className="mt-2 flex items-center gap-2 text-sm text-baeruri-secondary"><Icon name="pin" size={16}/>{event.place || "장소 확인 중"}</p>
         <div className="mt-4 flex items-center justify-between gap-2">
