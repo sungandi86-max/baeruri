@@ -208,7 +208,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
 
         {currentMember && (!currentMember.birthDate || !currentMember.genderCode) ? <ProfileCompletionNotice onNavigate={onNavigate} /> : null}
 
-        {viewerMember ? (
+        {viewerMember && !adminMode ? (
           <MyStatus
             event={viewerStatusEvent}
             member={viewerMember}
