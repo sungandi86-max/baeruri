@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useLocalStorageState } from "../../hooks/useLocalStorage";
 import { getBaeruriMemberType } from "../../utils/baeruriFees";
 import { isActiveApplication } from "../../utils/attendance";
@@ -10,7 +10,7 @@ import { useOpenTournament } from "../../hooks/useOpenTournament";
 import { buildTournamentApplicationUrl } from "../../services/tournamentEntries";
 import { PinnedAnnouncementCard } from "../announcements/PinnedAnnouncementCard";
 import { DashboardRow, DesktopEventRow, DesktopMenuRow, EmptyMeeting, MeetingLoading, MobileOperatorSummary, MobileWeeklyMeeting, MyStatus, NextMeeting, OpenTournamentCard, ProfileCompletionNotice } from "./home/HomeSections";
-import { getDday, getEventSummary, getHomeEvents, getMobileSchedule, getSessionViewerMemberId, isViewerInPartnerRequest } from "./home/homeUtils";
+import { getDday, getEventSummary, getHomeEvents, getMobileSchedule, getSessionViewerMemberId, getThreeWeekMeetingSlots, isViewerInPartnerRequest } from "./home/homeUtils";
 
 const quickMenus = [
   { title: "정모", tab: "현장모드", icon: "calendar" },
@@ -24,7 +24,16 @@ const GUEST_UNPAID_STATUSES = new Set(["selected", "approved"]);
 
 export function Home({ members, events, eventsLoading = false, eventsErrorMessage = "", votes, attendance, attendanceTypes = {}, onSubmitAttendance = null, attendanceSaving = false, payments, onNavigate, onOpenEvent, onOpenChat, onOpenGuest, onOpenAnnouncement, onCreateAnnouncement, pinnedAnnouncement = null, adminMode, viewerMemberId = null, currentMember = null, visibleTabs = [] }) {
   const [homeActionBusy, setHomeActionBusy] = useState(false);
-  const [homeActionMessage, setHomeActionMessage] = useState("");
+  const [homeActionMessage, setHomeActionMessage] = useState({});
+  const [scheduleIndex, setScheduleIndex] = useState(0);
+  const scheduleScroller = useRef(null);
+  const meetingSlots = getThreeWeekMeetingSlots(events);
+  const scrollScheduleTo = (index) => {
+    const target = Math.min(Math.max(index, 0), meetingSlots.length - 1);
+    const element = scheduleScroller.current;
+    if (element) element.scrollTo({ left: element.clientWidth * target, behavior: "smooth" });
+    setScheduleIndex(target);
+  };
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
   const [partnerRequests] = useLocalStorageState("funcock-partner-requests", []);
   const homeEvents = getHomeEvents(events);
@@ -71,38 +80,40 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
       && !weeklyPaymentRows.some((payment) => String(payment.member_id) === String(application.member_id) && payment.paid)).length
     : weeklyPaymentRows.filter((payment) => !payment.paid).length;
   const desktopMenus = quickMenus.filter((menu) => visibleTabNames.includes(menu.tab) || (!adminMode && menu.title === "정모"));
-  const handleQuickAttendance = async () => {
-    if (!viewerStatusEvent || homeActionBusy || attendanceSaving) return;
+  const handleQuickAttendance = async (targetEvent) => {
+    if (!targetEvent || homeActionBusy || attendanceSaving) return;
     if (!currentMember?.supabaseMember || !viewerMember || !onSubmitAttendance) {
-      onOpenEvent(viewerStatusEvent.id, "참가자");
+      onOpenEvent(targetEvent.id, "참가자");
       return;
     }
     if (getBaeruriMemberType(viewerMember) === "게스트") {
-      onOpenGuest(viewerStatusEvent.id);
+      onOpenGuest(targetEvent.id);
       return;
     }
-    const active = ["attending", "waiting"].includes(viewerAttendanceType)
-      || (!viewerAttendanceType && isActiveApplication(viewerVote));
+    const targetAttendanceType = attendanceTypes?.[targetEvent.id]?.[viewerMember.id] || null;
+    const targetVote = votes?.[targetEvent.id]?.[viewerMember.id] || null;
+    const active = ["attending", "waiting"].includes(targetAttendanceType)
+      || (!targetAttendanceType && isActiveApplication(targetVote));
     const nextType = active ? "cancelled" : "attending";
     // A check-in is a separate on-site operation; do not reset it from Home.
-    if (active && attendance[`${viewerStatusEvent.id}-${viewerMember.id}`] === "출석") {
-      setHomeActionMessage("현장 출석 중에는 홈에서 취소할 수 없어요. 운영진에게 문의해주세요.");
+    if (active && attendance[`${targetEvent.id}-${viewerMember.id}`] === "출석") {
+      setHomeActionMessage((current) => ({ ...current, [targetEvent.id]: "현장 출석 중에는 홈에서 취소할 수 없어요. 운영진에게 문의해주세요." }));
       return;
     }
     setHomeActionBusy(true);
-    setHomeActionMessage("");
+    setHomeActionMessage((current) => ({ ...current, [targetEvent.id]: "" }));
     try {
       const result = await onSubmitAttendance({
-        meetingId: viewerStatusEvent.id,
+        meetingId: targetEvent.id,
         attendanceType: nextType,
         participantLevel: nextType === "attending" ? (viewerMember.level || "C") : null,
       });
       if (!result?.ok) {
-        setHomeActionMessage(result?.message || "참석 상태를 저장하지 못했어요.");
+        setHomeActionMessage((current) => ({ ...current, [targetEvent.id]: result?.message || "참석 상태를 저장하지 못했어요." }));
       } else {
-        setHomeActionMessage(nextType === "cancelled" ? "참석을 취소했어요."
+        setHomeActionMessage((current) => ({ ...current, [targetEvent.id]: nextType === "cancelled" ? "참석을 취소했어요."
           : result.row?.attendance_type === "waiting" ? "정원이 가득 차 대기로 신청됐어요."
-          : "참석 신청이 완료됐어요.");
+          : "참석 신청이 완료됐어요." }));
       }
     } finally {
       setHomeActionBusy(false);
@@ -116,23 +127,45 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
         <section aria-labelledby="weekly-meeting-title">
           <h2 id="weekly-meeting-title" className="sr-only">이번 정모</h2>
           {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
-          {viewerStatusEvent ? (
-            <MobileWeeklyMeeting
-              event={viewerStatusEvent}
-              summary={viewerStatusEvent === weeklyEvent ? weeklySummary : nextSummary}
-              viewerKnown={Boolean(viewerMember)}
-              viewerVote={effectiveViewerMemberId == null ? null : votes[viewerStatusEvent.id]?.[effectiveViewerMemberId]}
-              viewerOnsiteStatus={effectiveViewerMemberId == null ? null : attendance?.[`${viewerStatusEvent.id}-${effectiveViewerMemberId}`]}
-              viewerAttendanceType={effectiveViewerMemberId == null ? null : attendanceTypes?.[viewerStatusEvent.id]?.[effectiveViewerMemberId]}
-              viewerMember={viewerMember}
-              onOpenEvent={onOpenEvent}
-              onQuickAttendance={handleQuickAttendance}
-              quickAttendanceBusy={homeActionBusy || attendanceSaving}
-              quickAttendanceMessage={homeActionMessage}
-              quickAttendanceEnabled={Boolean(currentMember?.supabaseMember && viewerMember && onSubmitAttendance)}
-              isGuestMember={Boolean(viewerMember && getBaeruriMemberType(viewerMember) === "게스트")}
-            />
-          ) : eventsLoading ? <MeetingLoading /> : <EmptyMeeting onNavigate={onNavigate} canManageSchedule={canManageSchedule} />}
+          <div className="mt-2 flex items-center justify-between gap-3 px-1">
+            <span className="text-xs font-semibold text-baeruri-secondary">좌우로 넘겨 3주 정모 확인</span>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => scrollScheduleTo(scheduleIndex - 1)} disabled={scheduleIndex === 0} aria-label="이전 주 정모" className="min-h-10 rounded-xl border border-baeruri-border bg-white px-3 text-sm disabled:opacity-30">〈</button>
+              <button type="button" onClick={() => scrollScheduleTo(scheduleIndex + 1)} disabled={scheduleIndex === 2} aria-label="다음 주 정모" className="min-h-10 rounded-xl border border-baeruri-border bg-white px-3 text-sm disabled:opacity-30">〉</button>
+            </div>
+          </div>
+          <div ref={scheduleScroller} onScroll={(event) => {
+            const element = event.currentTarget;
+            if (element.clientWidth) setScheduleIndex(Math.max(0, Math.min(2, Math.round(element.scrollLeft / element.clientWidth))));
+          }} className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth" aria-label="이번 주부터 다다음 주까지 정모 일정">
+            {meetingSlots.map(({ label, event }, index) => (
+              <div key={label} className="w-full min-w-0 shrink-0 snap-start">
+                {event ? <MobileWeeklyMeeting
+                  event={event}
+                  weekLabel={label}
+                  summary={getEventSummary(event, votes, guestDetails, members)}
+                  viewerKnown={Boolean(viewerMember)}
+                  viewerVote={effectiveViewerMemberId == null ? null : votes[event.id]?.[effectiveViewerMemberId]}
+                  viewerOnsiteStatus={effectiveViewerMemberId == null ? null : attendance?.[`${event.id}-${effectiveViewerMemberId}`]}
+                  viewerAttendanceType={effectiveViewerMemberId == null ? null : attendanceTypes?.[event.id]?.[effectiveViewerMemberId]}
+                  viewerMember={viewerMember}
+                  onOpenEvent={onOpenEvent}
+                  onQuickAttendance={() => handleQuickAttendance(event)}
+                  quickAttendanceBusy={homeActionBusy || attendanceSaving}
+                  quickAttendanceMessage={homeActionMessage[event.id] || ""}
+                  quickAttendanceEnabled={Boolean(currentMember?.supabaseMember && viewerMember && onSubmitAttendance)}
+                  isGuestMember={Boolean(viewerMember && getBaeruriMemberType(viewerMember) === "게스트")}
+                /> : <div className="mt-3 flex min-h-72 flex-col justify-center rounded-[22px] border border-baeruri-border bg-white p-6 text-center">
+                  <h3 className="font-baeruri-display text-lg">{label} 정모</h3>
+                  <p className="mt-3 text-sm text-baeruri-secondary">{eventsLoading ? "정모 일정 확인 중…" : "아직 개설되지 않은 정모예요."}</p>
+                  {canManageSchedule && !eventsLoading ? <button type="button" onClick={() => onNavigate("일정등록")} className="mt-4 min-h-12 rounded-xl bg-baeruri-pink px-4 text-sm font-bold text-white">정모 미리 개설하기</button> : null}
+                </div>}
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 flex justify-center gap-2" role="group" aria-label="정모 주차 선택">
+            {meetingSlots.map(({ label }, index) => <button key={label} type="button" onClick={() => scrollScheduleTo(index)} aria-label={`${label} 정모 보기`} aria-current={scheduleIndex === index ? "true" : undefined} className={`h-2.5 rounded-full transition-all ${scheduleIndex === index ? "w-7 bg-baeruri-pink" : "w-2.5 bg-baeruri-border"}`} />)}
+          </div>
         </section>
 
         {openTournament ? <OpenTournamentCard tournament={openTournament} onApply={openTournamentApplication} /> : null}
@@ -152,7 +185,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
             supabaseGuest={isSupabaseGuest}
           />
         ) : null}
-        {nextEvent ? <NextMeeting event={nextEvent} summary={nextSummary} onOpenEvent={onOpenEvent} /> : null}
+
       </div>
 
       <div className="hidden space-y-8 min-[1200px]:block">
