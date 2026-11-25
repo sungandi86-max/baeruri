@@ -46,6 +46,13 @@ export async function updateApprovedMemberRole(memberId, role) {
   return data;
 }
 
+export async function expelApprovedMember(memberId) {
+  if (!supabase) throw new Error("SUPABASE_NOT_CONFIGURED");
+  const { data, error } = await supabase.rpc("expel_approved_member", { target_member_id: memberId });
+  if (error) throw error;
+  return data;
+}
+
 export async function transferClubLeader(memberId) {
   if (!supabase) throw new Error("SUPABASE_NOT_CONFIGURED");
   const { data, error } = await supabase.rpc("transfer_club_leader", {

@@ -19,6 +19,7 @@ export function AppHomeRoute({
   viewerMemberId,
   authMember,
   visibleTabs,
+  memberManagement = null,
 }) {
   return (
     <Home
@@ -45,6 +46,7 @@ export function AppHomeRoute({
       viewerMemberId={viewerMemberId}
       currentMember={authMember}
       visibleTabs={visibleTabs}
+      memberManagement={memberManagement}
     />
   );
 }
