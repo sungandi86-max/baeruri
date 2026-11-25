@@ -121,6 +121,15 @@ function renderHomeRoute({ data, directories, navigation, viewer }) {
       viewerMemberId={viewer.viewerMemberId}
       authMember={viewer.viewMember || viewer.authMember}
       visibleTabs={data.visibleTabs}
+      memberManagement={{
+        canManage: Boolean(viewer.authMember && viewer.actualPermissions?.memberManage && data.membersViewSource === "supabase"),
+        memberId: viewer.authMember?.id,
+        savingRoleMemberIds: directories.members.savingRoleMemberIds,
+        expellingMemberIds: directories.members.expellingMemberIds,
+        updateRole: directories.members.updateMemberRole,
+        expel: directories.members.expelMember,
+        error: directories.members.mutationErrorMessage,
+      }}
     />
   );
 }
