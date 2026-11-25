@@ -43,7 +43,7 @@ function formatTournamentDate(value) {
 }
 
 export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onOpenEvent, onQuickAttendance, onEditPreferences = null, quickAttendanceBusy = false, quickAttendanceMessage = "", quickAttendanceEnabled = false, isGuestMember = false, weekLabel = "이번 주", operatorDesign = false, onOpenGuest = null }) {
-  const directory = useMeetingPartners({meetingId:event.id, enabled:Boolean(operatorDesign && quickAttendanceEnabled && viewerMember?.id)});
+  const directory = useMeetingPartners({meetingId:event.id, enabled:Boolean(operatorDesign && quickAttendanceEnabled && viewerMember?.id && !isGuestMember)});
   const ownRequest = directory.requests.find(row => String(row.requester_id) === String(viewerMember?.id));
   const partnerName = directory.participants.find(person => String(person.id) === String(ownRequest?.partner_id))?.name;
   const actualPartnerStatus = directory.ready ? (ownRequest?.partner_id ? partnerName || "신청함" : "신청 안함") : directory.error ? "확인 필요" : "확인 중";
