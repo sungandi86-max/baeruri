@@ -134,7 +134,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
   return (
     <>
       <div className="min-[1200px]:hidden">
-        <PinnedAnnouncementCard announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
+        <PinnedAnnouncementCard operatorDesign={adminMode} announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
         <section aria-labelledby="weekly-meeting-title">
           <h2 id="weekly-meeting-title" className={adminMode ? "mt-[18px] text-lg font-semibold leading-6" : "sr-only"}>{adminMode ? "정기모임" : "이번 정모"}</h2>
           {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
