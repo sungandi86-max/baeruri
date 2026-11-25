@@ -148,6 +148,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
                   event={event}
                   weekLabel={label}
                   operatorDesign={adminMode}
+                  onOpenGuest={adminMode ? onOpenGuest : null}
                   summary={getEventSummary(event, votes, guestDetails, members)}
                   viewerKnown={Boolean(viewerMember)}
                   viewerVote={effectiveViewerMemberId == null ? null : votes[event.id]?.[effectiveViewerMemberId]}
