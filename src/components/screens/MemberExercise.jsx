@@ -8,12 +8,13 @@ import { resolveMemberExerciseRows } from "./memberExerciseRows";
 import { Badge } from "../ui/Badge";
 import { EmptyState } from "../ui/EmptyState";
 import { Icon } from "../ui/Icon";
+import { MemberAttendanceCalendar } from "./member/MemberAttendanceCalendar";
 
 const GAME_RESULTS_STORAGE_KEY = "funcock-game-results";
 
 export { buildMemberExerciseRows, resolveMemberExerciseRows } from "./memberExerciseRows";
 
-export function MemberExercise({ member, events = [], members = [], gameResults: providedGameResults = null, courtMatches = [] }) {
+export function MemberExercise({ member, events = [], members = [], gameResults: providedGameResults = null, courtMatches = [], attendanceRows = [], onOpenEvent = null }) {
   const todayKst = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
   const todaysMeeting = events.find((event) => event?.date === todayKst && ["scheduled", "open"].includes(event?.status || "scheduled"));
   const participantDirectory = useParticipation({ meetingId: todaysMeeting?.id || null, enabled: Boolean(member?.supabaseMember && todaysMeeting?.id) });
@@ -34,6 +35,8 @@ export function MemberExercise({ member, events = [], members = [], gameResults:
         <h1 className="font-baeruri-display mt-1 text-[25px]">내 경기</h1>
         <p className="mt-2 break-keep text-sm leading-6 text-baeruri-secondary">{getMemberDisplayName(member)}님의 정모 경기 기록을 모아 보여줘요.</p>
       </header>
+
+      {member?.supabaseMember ? <MemberAttendanceCalendar events={events} attendanceRows={attendanceRows} memberId={member.id} onOpenEvent={onOpenEvent} /> : null}
 
       {todaysMeeting && member?.supabaseMember ? (
         <section aria-label="내 휴식 및 운동 종료">
