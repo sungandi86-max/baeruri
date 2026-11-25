@@ -2,7 +2,7 @@ import React from "react";
 import { formatAnnouncementDate } from "../../utils/announcements";
 import { Icon } from "../ui/Icon";
 
-export function PinnedAnnouncementCard({ announcement, canManage = false, onOpen, onCreate, onViewAll }) {
+export function PinnedAnnouncementCard({ announcement, canManage = false, onOpen, onCreate, onViewAll, operatorDesign = false }) {
   if (!announcement && !canManage) return null;
   if (!announcement) {
     return (
@@ -18,6 +18,13 @@ export function PinnedAnnouncementCard({ announcement, canManage = false, onOpen
     );
   }
 
+  if (operatorDesign) return (
+    <aside aria-label="Home 공지사항" className="flex min-h-14 items-center gap-1.5 rounded-xl border border-[#DDDDDD] bg-[#F6F6F6] px-3 py-1">
+      <button type="button" onClick={()=>onOpen(announcement.id)} className="flex min-h-12 min-w-0 flex-1 items-center gap-1.5 text-left"><Icon name="megaphone" size={24} className="shrink-0 text-[#A7A7A7]"/><span className="min-w-0 flex-1"><span className="block text-[11px] font-medium text-[#FF6375]">공지</span><strong className="block truncate text-sm font-semibold">{announcement.title}</strong></span><Icon name="chevronRight" size={16} className="shrink-0 text-[#9CA3AF]"/></button>
+      {canManage ? <button type="button" onClick={onCreate} aria-label="공지 작성" className="h-10 w-8 shrink-0 text-baeruri-pink"><Icon name="plus" size={16}/></button> : null}
+      <button type="button" onClick={onViewAll} aria-label="공지 전체 보기" className="h-10 w-8 shrink-0 text-baeruri-secondary"><Icon name="menu" size={16}/></button>
+    </aside>
+  );
   return (
     <aside aria-label="Home 공지사항" className="mb-4 flex min-h-14 items-center gap-2 rounded-[18px] border border-baeruri-pink-soft bg-white px-3 py-1.5 shadow-sm">
       <button type="button" onClick={() => onOpen(announcement.id)} className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">
