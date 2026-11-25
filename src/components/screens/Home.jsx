@@ -169,9 +169,9 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
   return (
     <>
       <div className="min-[1200px]:hidden">
-        <PinnedAnnouncementCard operatorDesign={adminMode} announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
+        <PinnedAnnouncementCard operatorDesign={true} announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
         <section aria-labelledby="weekly-meeting-title">
-          <h2 id="weekly-meeting-title" className={adminMode ? "mt-[18px] text-lg font-semibold leading-6" : "sr-only"}>{adminMode ? "정기모임" : "이번 정모"}</h2>
+          <h2 id="weekly-meeting-title" className="mt-[18px] text-lg font-semibold leading-6">정기모임</h2>
           {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
           <div ref={scheduleScroller} onScroll={(event) => {
             const element = event.currentTarget;
@@ -182,7 +182,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
                 {event ? <MobileWeeklyMeeting
                   event={event}
                   weekLabel={label}
-                  operatorDesign={adminMode}
+                  operatorDesign={true}
                   onOpenGuest={adminMode ? onOpenGuest : null}
                   summary={getEventSummary(event, votes, guestDetails, members)}
                   viewerKnown={Boolean(viewerMember)}
@@ -210,7 +210,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
           </div>
         </section>
 
-        {adminMode ? <section className="mt-4" aria-label="모임인원">
+        {currentMember ? <section className="mt-4" aria-label="모임인원">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">모임인원 ({roster.length})</h2>
             {managementEnabled ? <button type="button" onClick={() => { setRosterManageOpen((open) => !open); setRosterActionMessage(""); }}
@@ -288,7 +288,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
 
         {currentMember && (!currentMember.birthDate || !currentMember.genderCode) ? <ProfileCompletionNotice onNavigate={onNavigate} /> : null}
 
-        {viewerMember && !adminMode ? (
+        {viewerMember && !adminMode && !currentMember ? (
           <MyStatus
             event={viewerStatusEvent}
             member={viewerMember}
