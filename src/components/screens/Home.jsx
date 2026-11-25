@@ -156,7 +156,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               </div>
             ))}
           </div>
-          <div className="mt-3 flex justify-center gap-2" role="group" aria-label="정모 주차 선택">
+          <div className="mt-2 flex justify-center gap-2 sm:mt-3" role="group" aria-label="정모 주차 선택">
             {meetingSlots.map(({ label }, index) => <button key={label} type="button" onClick={() => scrollScheduleTo(index)} aria-label={`${label} 정모 보기`} aria-current={scheduleIndex === index ? "true" : undefined} className={`h-2.5 rounded-full transition-all ${scheduleIndex === index ? "w-7 bg-baeruri-pink" : "w-2.5 bg-baeruri-border"}`} />)}
           </div>
         </section>
