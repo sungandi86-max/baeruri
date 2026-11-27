@@ -2,6 +2,7 @@ import React from "react";
 import { useMeetingPartners } from "../../../hooks/useMeetingPartners";
 import { getBaeruriMemberType } from "../../../utils/baeruriFees";
 import { Icon } from "../../ui/Icon";
+import { Avatar } from "../../ui/Avatar";
 import { TOURNAMENT_EVENT_OPTIONS } from "../../../utils/tournaments";
 import { formatMeetingDate, formatMeetingDateLong, getDday, getHomeAttendanceLabel, getHomeGuestStatus } from "./homeUtils";
 
@@ -42,7 +43,7 @@ function formatTournamentDate(value) {
   return new Date(year, month - 1, day).toLocaleDateString("ko-KR", { year: "numeric", month: "2-digit", day: "2-digit" });
 }
 
-export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onOpenEvent, onQuickAttendance, onEditPreferences = null, quickAttendanceBusy = false, quickAttendanceMessage = "", quickAttendanceEnabled = false, isGuestMember = false, weekLabel = "이번 주", operatorDesign = false, onOpenGuest = null }) {
+export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown, viewerVote, viewerOnsiteStatus, viewerAttendanceType, viewerMember, onOpenEvent, onQuickAttendance, onEditPreferences = null, quickAttendanceBusy = false, quickAttendanceMessage = "", quickAttendanceEnabled = false, isGuestMember = false, weekLabel = "이번 주", operatorDesign = false, onOpenGuest = null }) {
   const directory = useMeetingPartners({meetingId:event.id, enabled:Boolean(operatorDesign && quickAttendanceEnabled && viewerMember?.id && !isGuestMember)});
   const ownRequest = directory.requests.find(row => String(row.requester_id) === String(viewerMember?.id));
   const partnerName = directory.participants.find(person => String(person.id) === String(ownRequest?.partner_id))?.name;
@@ -60,18 +61,26 @@ export function MobileWeeklyMeeting({ event, summary, viewerKnown, viewerVote, v
   const openDetail = () => onOpenEvent(event.id, "운동정보");
   const quickAction = () => onQuickAttendance?.();
   if (operatorDesign) return (
-    <section className="relative mt-3 rounded-[22px] border border-[#E2E2E2] bg-[#FAFAFA] p-4">
-      <button type="button" aria-label={`${event.title || weekLabel} 상세 보기`} onClick={openDetail} className="absolute inset-0 rounded-[22px]" />
-      <div className="pointer-events-none relative flex flex-col gap-[11px]">
-        <div className="flex items-center justify-between gap-1.5"><h3 className="min-w-0 break-keep text-[20px] font-medium leading-[27px] tracking-[-0.5px] text-[#434343]">{event.title || formatMeetingDateLong(event) + " 정모"}</h3>{attendanceLabel && attendanceLabel !== "미신청" ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-3 py-1 text-xs font-semibold text-[#FF6375]">{attendanceLabel}</span> : null}</div>
-        <div className="flex gap-3 text-sm leading-4"><span className="shrink-0 text-[#929090]">일시</span><span className="text-[#4F4F4F]">{formatMeetingDate(event)} {event.start || "시간 확인 중"}{event.end ? ` ~ ${event.end}` : ""}</span></div>
-        <div className="flex gap-3 text-sm leading-4"><span className="shrink-0 text-[#929090]">위치</span><span className="break-words text-[#4F4F4F]">{event.place || "장소 확인 중"}</span></div>
-        <div className="flex gap-3 text-sm leading-4"><span className="shrink-0 text-[#929090]">비고</span><span className="break-words text-[#4F4F4F]">{event.memo || "없음"}</span></div>
-        <div className="flex flex-col items-end gap-1.5 pb-1 pt-2">{Number(event.capacity)>0 ? <div role="progressbar" aria-label="정모 참석 신청 비율" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="h-1.5 w-full overflow-hidden rounded-full bg-[#FFCCD3]"><div className="h-full rounded-full bg-[#FF6375]" style={{width:`${progress}%`}} /></div> : null}<span className="text-xs leading-5 text-[#6B7280]">{total}명 참석중 {event.capacity ? `(${total}/${event.capacity})` : ""}</span></div>
-        <button type="button" onClick={quickAction} disabled={quickAttendanceBusy} className={`pointer-events-auto min-h-12 rounded-xl border border-[#FF6375] px-4 text-base font-normal disabled:opacity-50 ${activeApplication && !isGuestMember ? "bg-white text-[#FF6375]" : "bg-[#FF6375] text-white"}`}>{buttonLabel}</button>
-        {quickAttendanceMessage ? <p role="status" className="text-xs text-baeruri-secondary">{quickAttendanceMessage}</p> : null}
-        <div><h4 className="text-base font-normal leading-[22px] text-[#1D1D1D]">회원 현황</h4><div className="mt-1.5 grid grid-cols-2 gap-2">{[["회원",members],["게스트",guests]].map(([label,count])=><button key={label} type="button" onClick={()=>label === "게스트" && onOpenGuest ? onOpenGuest(event.id) : onOpenEvent(event.id,"참가자")} className="pointer-events-auto flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-xl bg-white p-3"><span className="text-xs leading-4 text-[#6B7280]">{label}</span><strong className="text-xl leading-7 text-[#434343]">{count}명</strong></button>)}</div></div>
-        {!isGuestMember ? <div className="flex items-center justify-end gap-1 text-sm"><button type="button" onClick={activeApplication ? onEditPreferences : quickAction} disabled={quickAttendanceBusy} className="pointer-events-auto min-h-8 text-[#FF6375] underline" aria-label={activeApplication ? "급수·파트너 수정" : "급수·파트너 신청"}>파트너 요청</button><span className="font-semibold text-[#6B7280]">{actualPartnerStatus}</span></div> : null}
+    <section className="relative mt-3 rounded-[24px] border border-[#E2E2E2] bg-white px-5 pb-5 pt-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+      <button type="button" aria-label={(event.title || weekLabel) + " 상세 보기"} onClick={openDetail} className="absolute inset-0 z-0 rounded-[24px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink" />
+      <div className="pointer-events-none relative z-10">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 break-keep pt-1 text-[21px] font-semibold leading-[1.35] tracking-[-0.5px] text-[#434343]">{event.title || formatMeetingDateLong(event) + " 정모"}</h3>
+          {event.isClosed || event.closed === true || event.status === "closed" ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-4 py-2 text-sm font-semibold text-[#FF6375]">마감</span> : attendanceLabel && attendanceLabel !== "미신청" ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-4 py-2 text-sm font-semibold text-[#FF6375]">{attendanceLabel}</span> : null}
+        </div>
+        <div className="mt-4 space-y-3 text-[15px] leading-6">
+          <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">일시</span><span className="text-[#4F4F4F]">{formatMeetingDate(event)} {event.start || "시간 확인 중"}{event.end ? " ~ " + event.end : ""}</span></div>
+          <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">비고</span><span className="break-words text-[#4F4F4F]">{event.memo || "없음"}</span></div>
+          <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">참석</span><span className="text-[#4F4F4F]">{total}명 참석중{event.capacity ? " (" + total + "/" + event.capacity + ")" : ""}</span></div>
+        </div>
+        <div className="mt-5 flex items-center gap-2.5 overflow-hidden" aria-label="참석 회원 프로필">
+          {(summary.joinedIds || []).slice(0, 7).map((id) => {
+            const person = members.find((member) => String(member.id) === String(id));
+            return person ? <Avatar key={id} person={person} name={person.name} alt="" width={58} height={58} className="h-[58px] w-[58px] rounded-full" fallbackClassName="bg-[#A7A7A7] text-white" /> : <span key={id} className="h-[58px] w-[58px] shrink-0 rounded-full bg-[#A7A7A7]" />;
+          })}
+          {(summary.joinedIds || []).length > 7 ? <span className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-[#777777]/80 text-sm font-semibold text-white">+{summary.joinedIds.length - 7}</span> : null}
+          {!(summary.joinedIds || []).length ? <span className="py-2 text-sm text-baeruri-secondary">아직 참석 확정 회원이 없어요.</span> : null}
+        </div>
       </div>
     </section>
   );
