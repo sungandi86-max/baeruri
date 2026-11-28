@@ -211,7 +211,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
           </div>
         </section>
 
-        {currentMember ? <section className="mt-8" aria-label="모임인원">
+        {currentMember ? <section className="mt-8" aria-label="모임 인원 목록">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">모임인원 ({roster.length})</h2>
             {managementEnabled ? <button type="button" onClick={() => { setRosterManageOpen((open) => !open); setRosterActionMessage(""); }}
