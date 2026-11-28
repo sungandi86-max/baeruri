@@ -51,7 +51,7 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
   const attendanceLabel = viewerKnown ? getHomeAttendanceLabel(viewerVote, viewerOnsiteStatus, viewerAttendanceType) : null;
   const total = summary.joinedIds.length;
   const guests = Math.min(summary.guests, total);
-  const members = total - guests;
+  const memberCount = total - guests;
   const progress = Number(event.capacity) > 0 ? Math.min(100, Math.round(total / Number(event.capacity) * 100)) : 0;
   const activeApplication = ["attending", "waiting"].includes(viewerAttendanceType)
     || (!viewerAttendanceType && ["참석", "신청", "대기신청"].includes(viewerVote));
@@ -81,6 +81,14 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
           {(summary.joinedIds || []).length > 7 ? <span className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-[#777777]/80 text-sm font-semibold text-white">+{summary.joinedIds.length - 7}</span> : null}
           {!(summary.joinedIds || []).length ? <span className="py-2 text-sm text-baeruri-secondary">아직 참석 확정 회원이 없어요.</span> : null}
         </div>
+        {Number(event.capacity) > 0 ? <div role="progressbar" aria-label="정모 참석 신청 비율" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[#FFCCD3]"><div className="h-full rounded-full bg-[#FF6375]" style={{ width: `${progress}%` }} /></div> : null}
+        <button type="button" onClick={quickAction} disabled={quickAttendanceBusy} className={`pointer-events-auto relative z-20 mt-4 min-h-12 w-full rounded-xl border border-[#FF6375] px-4 text-base disabled:opacity-50 ${activeApplication && !isGuestMember ? "bg-white text-[#FF6375]" : "bg-[#FF6375] text-white"}`}>{buttonLabel}</button>
+        {quickAttendanceMessage ? <p role="status" className="mt-2 text-sm text-baeruri-secondary">{quickAttendanceMessage}</p> : null}
+        <div className="pointer-events-auto relative z-20 mt-4">
+          <h4 className="mb-2 text-sm font-semibold text-[#434343]">회원 현황</h4>
+          <div className="grid grid-cols-2 gap-2">{[["회원", memberCount], ["게스트", guests]].map(([label, count]) => <button key={label} type="button" onClick={() => label === "게스트" && onOpenGuest ? onOpenGuest(event.id) : onOpenEvent(event.id, "참가자")} className="flex min-h-[62px] flex-col items-center justify-center rounded-xl bg-[#F8F8F8] p-2 text-center"><span className="text-xs text-[#6B7280]">{label}</span><strong className="mt-1 text-lg text-[#434343]">{count}명</strong></button>)}</div>
+        </div>
+        {!isGuestMember ? <div className="pointer-events-auto relative z-20 mt-3 flex items-center justify-end gap-2 text-sm"><button type="button" disabled={quickAttendanceBusy} onClick={activeApplication ? onEditPreferences : quickAction} className="min-h-9 text-[#FF6375] underline disabled:opacity-50">파트너 요청</button><span className="font-semibold text-[#6B7280]">{actualPartnerStatus}</span></div> : null}
       </div>
     </section>
   );
