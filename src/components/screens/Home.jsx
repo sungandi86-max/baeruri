@@ -181,6 +181,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               <div key={label} className="w-full min-w-0 shrink-0 snap-start">
                 {event ? <MobileWeeklyMeeting
                   event={event}
+                  members={members}
                   weekLabel={label}
                   operatorDesign={true}
                   onOpenGuest={adminMode ? onOpenGuest : null}
@@ -210,7 +211,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
           </div>
         </section>
 
-        {currentMember ? <section className="mt-4" aria-label="모임인원">
+        {currentMember ? <section className="mt-8" aria-label="모임인원">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">모임인원 ({roster.length})</h2>
             {managementEnabled ? <button type="button" onClick={() => { setRosterManageOpen((open) => !open); setRosterActionMessage(""); }}
@@ -219,7 +220,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               <Icon name="users" size={16}/>{rosterManageOpen ? "관리 완료" : "관리"}
             </button> : visibleTabNames.includes("회원") ? <button type="button" onClick={() => onNavigate("회원")} className="flex min-h-11 items-center gap-1 text-sm text-[#6B7280]"><Icon name="users" size={16}/>회원 목록</button> : null}
           </div>
-          <label className="mt-2 flex h-[50px] items-center gap-1.5 rounded-[20px] border border-[#DDDDDD] bg-[#F6F6F6] px-3">
+          <label className="mt-4 flex h-16 items-center gap-3 rounded-[22px] border border-[#DDDDDD] bg-[#F6F6F6] px-4">
             <Icon name="search" size={24} className="text-[#888888]"/>
             <input aria-label="모임 인원 검색" placeholder="모임 인원 검색" value={memberSearch}
               onChange={(event)=>setMemberSearch(event.target.value)}
@@ -251,16 +252,16 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               const heading = rosterManageOpen && (idx === 0 || Boolean(lastOperator) !== Boolean(isOperator)) ? (isOperator ? "운영진 임명 회원" : "일반 회원") : null;
               return <React.Fragment key={member.id}>
                 {heading ? <h3 className="px-1 pb-1 pt-4 text-sm font-bold">{heading}</h3> : null}
-                <div className="flex min-h-[61px] items-center gap-2 py-2">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center">
-                    {member.profileImage ? <img src={member.profileImage} alt="" className="h-10 w-10 rounded-full object-cover"/> : <span className="h-10 w-10 rounded-full bg-[#A7A7A7]"/>}
+                <div className="flex min-h-[104px] items-center gap-4 py-4">
+                  <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center">
+                    {member.profileImage ? <img src={member.profileImage} alt="" className="h-[72px] w-[72px] rounded-full object-cover"/> : <span className="h-[72px] w-[72px] rounded-full bg-[#A7A7A7]"/>}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <strong className="truncate text-base leading-5">{member.name}</strong>
+                      <strong className="truncate text-[18px] leading-6">{member.name}</strong>
                       {role ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-2 py-1 text-[10px] font-semibold text-[#FF6375]">{role}</span> : null}
                     </div>
-                    <p className="mt-0.5 text-[13px] leading-4 text-[#6B7280]">{detail || "급수 미입력"}</p>
+                    <p className="mt-1 text-[16px] leading-5 text-[#6B7280]">{detail || "급수 미입력"}</p>
                   </div>
                   {rosterManageOpen && managementEnabled ? <div className="flex shrink-0 gap-1">
                     <button type="button" disabled={disabled} onClick={() => void updateRosterRole(member, isOperator)}
