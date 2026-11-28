@@ -25,6 +25,8 @@ export function PinnedAnnouncementCard({ announcement, canManage = false, onOpen
         <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-[#FF6375]">공지</span><strong className="mt-1 block truncate text-[17px] font-semibold text-[#191919]">{announcement.title}</strong></span>
         <Icon name="chevronRight" size={21} className="shrink-0 text-[#9CA3AF]" />
       </button>
+      {canManage ? <button type="button" onClick={onCreate} aria-label="공지 작성" className="ml-1 flex h-10 w-9 shrink-0 items-center justify-center rounded-xl text-baeruri-pink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink"><Icon name="plus" size={17}/></button> : null}
+      <button type="button" onClick={onViewAll} aria-label="공지 전체 보기" className="flex h-10 w-9 shrink-0 items-center justify-center rounded-xl text-baeruri-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink"><Icon name="menu" size={17}/></button>
     </aside>
   );
   return (
