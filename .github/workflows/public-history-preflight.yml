@@ -19,9 +19,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Fetch all branch references
-        run: git fetch --no-tags origin '+refs/heads/*:refs/remotes/origin/*'
-
       - name: Scan complete Git history (redacted)
         shell: bash
         run: |
