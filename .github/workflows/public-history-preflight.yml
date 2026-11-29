@@ -1,6 +1,7 @@
 name: Private repository publication preflight
 
 on:
+  workflow_dispatch:
   push:
     branches:
       - audit/public-history-preflight
