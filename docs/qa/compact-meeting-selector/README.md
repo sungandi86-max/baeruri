@@ -28,6 +28,6 @@ Start `npm run dev -- --host 127.0.0.1 --port 4193`.
 Run `node --test tests/operatorMeetingSelection.test.mjs tests/operatorFieldOperationsNavigation.test.mjs tests/operatorCourtSummary.test.mjs` and `npm run build`.
 With Playwright available in the QA execution environment (not added as a product dependency), run `node tests/browser/operator-meeting-verify.cjs` and `node tests/browser/operator-meeting-shell.cjs`. Set `CHROMIUM_PATH` if Chromium is not at `/usr/bin/chromium`.
 
-Screenshots: [before 390](before-390.png), [after 390](after-390.png), [expanded](expanded-390.png), [past](past-390.png), plus after screenshots at all six widths.
+Screenshots were removed from the repository ahead of a public-visibility review. Original captures may remain in historical Git commits; do not switch repository visibility without a history audit.
 
 Production deployment / main merge: NOT RUN.
