@@ -6,7 +6,7 @@ export function PinnedAnnouncementCard({ announcement, canManage = false, onOpen
   if (!announcement && !canManage) return null;
   if (!announcement) {
     return (
-      <aside aria-label="Home 공지사항" className="mb-2 flex min-h-12 items-center justify-between gap-3 rounded-[16px] border border-baeruri-border bg-white px-3">
+      <aside aria-label="Home 공지사항" className={operatorDesign ? "mb-1 flex min-h-[88px] items-center justify-between gap-3 rounded-[22px] border border-[#DDDDDD] bg-white px-5 py-3" : "mb-2 flex min-h-12 items-center justify-between gap-3 rounded-[16px] border border-baeruri-border bg-white px-3"}>
         <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-baeruri-secondary">
           <Icon name="megaphone" size={17} className="shrink-0 text-baeruri-pink" />
           <span className="truncate">등록된 공지 없음</span>
