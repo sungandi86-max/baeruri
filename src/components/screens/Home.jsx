@@ -168,10 +168,10 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
 
   return (
     <>
-      <div className="min-[1200px]:hidden">
+      <div className="mx-auto max-w-[640px] pb-8 min-[1200px]:hidden">
         <PinnedAnnouncementCard operatorDesign={true} announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
         <section aria-labelledby="weekly-meeting-title">
-          <h2 id="weekly-meeting-title" className="mt-[18px] text-lg font-semibold leading-6">정기모임</h2>
+          <h2 id="weekly-meeting-title" className="mt-5 px-1 text-[19px] font-bold leading-7 tracking-[-0.35px] text-[#343434]">정기모임</h2>
           {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
           <div ref={scheduleScroller} onScroll={(event) => {
             const element = event.currentTarget;
@@ -211,16 +211,16 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
           </div>
         </section>
 
-        {currentMember ? <section className="mt-8" aria-label="모임 인원 목록">
+        {currentMember ? <section className="mt-8 rounded-[26px] border border-[#E7E7E7] bg-white px-5 pb-5 pt-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]" aria-label="모임 인원 목록">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">모임인원 ({roster.length})</h2>
+            <span className="flex items-center gap-2"><h2 className="text-[19px] font-bold tracking-[-0.35px] text-[#343434]">모임 인원</h2><span className="rounded-full bg-[#F3F4F6] px-2.5 py-1 text-xs font-semibold tabular-nums text-[#737373]">{roster.length}명</span></span>
             {managementEnabled ? <button type="button" onClick={() => { setRosterManageOpen((open) => !open); setRosterActionMessage(""); }}
               aria-expanded={rosterManageOpen}
               className={`flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold ${rosterManageOpen ? "bg-baeruri-pink-soft text-baeruri-pink" : "text-[#6B7280]"}`}>
               <Icon name="users" size={16}/>{rosterManageOpen ? "관리 완료" : "관리"}
             </button> : visibleTabNames.includes("회원") ? <button type="button" onClick={() => onNavigate("회원")} className="flex min-h-11 items-center gap-1 text-sm text-[#6B7280]"><Icon name="users" size={16}/>회원 목록</button> : null}
           </div>
-          <label className="mt-4 flex h-16 items-center gap-3 rounded-[22px] border border-[#DDDDDD] bg-[#F6F6F6] px-4">
+          <label className="mt-4 flex h-14 items-center gap-3 rounded-[18px] border border-[#E4E4E4] bg-[#F7F7F7] px-4">
             <Icon name="search" size={24} className="text-[#888888]"/>
             <input aria-label="모임 인원 검색" placeholder="모임 인원 검색" value={memberSearch}
               onChange={(event)=>setMemberSearch(event.target.value)}
@@ -252,13 +252,13 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               const heading = rosterManageOpen && (idx === 0 || Boolean(lastOperator) !== Boolean(isOperator)) ? (isOperator ? "운영진 임명 회원" : "일반 회원") : null;
               return <React.Fragment key={member.id}>
                 {heading ? <h3 className="px-1 pb-1 pt-4 text-sm font-bold">{heading}</h3> : null}
-                <div className="flex min-h-[104px] items-center gap-4 py-4">
+                <div className="flex min-h-[96px] items-center gap-3.5 border-b border-[#EEEEEE] py-3.5 last:border-0">
                   <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center">
                     {member.profileImage ? <img src={member.profileImage} alt="" className="h-[72px] w-[72px] rounded-full object-cover"/> : <span className="h-[72px] w-[72px] rounded-full bg-[#A7A7A7]"/>}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <strong className="truncate text-[18px] leading-6">{member.name}</strong>
+                      <strong className="truncate text-[17px] leading-6">{member.name}</strong>
                       {role ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-2 py-1 text-[10px] font-semibold text-[#FF6375]">{role}</span> : null}
                     </div>
                     <p className="mt-1 text-[16px] leading-5 text-[#6B7280]">{detail || "급수 미입력"}</p>
