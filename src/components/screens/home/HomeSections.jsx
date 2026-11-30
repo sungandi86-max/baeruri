@@ -61,16 +61,16 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
   const openDetail = () => onOpenEvent(event.id, "운동정보");
   const quickAction = () => onQuickAttendance?.();
   if (operatorDesign) return (
-    <section className="relative mt-3 rounded-[24px] border border-[#E2E2E2] bg-white px-5 pb-5 pt-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
-      <button type="button" aria-label={(event.title || weekLabel) + " 상세 보기"} onClick={openDetail} className="absolute inset-0 z-0 rounded-[24px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink" />
+    <section className="relative mt-3 min-h-[300px] rounded-[26px] border border-[#E2E2E2] bg-white px-5 pb-6 pt-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] sm:px-7 sm:pb-7 sm:pt-7">
+      <button type="button" aria-label={(event.title || weekLabel) + " 상세 보기"} onClick={openDetail} className="absolute inset-0 z-0 rounded-[26px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink" />
       <div className="pointer-events-none relative z-10">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 break-keep pt-1 text-[21px] font-semibold leading-[1.35] tracking-[-0.5px] text-[#434343]">{event.title || formatMeetingDateLong(event) + " 정모"}</h3>
-          {event.isClosed || event.closed === true || event.status === "closed" ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-4 py-2 text-sm font-semibold text-[#FF6375]">마감</span> : attendanceLabel && attendanceLabel !== "미신청" ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-4 py-2 text-sm font-semibold text-[#FF6375]">{attendanceLabel}</span> : null}
+          <h3 className="min-w-0 break-keep pt-1 text-[21px] font-semibold leading-[1.35] tracking-[-0.5px] text-[#434343] sm:text-[23px]">{event.title || formatMeetingDateLong(event) + " 정모"}</h3>
+          {event.isClosed || event.closed === true || event.status === "closed" ? <span className="shrink-0 rounded-full bg-[#F3F4F6] px-4 py-2 text-sm font-semibold text-[#7B818B]">마감</span> : attendanceLabel && attendanceLabel !== "미신청" ? <span className="shrink-0 rounded-full bg-[#F3F4F6] px-4 py-2 text-sm font-semibold text-[#7B818B]">{attendanceLabel}</span> : null}
         </div>
-        <div className="mt-4 space-y-3 text-[15px] leading-6">
+        <div className="mt-5 space-y-3 text-[15px] leading-6 sm:text-base">
           <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">일시</span><span className="text-[#4F4F4F]">{formatMeetingDate(event)} {event.start || "시간 확인 중"}{event.end ? " ~ " + event.end : ""}</span></div>
-          <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">비고</span><span className="break-words text-[#4F4F4F]">{event.memo || "없음"}</span></div>
+          <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">비고</span><span className="min-w-0 break-words text-[#4F4F4F]">{event.memo || "없음"}</span></div>
           <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">참석</span><span className="text-[#4F4F4F]">{total}명 참석중{event.capacity ? " (" + total + "/" + event.capacity + ")" : ""}</span></div>
         </div>
         <div className="mt-5 flex items-center gap-2.5 overflow-hidden" aria-label="참석 회원 프로필">
@@ -81,14 +81,25 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
           {(summary.joinedIds || []).length > 7 ? <span className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-[#777777]/80 text-sm font-semibold text-white">+{summary.joinedIds.length - 7}</span> : null}
           {!(summary.joinedIds || []).length ? <span className="py-2 text-sm text-baeruri-secondary">아직 참석 확정 회원이 없어요.</span> : null}
         </div>
-        {Number(event.capacity) > 0 ? <div role="progressbar" aria-label="정모 참석 신청 비율" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[#FFCCD3]"><div className="h-full rounded-full bg-[#FF6375]" style={{ width: `${progress}%` }} /></div> : null}
-        <button type="button" onClick={quickAction} disabled={quickAttendanceBusy} className={`pointer-events-auto relative z-20 mt-4 min-h-12 w-full rounded-xl border border-[#FF6375] px-4 text-base disabled:opacity-50 ${activeApplication && !isGuestMember ? "bg-white text-[#FF6375]" : "bg-[#FF6375] text-white"}`}>{buttonLabel}</button>
-        {quickAttendanceMessage ? <p role="status" className="mt-2 text-sm text-baeruri-secondary">{quickAttendanceMessage}</p> : null}
-        <div className="pointer-events-auto relative z-20 mt-4">
-          <h4 className="mb-2 text-sm font-semibold text-[#434343]">회원 현황</h4>
-          <div className="grid grid-cols-2 gap-2">{[["회원", memberCount], ["게스트", guests]].map(([label, count]) => <button key={label} type="button" onClick={() => label === "게스트" && onOpenGuest ? onOpenGuest(event.id) : onOpenEvent(event.id, "참가자")} className="flex min-h-[62px] flex-col items-center justify-center rounded-xl bg-[#F8F8F8] p-2 text-center"><span className="text-xs text-[#6B7280]">{label}</span><strong className="mt-1 text-lg text-[#434343]">{count}명</strong></button>)}</div>
+        <div className="pointer-events-auto relative z-20">
+          {Number(event.capacity) > 0 ? <div role="progressbar" aria-label="정모 참석 신청 비율" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100} className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-[#FFCCD3]"><div className="h-full rounded-full bg-[#FF6375]" style={{ width: `${progress}%` }} /></div> : null}
+          <button type="button" onClick={quickAction} disabled={quickAttendanceBusy} className={`mt-4 min-h-12 w-full rounded-xl border border-[#FF6375] px-4 text-base disabled:opacity-50 ${activeApplication && !isGuestMember ? "bg-white text-[#FF6375]" : "bg-[#FF6375] text-white"}`}>{buttonLabel}</button>
+          {quickAttendanceMessage ? <p role="status" className="mt-2 text-sm text-baeruri-secondary">{quickAttendanceMessage}</p> : null}
+          <div className="mt-4">
+            <h4 className="mb-2 text-sm font-semibold text-[#434343]">회원 현황</h4>
+            <div className="grid grid-cols-2 gap-2">
+              {[[ "회원", memberCount ], [ "게스트", guests ]].map(([label, count]) => (
+                <button key={label} type="button" onClick={() => label === "게스트" && onOpenGuest ? onOpenGuest(event.id) : onOpenEvent(event.id, "참가자")} className="flex min-h-[62px] flex-col items-center justify-center rounded-xl bg-[#F8F8F8] p-2 text-center">
+                  <span className="text-xs text-[#6B7280]">{label}</span><strong className="mt-1 text-lg text-[#434343]">{count}명</strong>
+                </button>
+              ))}
+            </div>
+          </div>
+          {!isGuestMember ? <div className="mt-3 flex min-w-0 flex-wrap items-center justify-end gap-2 text-sm">
+            <button type="button" disabled={quickAttendanceBusy || (activeApplication ? !onEditPreferences : !onQuickAttendance)} onClick={activeApplication ? onEditPreferences : quickAction} className="min-h-9 text-[#FF6375] underline disabled:opacity-50">파트너 요청</button>
+            <span className="min-w-0 break-all font-semibold text-[#6B7280]">{actualPartnerStatus}</span>
+          </div> : null}
         </div>
-        {!isGuestMember ? <div className="pointer-events-auto relative z-20 mt-3 flex items-center justify-end gap-2 text-sm"><button type="button" disabled={quickAttendanceBusy} onClick={activeApplication ? onEditPreferences : quickAction} className="min-h-9 text-[#FF6375] underline disabled:opacity-50">파트너 요청</button><span className="font-semibold text-[#6B7280]">{actualPartnerStatus}</span></div> : null}
       </div>
     </section>
   );
@@ -114,7 +125,7 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
         {!quickAttendanceEnabled && !isGuestMember ? <p className="mt-2 text-xs text-baeruri-secondary">참석 버튼을 누르면 정모 상세에서 신청할 수 있어요.</p> : null}
         <h4 className="mt-3.5 font-baeruri-display text-base sm:mt-5">회원 현황</h4>
         <div className="mt-2 grid grid-cols-2 gap-2" aria-label="이번 정모 참석 회원 유형별 인원">
-          <div className="rounded-xl bg-white px-3 py-2.5 text-center sm:p-3"><p className="text-xs text-baeruri-secondary">회원</p><strong className="mt-1 block text-xl tabular-nums text-baeruri-text">{members}명</strong></div>
+          <div className="rounded-xl bg-white px-3 py-2.5 text-center sm:p-3"><p className="text-xs text-baeruri-secondary">회원</p><strong className="mt-1 block text-xl tabular-nums text-baeruri-text">{memberCount}명</strong></div>
           <div className="rounded-xl bg-white px-3 py-2.5 text-center sm:p-3"><p className="text-xs text-baeruri-secondary">게스트</p><strong className="mt-1 block text-xl tabular-nums text-baeruri-text">{guests}명</strong></div>
         </div>
       </div>
