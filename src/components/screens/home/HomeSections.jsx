@@ -70,7 +70,7 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
         </div>
         <div className="mt-5 space-y-3 text-[15px] leading-6 sm:text-base">
           <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">일시</span><span className="text-[#4F4F4F]">{formatMeetingDate(event)} {event.start || "시간 확인 중"}{event.end ? " ~ " + event.end : ""}</span></div>
-          <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">비고</span><span className="break-words text-[#4F4F4F]">{event.memo || "없음"}</span></div>
+          <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">비고</span><span className="min-w-0 break-words text-[#4F4F4F]">{event.memo || "없음"}</span></div>
           <div className="flex gap-4"><span className="w-10 shrink-0 text-[#929090]">참석</span><span className="text-[#4F4F4F]">{total}명 참석중{event.capacity ? " (" + total + "/" + event.capacity + ")" : ""}</span></div>
         </div>
         <div className="mt-5 flex items-center gap-2.5 overflow-hidden" aria-label="참석 회원 프로필">
@@ -95,9 +95,9 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
               ))}
             </div>
           </div>
-          {!isGuestMember ? <div className="mt-3 flex items-center justify-end gap-2 text-sm">
-            <button type="button" disabled={quickAttendanceBusy} onClick={activeApplication ? onEditPreferences : quickAction} className="min-h-9 text-[#FF6375] underline disabled:opacity-50">파트너 요청</button>
-            <span className="font-semibold text-[#6B7280]">{actualPartnerStatus}</span>
+          {!isGuestMember ? <div className="mt-3 flex min-w-0 flex-wrap items-center justify-end gap-2 text-sm">
+            <button type="button" disabled={quickAttendanceBusy || (activeApplication ? !onEditPreferences : !onQuickAttendance)} onClick={activeApplication ? onEditPreferences : quickAction} className="min-h-9 text-[#FF6375] underline disabled:opacity-50">파트너 요청</button>
+            <span className="min-w-0 break-all font-semibold text-[#6B7280]">{actualPartnerStatus}</span>
           </div> : null}
         </div>
       </div>
@@ -125,7 +125,7 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
         {!quickAttendanceEnabled && !isGuestMember ? <p className="mt-2 text-xs text-baeruri-secondary">참석 버튼을 누르면 정모 상세에서 신청할 수 있어요.</p> : null}
         <h4 className="mt-3.5 font-baeruri-display text-base sm:mt-5">회원 현황</h4>
         <div className="mt-2 grid grid-cols-2 gap-2" aria-label="이번 정모 참석 회원 유형별 인원">
-          <div className="rounded-xl bg-white px-3 py-2.5 text-center sm:p-3"><p className="text-xs text-baeruri-secondary">회원</p><strong className="mt-1 block text-xl tabular-nums text-baeruri-text">{members}명</strong></div>
+          <div className="rounded-xl bg-white px-3 py-2.5 text-center sm:p-3"><p className="text-xs text-baeruri-secondary">회원</p><strong className="mt-1 block text-xl tabular-nums text-baeruri-text">{memberCount}명</strong></div>
           <div className="rounded-xl bg-white px-3 py-2.5 text-center sm:p-3"><p className="text-xs text-baeruri-secondary">게스트</p><strong className="mt-1 block text-xl tabular-nums text-baeruri-text">{guests}명</strong></div>
         </div>
       </div>
