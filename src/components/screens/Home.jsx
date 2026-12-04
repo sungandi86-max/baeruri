@@ -36,7 +36,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
   const scrollScheduleTo = (index) => {
     const target = Math.min(Math.max(index, 0), meetingSlots.length - 1);
     const element = scheduleScroller.current;
-    if (element) element.scrollTo({ left: element.clientWidth * target, behavior: "smooth" });
+    if (element) element.scrollTo({ left: (element.firstElementChild?.getBoundingClientRect().width || element.clientWidth) * target + (element.firstElementChild ? 12 * target : 0), behavior: "smooth" });
     setScheduleIndex(target);
   };
   const [guestDetails] = useLocalStorageState("funcock-guest-details", {});
@@ -175,8 +175,11 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
           {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
           <div ref={scheduleScroller} onScroll={(event) => {
             const element = event.currentTarget;
-            if (element.clientWidth) setScheduleIndex(Math.max(0, Math.min(2, Math.round(element.scrollLeft / element.clientWidth))));
-          }} className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth" aria-label="이번 주부터 다다음 주까지 정모 일정">
+            if (element.clientWidth) {
+              const slideWidth = element.firstElementChild?.getBoundingClientRect().width || element.clientWidth;
+              setScheduleIndex(Math.max(0, Math.min(meetingSlots.length - 1, Math.round(element.scrollLeft / (slideWidth + 12)))));
+            }
+          }} className="baeruri-meeting-carousel flex gap-3 snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth" aria-label="이번 주부터 다다음 주까지 정모 일정">
             {meetingSlots.map(({ label, event }, index) => (
               <div key={label} className="w-full min-w-0 shrink-0 snap-start">
                 {event ? <MobileWeeklyMeeting
@@ -221,11 +224,11 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               <Icon name="users" size={16}/>{rosterManageOpen ? "관리 완료" : "관리"}
             </button> : visibleTabNames.includes("회원") ? <button type="button" onClick={() => onNavigate("회원")} className="flex min-h-11 items-center gap-1 text-sm text-[#6B7280]"><Icon name="users" size={16}/>회원 목록</button> : null}
           </div>
-          <label className={adminMode ? "mt-2 flex h-11 items-center gap-2 rounded-full border border-[#E4E4E4] bg-[#FAFAFA] px-3" : "mt-4 flex h-16 items-center gap-3 rounded-[22px] border border-[#DDDDDD] bg-[#F6F6F6] px-4"}>
-            <Icon name="search" size={19} className="text-[#888888]"/>
+          <label className={adminMode ? "mt-2 flex h-12 items-center gap-2 rounded-full border border-[#E6E6E6] bg-white px-4 shadow-[0_1px_4px_rgba(0,0,0,0.04)]" : "mt-4 flex h-16 items-center gap-3 rounded-[22px] border border-[#DDDDDD] bg-[#F6F6F6] px-4"}>
+            <Icon name="search" size={18} className="shrink-0 text-[#9A9A9A]"/>
             <input aria-label="모임 인원 검색" placeholder="모임 인원 검색" value={memberSearch}
               onChange={(event)=>setMemberSearch(event.target.value)}
-              className={adminMode ? "min-w-0 flex-1 bg-transparent text-[13px] outline-none" : "min-w-0 flex-1 bg-transparent text-[16px] outline-none"}/>
+              className={adminMode ? "min-w-0 flex-1 bg-transparent text-[14px] text-[#444] outline-none placeholder:text-[#B3B3B3]" : "min-w-0 flex-1 bg-transparent text-[16px] outline-none"}/>
           </label>
           {rosterManageOpen ? <p className="mt-3 text-xs leading-5 text-baeruri-secondary">운영진 임명·해제와 강퇴는 실제 회원 권한을 변경해요. 본인과 모임장은 보호되며, 강퇴 시 기존 기록은 보존돼요.</p> : null}
           {(rosterActionMessage || (rosterManageOpen && memberManagement?.error)) ? <p role="status" className="mt-2 rounded-xl bg-baeruri-background px-3 py-2 text-xs leading-5">
