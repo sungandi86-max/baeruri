@@ -91,7 +91,6 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
             {(summary.joinedIds || []).length > 7 ? <span className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-[#777] text-[10px] font-semibold text-white">+{summary.joinedIds.length - 7}</span> : null}
             {!total ? <span className="text-xs text-[#929090]">아직 참석 신청한 회원이 없어요.</span> : null}
           </div>
-          </div> : null}
         </div>
       </section>
     );
