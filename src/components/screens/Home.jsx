@@ -255,11 +255,18 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
                 <div className="flex min-h-[104px] items-center gap-4 py-4">
                   <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center">
                     {member.profileImage ? <img src={member.profileImage} alt="" className="h-[72px] w-[72px] rounded-full object-cover"/> : <span className="h-[72px] w-[72px] rounded-full bg-[#A7A7A7]"/>}
+                    {isOperator ? <span role="img" aria-label={isLeader ? "모임장" : "운영진"} title={isLeader ? "모임장" : "운영진"}
+                      className={`absolute bottom-[-2px] left-[-2px] flex h-[23px] w-[23px] items-center justify-center rounded-full border-2 border-white shadow-sm ${isLeader ? "bg-[#2498E5]" : "bg-[#FF6375]"}`}>
+                      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                        <path d="M3.2 7.5 8.2 11l3.8-6 3.8 6 5-3.5-1.7 10.3H4.9L3.2 7.5Z" fill="white"/>
+                        <path d="M5.4 20h13.2" stroke="white" strokeWidth="1.8" strokeLinecap="round"/>
+                      </svg>
+                    </span> : null}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <strong className="truncate text-[18px] leading-6">{member.name}</strong>
-                      {role ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-2 py-1 text-[10px] font-semibold text-[#FF6375]">{role}</span> : null}
+                      
                     </div>
                     <p className="mt-1 text-[16px] leading-5 text-[#6B7280]">{detail || "급수 미입력"}</p>
                   </div>
