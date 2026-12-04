@@ -66,36 +66,36 @@ export function MobileWeeklyMeeting({ event, members = [], summary, viewerKnown,
     const todayKey = [localToday.getFullYear(), String(localToday.getMonth() + 1).padStart(2, "0"), String(localToday.getDate()).padStart(2, "0")].join("-");
     const isClosed = event.status === "closed" || event.closed === true || event.isClosed === true || Boolean(event.date && String(event.date) < todayKey);
     return (
-      <section aria-label={`${event.title || weekLabel} 정모 요약`} className="relative mt-3 rounded-[23px] border border-[#E7E7E7] bg-white px-4 pb-4 pt-4 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+      <section aria-label={`${event.title || weekLabel} 정모 요약`} className="relative mt-2 rounded-[20px] border border-[#E7E7E7] bg-white px-3.5 pb-3 pt-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
         <button type="button" aria-label={`${event.title || weekLabel} 상세 보기`} onClick={openDetail}
-          className="absolute inset-0 z-0 rounded-[23px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6375]" />
+          className="absolute inset-0 z-0 rounded-[20px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6375]" />
         <div className="pointer-events-none relative z-10">
           <div className="flex min-w-0 items-start justify-between gap-2">
-            <h3 className="min-w-0 break-keep text-[19px] font-semibold leading-7 tracking-[-0.4px] text-[#434343]">
+            <h3 className="min-w-0 break-keep text-[17px] font-semibold leading-6 tracking-[-0.4px] text-[#434343]">
               {event.title || formatMeetingDateLong(event) + " 정모"}
             </h3>
             {isClosed ? <span className="shrink-0 rounded-full bg-[#F3F4F6] px-2.5 py-1 text-xs font-semibold text-[#777]">마감</span> :
               attendanceLabel && attendanceLabel !== "미신청" ? <span className="shrink-0 rounded-full bg-[#FFF1F4] px-2.5 py-1 text-xs font-semibold text-[#FF6375]">{attendanceLabel}</span> : null}
           </div>
-          <dl className="mt-2 space-y-1.5 text-[13px] leading-5">
+          <dl className="mt-2 space-y-1 text-[12px] leading-[18px]">
             <div className="flex gap-3"><dt className="w-7 shrink-0 text-[#929090]">일시</dt><dd className="min-w-0 text-[#626262]">{formatMeetingDate(event)} {event.start || "시간 확인 중"}{event.end ? ` ~ ${event.end}` : ""}</dd></div>
             {event.place ? <div className="flex gap-3"><dt className="w-7 shrink-0 text-[#929090]">장소</dt><dd className="min-w-0 break-words text-[#626262]">{event.place}</dd></div> : null}
             <div className="flex gap-3"><dt className="w-7 shrink-0 text-[#929090]">비고</dt><dd className="min-w-0 break-words text-[#626262]">{event.memo || "없음"}</dd></div>
             <div className="flex gap-3"><dt className="w-7 shrink-0 text-[#929090]">참석</dt><dd className="text-[#626262]">{total}명 참석중 {event.capacity ? `(${total}/${event.capacity})` : ""}</dd></div>
           </dl>
-          <div className="mt-3 flex items-center gap-1.5 overflow-hidden" aria-label="참석 회원 프로필">
+          <div className="mt-2.5 flex items-center gap-1 overflow-hidden" aria-label="참석 회원 프로필">
             {(summary.joinedIds || []).slice(0, 7).map((id) => {
               const person = members.find((item) => String(item.id) === String(id));
               return person
-                ? <Avatar key={id} person={person} name={person.name} width={32} height={32} className="h-8 w-8 rounded-full" fallbackClassName="bg-[#A7A7A7] text-white" />
-                : <span key={id} className="h-8 w-8 shrink-0 rounded-full bg-[#A7A7A7]" />;
+                ? <Avatar key={id} person={person} name={person.name} width={29} height={29} className="h-[29px] w-[29px] rounded-full" fallbackClassName="bg-[#A7A7A7] text-white" />
+                : <span key={id} className="h-[29px] w-[29px] shrink-0 rounded-full bg-[#A7A7A7]" />;
             })}
-            {(summary.joinedIds || []).length > 7 ? <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#777] text-xs font-semibold text-white">+{summary.joinedIds.length - 7}</span> : null}
+            {(summary.joinedIds || []).length > 7 ? <span className="flex h-[29px] w-[29px] shrink-0 items-center justify-center rounded-full bg-[#777] text-[10px] font-semibold text-white">+{summary.joinedIds.length - 7}</span> : null}
             {!total ? <span className="text-xs text-[#929090]">아직 참석 신청한 회원이 없어요.</span> : null}
           </div>
-          {!isClosed ? <div className="pointer-events-auto relative z-20 mt-3">
+          {!isClosed ? <div className="pointer-events-auto relative z-20 mt-2.5">
             <button type="button" onClick={() => setActionsExpanded((value) => !value)} aria-expanded={actionsExpanded}
-              className="flex min-h-9 w-full items-center justify-center gap-1 rounded-lg border border-[#EEE] bg-[#FAFAFA] text-xs font-semibold text-[#626262] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6375]">
+              className="flex min-h-9 w-full items-center justify-center gap-1 rounded-lg bg-[#F8F8F8] text-[11px] font-medium text-[#777] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6375]">
               {actionsExpanded ? "참석 관리 접기" : "참석·파트너 관리"}
               <Icon name={actionsExpanded ? "chevronLeft" : "chevronRight"} size={14} />
             </button>
