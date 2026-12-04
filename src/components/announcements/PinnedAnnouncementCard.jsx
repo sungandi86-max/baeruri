@@ -2,7 +2,7 @@ import React from "react";
 import { formatAnnouncementDate } from "../../utils/announcements";
 import { Icon } from "../ui/Icon";
 
-export function PinnedAnnouncementCard({ announcement, canManage = false, onOpen, onCreate, onViewAll, operatorDesign = false }) {
+export function PinnedAnnouncementCard({ announcement, canManage = false, onOpen, onCreate, onViewAll, operatorDesign = false, referenceDesign = false }) {
   if (!announcement && !canManage) return null;
   if (!announcement) {
     return (
@@ -18,6 +18,21 @@ export function PinnedAnnouncementCard({ announcement, canManage = false, onOpen
     );
   }
 
+  if (referenceDesign && announcement) return (
+    <aside aria-label="Home 공지사항" className="flex min-h-[57px] items-center gap-1 rounded-[14px] border border-[#EEEEEE] bg-white px-3 py-1 shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+      <button type="button" onClick={() => onOpen(announcement.id)}
+        className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6375]">
+        <Icon name="volume2" size={17} className="shrink-0 text-[#A7A7A7]"/>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[10px] font-semibold leading-4 text-[#FF6375]">공지</span>
+          <strong className="block truncate text-[13px] font-semibold leading-5 text-[#191919]">{announcement.title}</strong>
+        </span>
+        <Icon name="chevronRight" size={16} className="shrink-0 text-[#9CA3AF]"/>
+      </button>
+      {canManage && onCreate ? <button type="button" onClick={onCreate} aria-label="공지 작성" className="flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-[#FF6375] focus-visible:ring-2 focus-visible:ring-[#FF6375]"><Icon name="plus" size={15}/></button> : null}
+      {onViewAll ? <button type="button" onClick={onViewAll} aria-label="공지 전체 보기" className="flex h-9 w-8 shrink-0 items-center justify-center rounded-lg text-[#777] focus-visible:ring-2 focus-visible:ring-[#FF6375]"><Icon name="menu" size={15}/></button> : null}
+    </aside>
+  );
   if (operatorDesign) return (
     <aside aria-label="Home 공지사항" className="mb-1 flex min-h-[88px] items-center rounded-[22px] border border-[#DDDDDD] bg-white px-5 py-3">
       <button type="button" onClick={() => onOpen(announcement.id)} className="flex min-h-[64px] min-w-0 flex-1 items-center gap-4 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-baeruri-pink">

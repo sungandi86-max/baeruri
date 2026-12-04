@@ -169,9 +169,9 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
   return (
     <>
       <div className="min-[1200px]:hidden">
-        <PinnedAnnouncementCard operatorDesign={true} announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
+        <PinnedAnnouncementCard operatorDesign={true} referenceDesign={adminMode} announcement={pinnedAnnouncement} canManage={adminMode} onOpen={onOpenAnnouncement || (() => onNavigate("공지사항"))} onCreate={onCreateAnnouncement} onViewAll={() => onNavigate("공지사항")} />
         <section aria-labelledby="weekly-meeting-title">
-          <h2 id="weekly-meeting-title" className="mt-[18px] text-lg font-semibold leading-6">정기모임</h2>
+          <h2 id="weekly-meeting-title" className={adminMode ? "mt-5 text-[16px] font-semibold leading-6 text-[#737373]" : "mt-[18px] text-lg font-semibold leading-6"}>정기모임</h2>
           {eventsErrorMessage ? <p className="mt-3 rounded-2xl bg-baeruri-yellow px-4 py-3 text-sm leading-6 text-amber-800" role="alert">{eventsErrorMessage}</p> : null}
           <div ref={scheduleScroller} onScroll={(event) => {
             const element = event.currentTarget;
@@ -184,6 +184,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
                   members={members}
                   weekLabel={label}
                   operatorDesign={true}
+                  referenceDesign={adminMode}
                   onOpenGuest={adminMode ? onOpenGuest : null}
                   summary={getEventSummary(event, votes, guestDetails, members)}
                   viewerKnown={Boolean(viewerMember)}
@@ -211,16 +212,16 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
           </div>
         </section>
 
-        {currentMember ? <section className="mt-8" aria-label="모임 인원 목록">
+        {currentMember ? <section className={adminMode ? "mt-6 pb-20" : "mt-8"} aria-label="모임 인원 목록">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold">모임인원 ({roster.length})</h2>
+            <h2 className={adminMode ? "text-[16px] font-semibold text-[#737373]" : "text-lg font-semibold"}>모임인원 ({roster.length})</h2>
             {managementEnabled ? <button type="button" onClick={() => { setRosterManageOpen((open) => !open); setRosterActionMessage(""); }}
               aria-expanded={rosterManageOpen}
               className={`flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold ${rosterManageOpen ? "bg-baeruri-pink-soft text-baeruri-pink" : "text-[#6B7280]"}`}>
               <Icon name="users" size={16}/>{rosterManageOpen ? "관리 완료" : "관리"}
             </button> : visibleTabNames.includes("회원") ? <button type="button" onClick={() => onNavigate("회원")} className="flex min-h-11 items-center gap-1 text-sm text-[#6B7280]"><Icon name="users" size={16}/>회원 목록</button> : null}
           </div>
-          <label className="mt-4 flex h-16 items-center gap-3 rounded-[22px] border border-[#DDDDDD] bg-[#F6F6F6] px-4">
+          <label className={adminMode ? "mt-2 flex h-[50px] items-center gap-2 rounded-full border border-[#E4E4E4] bg-[#FAFAFA] px-3 shadow-[0_1px_4px_rgba(0,0,0,0.04)]" : "mt-4 flex h-16 items-center gap-3 rounded-[22px] border border-[#DDDDDD] bg-[#F6F6F6] px-4"}>
             <Icon name="search" size={24} className="text-[#888888]"/>
             <input aria-label="모임 인원 검색" placeholder="모임 인원 검색" value={memberSearch}
               onChange={(event)=>setMemberSearch(event.target.value)}
@@ -230,7 +231,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
           {(rosterActionMessage || (rosterManageOpen && memberManagement?.error)) ? <p role="status" className="mt-2 rounded-xl bg-baeruri-background px-3 py-2 text-xs leading-5">
             {memberManagement?.error || rosterActionMessage}
           </p> : null}
-          <div className="mt-3 space-y-1">
+          <div className={adminMode ? "mt-2 space-y-0.5" : "mt-3 space-y-1"}>
             {searchedRoster.map((member, idx) => {
               const roles = [member.supabaseMember?.role, ...(Array.isArray(member.role) ? member.role : [member.role])];
               const isLeader = Boolean(member.isRepresentativeOperator || roles.includes("representative_operator") || roles.includes("대표운영진"));
@@ -252,9 +253,9 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               const heading = rosterManageOpen && (idx === 0 || Boolean(lastOperator) !== Boolean(isOperator)) ? (isOperator ? "운영진 임명 회원" : "일반 회원") : null;
               return <React.Fragment key={member.id}>
                 {heading ? <h3 className="px-1 pb-1 pt-4 text-sm font-bold">{heading}</h3> : null}
-                <div className="flex min-h-[104px] items-center gap-4 py-4">
-                  <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center">
-                    {member.profileImage ? <img src={member.profileImage} alt="" className="h-[72px] w-[72px] rounded-full object-cover"/> : <span className="h-[72px] w-[72px] rounded-full bg-[#A7A7A7]"/>}
+                <div className={adminMode ? "flex min-h-[70px] items-center gap-3 py-2" : "flex min-h-[104px] items-center gap-4 py-4"}>
+                  <span className={adminMode ? "relative flex h-12 w-12 shrink-0 items-center justify-center" : "relative flex h-[72px] w-[72px] shrink-0 items-center justify-center"}>
+                    {member.profileImage ? <img src={member.profileImage} alt="" className={adminMode ? "h-12 w-12 rounded-full object-cover" : "h-[72px] w-[72px] rounded-full object-cover"}/> : <span className={adminMode ? "h-12 w-12 rounded-full bg-[#A7A7A7]" : "h-[72px] w-[72px] rounded-full bg-[#A7A7A7]"}/>}
                     {isOperator ? <span role="img" aria-label={isLeader ? "모임장" : "운영진"} title={isLeader ? "모임장" : "운영진"}
                       className={`absolute bottom-[-2px] left-[-2px] flex h-[23px] w-[23px] items-center justify-center rounded-full border-2 border-white shadow-sm ${isLeader ? "bg-[#2498E5]" : "bg-[#FF6375]"}`}>
                       <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none">
@@ -265,10 +266,10 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <strong className="truncate text-[18px] leading-6">{member.name}</strong>
+                      <strong className={adminMode ? "truncate text-[15px] font-semibold leading-5 text-[#191919]" : "truncate text-[18px] leading-6"}>{member.name}</strong>
                       
                     </div>
-                    <p className="mt-1 text-[16px] leading-5 text-[#6B7280]">{detail || "급수 미입력"}</p>
+                    <p className={adminMode ? "mt-0.5 text-[13px] leading-4 text-[#6B7280]" : "mt-1 text-[16px] leading-5 text-[#6B7280]"}>{detail || "급수 미입력"}</p>
                   </div>
                   {rosterManageOpen && managementEnabled ? <div className="flex shrink-0 gap-1">
                     <button type="button" disabled={disabled} onClick={() => void updateRosterRole(member, isOperator)}
@@ -287,7 +288,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
             className="mt-3 min-h-11 w-full rounded-xl border border-baeruri-border text-sm font-semibold text-baeruri-secondary">전체 회원 관리 화면</button> : null}
           {!rosterManageOpen && canManageSchedule ? <div className="sticky bottom-3 flex justify-end pointer-events-none">
             <button type="button" aria-label="정모 수동 추가" onClick={() => onNavigate("일정등록")}
-              className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FF6375] text-[#FFCCD3] shadow-md">
+              className={adminMode ? "pointer-events-auto fixed bottom-[calc(6.25rem+env(safe-area-inset-bottom))] right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#FF6375] text-[#FFCCD3] shadow-md" : "pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FF6375] text-[#FFCCD3] shadow-md"}>
               <Icon name="edit" size={30}/>
             </button>
           </div> : null}
