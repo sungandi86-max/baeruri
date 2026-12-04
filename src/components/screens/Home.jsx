@@ -253,7 +253,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
               const heading = rosterManageOpen && (idx === 0 || Boolean(lastOperator) !== Boolean(isOperator)) ? (isOperator ? "운영진 임명 회원" : "일반 회원") : null;
               return <React.Fragment key={member.id}>
                 {heading ? <h3 className="px-1 pb-1 pt-4 text-sm font-bold">{heading}</h3> : null}
-                <div className={adminMode ? "flex min-h-[58px] items-center gap-2.5 py-1.5" : "flex min-h-[104px] items-center gap-4 py-4"}>
+                <div className={adminMode ? `flex min-h-[58px] items-center gap-2.5 py-1.5 ${rosterManageOpen ? "flex-wrap" : ""}` : "flex min-h-[104px] items-center gap-4 py-4"}>
                   <span className={adminMode ? "relative flex h-10 w-10 shrink-0 items-center justify-center" : "relative flex h-[72px] w-[72px] shrink-0 items-center justify-center"}>
                     {member.profileImage ? <img src={member.profileImage} alt="" className={adminMode ? "h-10 w-10 rounded-full object-cover" : "h-[72px] w-[72px] rounded-full object-cover"}/> : <span className={adminMode ? "h-10 w-10 rounded-full bg-[#A7A7A7]" : "h-[72px] w-[72px] rounded-full bg-[#A7A7A7]"}/>}
                     {isOperator ? <span role="img" aria-label={isLeader ? "모임장" : "운영진"} title={isLeader ? "모임장" : "운영진"}
@@ -271,7 +271,7 @@ export function Home({ members, events, eventsLoading = false, eventsErrorMessag
                     </div>
                     <p className={adminMode ? "mt-0 text-[12px] leading-4 text-[#6B7280]" : "mt-1 text-[16px] leading-5 text-[#6B7280]"}>{detail || "급수 미입력"}</p>
                   </div>
-                  {rosterManageOpen && managementEnabled ? <div className="flex shrink-0 gap-1">
+                  {rosterManageOpen && managementEnabled ? <div className={adminMode ? "ml-auto flex max-w-full flex-wrap justify-end gap-1" : "flex shrink-0 gap-1"}>
                     <button type="button" disabled={disabled} onClick={() => void updateRosterRole(member, isOperator)}
                       className={`min-h-10 rounded-lg border px-2 text-[11px] font-semibold disabled:opacity-40 ${isOperator ? "border-[#FF6375] bg-white text-[#FF6375]" : "border-[#FF6375] bg-[#FF6375] text-white"}`}>
                       {isOperator ? "운영진해제" : "운영진임명"}
